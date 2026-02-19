@@ -1,17 +1,35 @@
 ﻿# ies2526-group-project-G503
 
-## Team manager
+## Team Members
 
-Eduardo Laranjeiro - 126156
+- **Team Manager**: Eduardo Laranjeiro - 126156
+- **Product Owner**: João Pereira - 125683
+- **Architect**: João Tomásio - 120132
+- **DevOps Master**: Bernardo Coelho - 125059
 
-## Product owner
+## Features
 
-João Pereira - 125683
+A health diary web application that aggregates heart rate, sleep, step count, and SpO₂ sensor data from wearables to monitor long-term well-being.
 
-## Architect
+### Applications 
 
-João Tomásio - 120132
+- **Web App**: For specialists to view the data. 
+- **Mobile App**: For patients (utentes) to interact with.
 
-## DevOps master
+    Features: Charts
 
-Bernardo Coelho - 125059
+### Monitored Metrics
+- Sleep (4 stages)
+- Step count
+- Distance walking
+- Heart rate (measurement of stress and anxiety)
+- Electrodermal activity
+- SpO₂
+- Blood pressure
+
+### User Personas
+- **Psychologist**: Analyzes data from their patients.
+- **Patient**: People with anxiety/depression.
+
+- **Persona**: Person working in a psychological rehabilitation clinic to monitor patients indirectly in a more consistent way.
+- **Patient**: Person with mental disorders.
