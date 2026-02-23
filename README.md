@@ -2,10 +2,13 @@
 
 ## Team Members
 
-- **Team Manager**: Eduardo Laranjeiro - 126156
-- **Product Owner**: João Pereira - 125683
-- **Architect**: João Tomásio - 120132
-- **DevOps Master**: Bernardo Coelho - 125059
+| Nmec | Name | Email | Github | Roles |
+| :--- | :--- | :--- | :--- | :--- |
+| 126156 | Eduardo Laranjeiro | example@ua.pt | [EduWo18](https://github.com/EduWo18) | Team Manager |
+| 125683 | João Pereira | example@ua.pt | [uflist](https://github.com/uflist) | Product Owner |
+| 120132 | João Tomásio | example@ua.pt | [João Tomásio]() | Architect |
+| 125059 | Bernardo Coelho | bernardomcoelho@ua.pt | [Bernardo2409 ](https://github.com/Bernardo2409) | DevOps Master |
+
 
 ## Features
 
@@ -14,7 +17,7 @@ A health diary web application that aggregates heart rate, sleep, step count, an
 ### Applications 
 
 - **Web App**: For specialists to view the data. 
-- **Mobile App**: For patients (utentes) to interact with.
+- **Mobile App**: For patients to interact with.
 
     Features: Charts
 
@@ -33,3 +36,5 @@ A health diary web application that aggregates heart rate, sleep, step count, an
 
 - **Persona**: Person working in a psychological rehabilitation clinic to monitor patients indirectly in a more consistent way.
 - **Patient**: Person with mental disorders.
+
+https://github.com/orgs/detiuaveiro/projects/206
