@@ -1,6 +1,6 @@
 Day: 26/02/2026
-Starting Time: 15h25 
-Ending Time: 15:56h
+Starting Time: 15h25m 
+Ending Time: 15h56m
 Minutes taken by: Eduardo Laranjeiro (Team Manager) 
 
 Participants: Bernardo Coelho, Eduardo Laranjeiro, João Pereira and João Tomásio
