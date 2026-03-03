@@ -6,7 +6,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | 126156 | Eduardo Laranjeiro | example@ua.pt | [EduWo18](https://github.com/EduWo18) | Team Manager |
 | 125683 | João Pereira | example@ua.pt | [uflist](https://github.com/uflist) | Product Owner |
-| 120132 | João Tomásio | example@ua.pt | [João Tomásio]() | Architect |
+| 120132 | João Tomásio | example@ua.pt | [jpstomasio](https://github.com/jpstomasio) | Architect |
 | 125059 | Bernardo Coelho | bernardomcoelho@ua.pt | [Bernardo2409 ](https://github.com/Bernardo2409) | DevOps Master |
 
 
