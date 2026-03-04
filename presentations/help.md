@@ -1,1 +1,0 @@
-Materials used in project-related presentations.
