@@ -2,6 +2,7 @@
 
 
 ## Project abstract
+**[EvoBlast]**
 This product is designed to facilitate the measurement of common daily health metrics in an accessible and efficient way, helping the average user maintain a clear understanding of their health statistics. The system monitors the user’s physical state throughout the day, ranging from rest and sleep to active periods of running or walking. 
 
 By analysing data from wearables, the system classifies health into quality tiers and provides a history system for long-term wellness tracking. It features an automated emergency protocol to notify designated contacts if anomalous values are detected and generates weekly/monthly recaps to summarise activity trends.
