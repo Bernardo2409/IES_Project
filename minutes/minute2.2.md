@@ -1,7 +1,7 @@
 Minute 2.1
 Day: 12/03/2026
 Starting Time: 14h11m 
-Ending Time: 11h49m
+Ending Time: 15h34m
 Minutes taken by: Eduardo Laranjeiro (Team Manager) 
 
 Participants: Bernardo Coelho, Eduardo Laranjeiro, João Pereira and João Tomásio
