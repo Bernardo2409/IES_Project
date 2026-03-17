@@ -3,6 +3,10 @@ import { Card } from "../components/ui/card";
 import { Progress } from "../components/ui/progress";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 
+// IMPORTAS OS TEUS NOVOS COMPONENTES DA PASTA QUE CRIASTE!
+import { StartActivityBanner } from "../components/activity/StartActivityBanner";
+import { PastReportsBanner } from "../components/activity/PastReportsBanner";
+
 const activities = [
   { id: 1, name: "Morning Run", time: "7:00 AM", duration: "45 min", calories: 420, distance: "5.2 km" },
   { id: 2, name: "Gym Workout", time: "6:00 PM", duration: "60 min", calories: 380, distance: "-" },
@@ -23,7 +27,6 @@ export default function Activity() {
         <p className="text-[#627B87] text-[14px]">Monitor your daily activities and achievements</p>
       </div>
 
-      {/* Hero Image */}
       <Card className="mb-8 overflow-hidden border border-[#E5E7EB] rounded-xl shadow-sm">
         <div className="relative h-[240px]">
           <ImageWithFallback
@@ -39,8 +42,9 @@ export default function Activity() {
           </div>
         </div>
       </Card>
+      
+      <StartActivityBanner />
 
-      {/* Weekly Goals */}
       <div className="mb-8">
         <div className="flex items-center gap-2 mb-4">
           <Target className="w-5 h-5 text-[#707FDD]" />
@@ -50,7 +54,7 @@ export default function Activity() {
           {weeklyGoals.map((item, index) => {
             const percentage = (item.current / item.target) * 100;
             return (
-              <Card key={index} className="p-6 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
+              <Card key={index} className="p-6 border border-[#E5E7EB] rounded-xl bg-white shadow-sm flex flex-col">
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-[14px] font-semibold text-[#273240]">{item.goal}</p>
                   <Trophy className="w-4 h-4 text-[#FFB347]" />
@@ -69,7 +73,6 @@ export default function Activity() {
         </div>
       </div>
 
-      {/* Today's Activities */}
       <div>
         <div className="flex items-center gap-2 mb-4">
           <Calendar className="w-5 h-5 text-[#707FDD]" />
@@ -98,7 +101,6 @@ export default function Activity() {
         </div>
       </div>
 
-      {/* Quick Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
         <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-[#707FDD]/5 text-center">
           <p className="text-[24px] font-bold text-[#707FDD]">12.5</p>
@@ -117,6 +119,8 @@ export default function Activity() {
           <p className="text-[12px] text-[#627B87]">day streak</p>
         </Card>
       </div>
+      <PastReportsBanner />
+
     </div>
   );
 }
