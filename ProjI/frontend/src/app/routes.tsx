@@ -17,10 +17,10 @@ export const router = createBrowserRouter([
     children: [
       { index: true, Component: Dashboard },
       { path: "activity", Component: Activity },
-      {path: "live-tracker", Component: LiveTracker },
       { path: "recap", Component: Recap },
       { path: "weekly", Component: WeeklyProgress },
       { path: "monthly", Component: MonthlyRecap },
+      {path: "live-tracker", Component: LiveTracker },
       { path: "sleep", Component: Sleep },
       { path: "help", Component: Help },
     ],
