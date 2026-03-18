@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { Card } from "../components/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
-import { TrendingDown } from "lucide-react";
+import { TrendingDown, AlertTriangle } from "lucide-react";
+import { HeartRateCard } from "../components/HeartRateCard";
 
 const sweatData = [
   { id: 1, day: "01", last6days: 2100, lastWeek: 2300 },
@@ -19,54 +22,74 @@ const foodItems = [
 ];
 
 export default function Dashboard() {
+  // Estado para a frequência cardíaca com persistência no localStorage
+  const [heartRate, setHeartRate] = useState<number>(() => {
+    const saved = localStorage.getItem("lastHeartRate");
+    return saved ? parseInt(saved) : 0;
+  });
+
+  // Limites de segurança estabelecidos
+  const MIN_SAFE_HR = 50;
+  const MAX_SAFE_HR = 120;
+
+  // Verifica se o valor atual está fora do intervalo de segurança
+  const isUnsafe = heartRate > 0 && (heartRate < MIN_SAFE_HR || heartRate > MAX_SAFE_HR);
+
+  const readHeartRate = () => {
+    // Simulação que pode gerar valores críticos (entre 40 e 140 BPM)
+    const newValue = Math.floor(Math.random() * (140 - 40 + 1)) + 40;
+    setHeartRate(newValue);
+    localStorage.setItem("lastHeartRate", newValue.toString());
+  };
+
   return (
     <div className="p-8 bg-white">
       <div className="mb-6">
         <h1 className="text-[24px] font-semibold text-[#273240]">Dashboard</h1>
       </div>
 
+      {/* Alerta Crítico Superior */}
+      {isUnsafe && (
+        <Alert variant="destructive" className="mb-6 border-red-600 bg-red-50">
+          <AlertTriangle className="h-4 w-4 text-red-600" />
+          <AlertTitle className="text-red-800 font-bold">Emergency Alert</AlertTitle>
+          <AlertDescription className="text-red-700">
+            Your heart rate is out of the safe range ({MIN_SAFE_HR}-{MAX_SAFE_HR} BPM), your emergency contact has been notified.
+          </AlertDescription>
+        </Alert>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-[200px_1fr_1fr] gap-4">
-        {/* Left Column - Small Cards */}
+        {/* Coluna da Esquerda */}
         <div className="flex flex-col gap-4">
-          {/* Steps Card */}
           <Card className="p-5 border border-[#E5E7EB] rounded-lg bg-white shadow-sm h-[180px]">
             <p className="text-[14px] font-medium text-[#273240]">Steps</p>
           </Card>
 
-          {/* Distance Card */}
           <Card className="p-5 border border-[#E5E7EB] rounded-lg bg-white shadow-sm h-[180px]">
             <p className="text-[14px] font-medium text-[#273240]">Distance</p>
           </Card>
 
-          {/* Status Card with Bubble Chart */}
           <Card className="p-5 border border-[#E5E7EB] rounded-lg bg-white shadow-sm h-[280px]">
             <p className="text-[14px] font-medium text-[#273240] mb-2">Status</p>
-            <p className="text-[11px] text-[#627B87] mb-6">Lorem ipsum dolor sit amet, consectetur</p>
-            
             <div className="relative h-[180px] flex items-center justify-center">
-              {/* Bubble Chart - Manual SVG positioning */}
               <div className="relative w-full h-full flex items-center justify-center">
-                {/* Hygiene - Purple */}
                 <div className="absolute left-[20%] top-[25%] w-[90px] h-[90px] bg-[#8B7FDD] rounded-full flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="text-white text-[20px] font-semibold">85%</div>
-                    <div className="text-white text-[10px]">Hygiene</div>
+                  <div className="text-center text-white">
+                    <div className="text-[20px] font-semibold">85%</div>
+                    <div className="text-[10px]">Hygiene</div>
                   </div>
                 </div>
-
-                {/* Food Taste - Orange */}
-                <div className="absolute right-[10%] top-[15%] w-[120px] h-[120px] bg-[#FF9D5C] rounded-full flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="text-white text-[24px] font-semibold">85%</div>
-                    <div className="text-white text-[11px]">Food Taste</div>
+                <div className="absolute right-[10%] top-[15%] w-[120px] h-[120px] bg-[#FF9D5C] rounded-full flex items-center justify-center text-white text-center">
+                  <div>
+                    <div className="text-[24px] font-semibold">85%</div>
+                    <div className="text-[11px]">Food Taste</div>
                   </div>
                 </div>
-
-                {/* Packaging - Cyan */}
-                <div className="absolute left-[15%] bottom-[10%] w-[85px] h-[85px] bg-[#4ECDC4] rounded-full flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="text-white text-[19px] font-semibold">92%</div>
-                    <div className="text-white text-[10px]">Packaging</div>
+                <div className="absolute left-[15%] bottom-[10%] w-[85px] h-[85px] bg-[#4ECDC4] rounded-full flex items-center justify-center text-white text-center">
+                  <div>
+                    <div className="text-[19px] font-semibold">92%</div>
+                    <div className="text-[10px]">Packaging</div>
                   </div>
                 </div>
               </div>
@@ -74,18 +97,17 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* Middle Column */}
+        {/* Coluna do Meio */}
         <div className="flex flex-col gap-4">
-          {/* Heart Rate Card */}
-          <Card className="p-5 border border-[#E5E7EB] rounded-lg bg-white shadow-sm h-[280px]">
-            <p className="text-[14px] font-medium text-[#273240]">Heart Rate</p>
-          </Card>
+          <HeartRateCard
+            heartRate={heartRate}
+            minSafe={MIN_SAFE_HR}
+            maxSafe={MAX_SAFE_HR}
+            onRefresh={readHeartRate}
+          />
 
-          {/* SpO2 Card with Food List */}
           <Card className="p-5 border border-[#E5E7EB] rounded-lg bg-white shadow-sm h-[280px]">
             <p className="text-[14px] font-medium text-[#273240] mb-2">SpO2</p>
-            <p className="text-[11px] text-[#627B87] mb-6">Adipiscing elit, sed do eiusmod tempor</p>
-            
             <div className="space-y-3">
               {foodItems.map((item) => (
                 <div key={item.id} className="flex items-center justify-between">
@@ -102,14 +124,12 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* Right Column */}
+        {/* Coluna da Direita */}
         <div className="flex flex-col gap-4">
-          {/* Sleep Card */}
           <Card className="p-5 border border-[#E5E7EB] rounded-lg bg-white shadow-sm h-[180px]">
             <p className="text-[14px] font-medium text-[#273240]">Sleep</p>
           </Card>
 
-          {/* Sweat Card with Line Chart */}
           <Card className="p-5 border border-[#E5E7EB] rounded-lg bg-white shadow-sm h-[380px] relative">
             <div className="flex items-start justify-between mb-4">
               <p className="text-[14px] font-medium text-[#273240]">Sweat</p>
@@ -122,56 +142,18 @@ export default function Dashboard() {
                 <TrendingDown className="w-3 h-3 text-[#FF6B6B]" />
                 <span className="text-[11px] text-[#FF6B6B]">2.1% vs last week</span>
               </div>
-              <p className="text-[10px] text-[#627B87] mt-2">Sales from 1-6 Dec, 2020</p>
             </div>
 
             <ResponsiveContainer width="100%" height={180}>
               <LineChart data={sweatData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
-                <XAxis 
-                  dataKey="day" 
-                  tick={{ fill: '#627B87', fontSize: 10 }} 
-                  axisLine={false}
-                  tickLine={false}
-                />
+                <XAxis dataKey="day" tick={{ fill: '#627B87', fontSize: 10 }} axisLine={false} tickLine={false} />
                 <YAxis hide />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'white',
-                    border: '1px solid #E5E7EB',
-                    borderRadius: '8px',
-                    fontSize: '11px'
-                  }}
-                />
-                <Line 
-                  type="monotone" 
-                  dataKey="last6days" 
-                  stroke="#707FDD" 
-                  strokeWidth={2} 
-                  dot={{ fill: '#707FDD', r: 3 }} 
-                  name="Last 6 days"
-                />
-                <Line 
-                  type="monotone" 
-                  dataKey="lastWeek" 
-                  stroke="#D1D5DB" 
-                  strokeWidth={2} 
-                  dot={{ fill: '#D1D5DB', r: 3 }} 
-                  name="Last Week"
-                />
+                <Tooltip />
+                <Line type="monotone" dataKey="last6days" stroke="#707FDD" strokeWidth={2} dot={{ fill: '#707FDD', r: 3 }} />
+                <Line type="monotone" dataKey="lastWeek" stroke="#D1D5DB" strokeWidth={2} dot={{ fill: '#D1D5DB', r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
-
-            <div className="flex items-center justify-center gap-4 mt-3">
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-[#707FDD] rounded-full"></div>
-                <span className="text-[10px] text-[#627B87]">Last 6 days</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-[#D1D5DB] rounded-full"></div>
-                <span className="text-[10px] text-[#627B87]">Last Week</span>
-              </div>
-            </div>
           </Card>
         </div>
       </div>

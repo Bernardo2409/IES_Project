@@ -1,7 +1,9 @@
-import { Calendar, Trophy, Target, Footprints } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Footprints, Play, Square, Heart, AlertTriangle } from "lucide-react";
 import { Card } from "../components/ui/card";
-import { Progress } from "../components/ui/progress";
-import { ImageWithFallback } from "../components/figma/ImageWithFallback";
+import { Button } from "../components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
+import { Badge } from "../components/ui/badge";
 
 import { StartActivityBanner } from "../components/activity/StartActivityBanner";
 import { PastReportsBanner } from "../components/activity/PastReportsBanner";
@@ -12,13 +14,21 @@ const activities = [
   { id: 3, name: "Evening Walk", time: "8:30 PM", duration: "30 min", calories: 150, distance: "2.1 km" },
 ];
 
-const weeklyGoals = [
-  { goal: "Steps", current: 68420, target: 70000, unit: "steps" },
-  { goal: "Calories", current: 3240, target: 4000, unit: "cal" },
-  { goal: "Active Minutes", current: 315, target: 420, unit: "min" },
-];
+  // Passive analysis during walking mode
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval>;
+    if (isWalking) {
+      interval = setInterval(() => {
+        // Simulates heart rate fluctuation during the walk
+        const nextHR = Math.floor(Math.random() * (140 - 65 + 1)) + 65;
+        setCurrentHR(nextHR);
+      }, 3000); // Analyzes performance every 3 seconds
+    } else {
+      setCurrentHR(72); // Reset to resting HR when off
+    }
+    return () => clearInterval(interval);
+  }, [isWalking]);
 
-export default function Activity() {
   return (
     <div className="p-8">
       <div className="mb-8">
@@ -70,6 +80,17 @@ export default function Activity() {
             );
           })}
         </div>
+        
+        {/* Walking mode toggle */}
+        <Button 
+          size="lg"
+          onClick={() => setIsWalking(!isWalking)}
+          variant={isWalking ? "destructive" : "default"}
+          className={!isWalking ? "bg-[#707FDD] hover:bg-[#5a67ba]" : ""}
+        >
+          {isWalking ? <Square className="mr-2 h-5 w-5" /> : <Play className="mr-2 h-5 w-5" />}
+          {isWalking ? "Stop Walking" : "Start Walking Mode"}
+        </Button>
       </div>
 
       <div>
@@ -113,9 +134,14 @@ export default function Activity() {
           <p className="text-[24px] font-bold text-[#4ECDC4]">135</p>
           <p className="text-[12px] text-[#627B87]">active minutes</p>
         </Card>
-        <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-[#FFB347]/5 text-center">
-          <p className="text-[24px] font-bold text-[#FFB347]">7</p>
-          <p className="text-[12px] text-[#627B87]">day streak</p>
+
+        {/* Gait/Status Card */}
+        <Card className="p-8 flex flex-col items-center justify-center">
+          <Footprints className={`w-16 h-16 mb-4 ${isWalking ? 'text-[#707FDD]' : 'text-gray-300'}`} />
+          <p className="text-sm uppercase tracking-widest text-[#627B87]">Walking Status</p>
+          <span className="text-4xl font-bold text-[#273240]">
+            {isWalking ? (isUnsafe ? "Risk Detected" : "Stable Pace") : "Standby"}
+          </span>
         </Card>
       </div>
       <PastReportsBanner />
