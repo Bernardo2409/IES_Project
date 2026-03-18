@@ -43,13 +43,8 @@ export default function NavigationSidebar({ isOpen, onToggle }: NavigationSideba
         </button>
       </div>
 
-      {/* Logo */}
+      
       <div className="px-6 pt-5 pb-8">
-        <div className="flex items-center gap-2">
-          <div className="w-6 h-6 bg-[#5A67BA] rounded-full flex items-center justify-center">
-            <span className="text-white text-[11px] font-bold">G</span>
-          </div>
-        </div>
       </div>
 
       {/* Menu Section */}
@@ -109,14 +104,6 @@ export default function NavigationSidebar({ isOpen, onToggle }: NavigationSideba
             </NavLink>
           ))}
         </nav>
-      </div>
-
-      {/* Settings at bottom */}
-      <div className="absolute bottom-8 left-6 right-6">
-        <button className="flex items-center gap-3 px-5 py-3 rounded-lg text-[#627B87] opacity-60 hover:opacity-100 hover:bg-[#707FDD]/5 transition-all w-full">
-          <Settings className="w-[18px] h-[18px]" />
-          <span className="text-[12px] tracking-[0.5px] font-['Poppins',sans-serif]">Settings</span>
-        </button>
       </div>
     </div>
   );

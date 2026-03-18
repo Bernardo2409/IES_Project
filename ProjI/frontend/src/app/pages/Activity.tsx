@@ -1,29 +1,94 @@
-import { Calendar, Trophy, Target, Footprints } from "lucide-react";
+import { useEffect, useState } from "react";
+import {
+  AlertTriangle,
+  Calendar,
+  Footprints,
+  Heart,
+  Play,
+  Square,
+  Target,
+  Trophy,
+} from "lucide-react";
+import { StartActivityBanner } from "../components/activity/StartActivityBanner";
+import { PastReportsBanner } from "../components/activity/PastReportsBanner";
+import { ImageWithFallback } from "../components/figma/ImageWithFallback";
+import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
+import { Badge } from "../components/ui/badge";
 import { Card } from "../components/ui/card";
 import { Progress } from "../components/ui/progress";
-import { ImageWithFallback } from "../components/figma/ImageWithFallback";
+import { StartWalkBanner } from "../components/activity/StartWalkBanner";
+
 
 const activities = [
-  { id: 1, name: "Morning Run", time: "7:00 AM", duration: "45 min", calories: 420, distance: "5.2 km" },
-  { id: 2, name: "Gym Workout", time: "6:00 PM", duration: "60 min", calories: 380, distance: "-" },
-  { id: 3, name: "Evening Walk", time: "8:30 PM", duration: "30 min", calories: 150, distance: "2.1 km" },
+  {
+    id: 1,
+    name: "Morning Run",
+    time: "7:00 AM",
+    duration: "45 min",
+    calories: 420,
+    distance: "5.2 km",
+  },
+  {
+    id: 2,
+    name: "Gym Workout",
+    time: "6:00 PM",
+    duration: "60 min",
+    calories: 380,
+    distance: "-",
+  },
+  {
+    id: 3,
+    name: "Evening Walk",
+    time: "8:30 PM",
+    duration: "30 min",
+    calories: 150,
+    distance: "2.1 km",
+  },
 ];
 
 const weeklyGoals = [
-  { goal: "Steps", current: 68420, target: 70000, unit: "steps" },
-  { goal: "Calories", current: 3240, target: 4000, unit: "cal" },
-  { goal: "Active Minutes", current: 315, target: 420, unit: "min" },
+  { goal: "Steps", current: 56340, target: 70000 },
+  { goal: "Calories", current: 3640, target: 5000 },
+  { goal: "Active Minutes", current: 135, target: 180 },
 ];
 
 export default function Activity() {
+  const [isWalking, setIsWalking] = useState(false);
+  const [currentHR, setCurrentHR] = useState(72);
+  const isUnsafe = isWalking && currentHR >= 130;
+
+  // Passive analysis during walking mode
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval> | undefined;
+
+    if (isWalking) {
+      interval = setInterval(() => {
+        // Simulates heart rate fluctuation during the walk
+        const nextHR = Math.floor(Math.random() * 76) + 65;
+        setCurrentHR(nextHR);
+      }, 3000);
+    } else {
+      setCurrentHR(72);
+    }
+
+    return () => {
+      if (interval) {
+        clearInterval(interval);
+      }
+    };
+  }, [isWalking]);
+
   return (
     <div className="p-8">
       <div className="mb-8">
-        <h1 className="text-[32px] font-bold text-[#273240] mb-2">Activity Tracking</h1>
-        <p className="text-[#627B87] text-[14px]">Monitor your daily activities and achievements</p>
+        <h1 className="text-[32px] font-bold text-[#273240] mb-2">
+          Activity Tracking
+        </h1>
+        <p className="text-[#627B87] text-[14px]">
+          Monitor your daily activities and achievements
+        </p>
       </div>
 
-      {/* Hero Image */}
       <Card className="mb-8 overflow-hidden border border-[#E5E7EB] rounded-xl shadow-sm">
         <div className="relative h-[240px]">
           <ImageWithFallback
@@ -40,36 +105,87 @@ export default function Activity() {
         </div>
       </Card>
 
-      {/* Weekly Goals */}
+      <div className="mb-6">
+        {isWalking && isUnsafe && (
+          <div className="mb-4 rounded-xl border border-[#DC2626] bg-[#FEF2F2] p-4 text-center shadow-lg">
+            <p className="text-[#DC2626] text-xl font-extrabold uppercase tracking-wide">
+              WARNING: the heart rate is out of the safe values!
+            </p>
+            <p className="mt-2 text-[#9E1B1B] text-sm font-semibold">
+              It is recomended that you stop and rest.
+            </p>
+          </div>
+        )}
+
+        {isWalking ? (
+          <Alert className={isUnsafe ? "border-[#FCA5A5] bg-[#FEF2F2]" : "border-[#BFDBFE] bg-[#EFF6FF]"}>
+            {isUnsafe ? (
+              <AlertTriangle className="h-4 w-4 text-[#DC2626]" />
+            ) : (
+              <Heart className="h-4 w-4 text-[#2563EB]" />
+            )}
+            <AlertTitle className="flex items-center gap-2">
+              Heart Rate Monitor
+              <Badge variant={isUnsafe ? "destructive" : "secondary"}>
+                {currentHR} bpm
+              </Badge>
+            </AlertTitle>
+            <AlertDescription>
+              {isUnsafe
+                ? "WARNING: the heart rate is out of the safe values!"
+                : "Frequência cardíaca dentro da faixa segura. Continue observando."}
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <Alert className="border-[#D1D5DB] bg-[#F8FAFC]">
+            <Heart className="h-4 w-4 text-[#64748B]" />
+            <AlertTitle className="flex items-center gap-2">
+              Walking mode desligado
+              <Badge variant="secondary">{currentHR} bpm</Badge>
+            </AlertTitle>
+            <AlertDescription>
+              Activate walking mode for a dynamic measure of the heart rate.
+            </AlertDescription>
+          </Alert>
+        )}
+      </div>
+
+      <StartActivityBanner />
+      <StartWalkBanner isWalking={isWalking} onStartWalk={() => setIsWalking(!isWalking)} />
+
       <div className="mb-8">
         <div className="flex items-center gap-2 mb-4">
-          <Target className="w-5 h-5 text-[#707FDD]" />
           <h2 className="text-[20px] font-semibold text-[#273240]">Weekly Goals</h2>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {weeklyGoals.map((item, index) => {
             const percentage = (item.current / item.target) * 100;
             return (
-              <Card key={index} className="p-6 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
+              <Card
+                key={index}
+                className="p-6 border border-[#E5E7EB] rounded-xl bg-white shadow-sm flex flex-col"
+              >
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-[14px] font-semibold text-[#273240]">{item.goal}</p>
-                  <Trophy className="w-4 h-4 text-[#FFB347]" />
                 </div>
                 <div className="mb-2">
                   <p className="text-[24px] font-bold text-[#707FDD]">
                     {item.current.toLocaleString()}
-                    <span className="text-[14px] text-[#627B87] font-normal ml-1">/ {item.target.toLocaleString()}</span>
+                    <span className="text-[14px] text-[#627B87] font-normal ml-1">
+                      / {item.target.toLocaleString()}
+                    </span>
                   </p>
                 </div>
                 <Progress value={percentage} className="h-2" />
-                <p className="text-[12px] text-[#627B87] mt-2">{Math.round(percentage)}% completed</p>
+                <p className="text-[12px] text-[#627B87] mt-2">
+                  {Math.round(percentage)}% completed
+                </p>
               </Card>
             );
           })}
         </div>
       </div>
 
-      {/* Today's Activities */}
       <div>
         <div className="flex items-center gap-2 mb-4">
           <Calendar className="w-5 h-5 text-[#707FDD]" />
@@ -77,19 +193,28 @@ export default function Activity() {
         </div>
         <div className="space-y-4">
           {activities.map((activity) => (
-            <Card key={activity.id} className="p-6 border border-[#E5E7EB] rounded-xl bg-white shadow-sm hover:shadow-md transition-shadow">
+            <Card
+              key={activity.id}
+              className="p-6 border border-[#E5E7EB] rounded-xl bg-white shadow-sm hover:shadow-md transition-shadow"
+            >
               <div className="flex items-start justify-between">
                 <div className="flex items-start gap-4">
                   <div className="p-3 bg-[#707FDD]/10 rounded-lg">
                     <Footprints className="w-6 h-6 text-[#707FDD]" />
                   </div>
                   <div>
-                    <h3 className="text-[16px] font-semibold text-[#273240] mb-1">{activity.name}</h3>
-                    <p className="text-[14px] text-[#627B87]">{activity.time} · {activity.duration}</p>
+                    <h3 className="text-[16px] font-semibold text-[#273240] mb-1">
+                      {activity.name}
+                    </h3>
+                    <p className="text-[14px] text-[#627B87]">
+                      {activity.time} · {activity.duration}
+                    </p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="text-[18px] font-bold text-[#707FDD] mb-1">{activity.calories} cal</p>
+                  <p className="text-[18px] font-bold text-[#707FDD] mb-1">
+                    {activity.calories} cal
+                  </p>
                   <p className="text-[12px] text-[#627B87]">{activity.distance}</p>
                 </div>
               </div>
@@ -98,7 +223,6 @@ export default function Activity() {
         </div>
       </div>
 
-      {/* Quick Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
         <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-[#707FDD]/5 text-center">
           <p className="text-[24px] font-bold text-[#707FDD]">12.5</p>
@@ -112,11 +236,18 @@ export default function Activity() {
           <p className="text-[24px] font-bold text-[#4ECDC4]">135</p>
           <p className="text-[12px] text-[#627B87]">active minutes</p>
         </Card>
-        <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-[#FFB347]/5 text-center">
-          <p className="text-[24px] font-bold text-[#FFB347]">7</p>
-          <p className="text-[12px] text-[#627B87]">day streak</p>
+
+        <Card className="p-8 flex flex-col items-center justify-center">
+          <Footprints
+            className={`w-16 h-16 mb-4 ${isWalking ? "text-[#707FDD]" : "text-gray-300"}`}
+          />
+          <p className="text-sm uppercase tracking-widest text-[#627B87]">Walking Status</p>
+          <span className="text-4xl font-bold text-[#273240]">
+            {isWalking ? (isUnsafe ? "Risk Detected" : "Stable Pace") : "Standby"}
+          </span>
         </Card>
       </div>
+      <PastReportsBanner />
     </div>
   );
 }
