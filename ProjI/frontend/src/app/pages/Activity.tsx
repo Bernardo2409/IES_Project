@@ -14,9 +14,10 @@ import { PastReportsBanner } from "../components/activity/PastReportsBanner";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
-import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { Progress } from "../components/ui/progress";
+import { StartWalkBanner } from "../components/activity/StartWalkBanner";
+
 
 const activities = [
   {
@@ -105,27 +106,52 @@ export default function Activity() {
       </Card>
 
       <div className="mb-6">
-        <Alert className={isUnsafe ? "border-[#FCA5A5] bg-[#FEF2F2]" : "border-[#BFDBFE] bg-[#EFF6FF]"}>
-          {isUnsafe ? (
-            <AlertTriangle className="h-4 w-4 text-[#DC2626]" />
-          ) : (
-            <Heart className="h-4 w-4 text-[#2563EB]" />
-          )}
-          <AlertTitle className="flex items-center gap-2">
-            Heart Rate Monitor
-            <Badge variant={isUnsafe ? "destructive" : "secondary"}>
-              {currentHR} bpm
-            </Badge>
-          </AlertTitle>
-          <AlertDescription>
-            {isUnsafe
-              ? "Elevated heart rate detected. Slow down and recover before continuing."
-              : "Heart rate is within expected range for this activity."}
-          </AlertDescription>
-        </Alert>
+        {isWalking && isUnsafe && (
+          <div className="mb-4 rounded-xl border border-[#DC2626] bg-[#FEF2F2] p-4 text-center shadow-lg">
+            <p className="text-[#DC2626] text-xl font-extrabold uppercase tracking-wide">
+              WARNING: the heart rate is out of the safe values!
+            </p>
+            <p className="mt-2 text-[#9E1B1B] text-sm font-semibold">
+              It is recomended that you stop and rest.
+            </p>
+          </div>
+        )}
+
+        {isWalking ? (
+          <Alert className={isUnsafe ? "border-[#FCA5A5] bg-[#FEF2F2]" : "border-[#BFDBFE] bg-[#EFF6FF]"}>
+            {isUnsafe ? (
+              <AlertTriangle className="h-4 w-4 text-[#DC2626]" />
+            ) : (
+              <Heart className="h-4 w-4 text-[#2563EB]" />
+            )}
+            <AlertTitle className="flex items-center gap-2">
+              Heart Rate Monitor
+              <Badge variant={isUnsafe ? "destructive" : "secondary"}>
+                {currentHR} bpm
+              </Badge>
+            </AlertTitle>
+            <AlertDescription>
+              {isUnsafe
+                ? "ATENÇÃO: frequência cardíaca alta! Slow down and recover before continuing."
+                : "Frequência cardíaca dentro da faixa segura. Continue observando."}
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <Alert className="border-[#D1D5DB] bg-[#F8FAFC]">
+            <Heart className="h-4 w-4 text-[#64748B]" />
+            <AlertTitle className="flex items-center gap-2">
+              Walking mode desligado
+              <Badge variant="secondary">{currentHR} bpm</Badge>
+            </AlertTitle>
+            <AlertDescription>
+              Ative o modo walking para iniciar monitoramento dinâmico de frequência cardíaca.
+            </AlertDescription>
+          </Alert>
+        )}
       </div>
 
       <StartActivityBanner />
+      <StartWalkBanner isWalking={isWalking} onStartWalk={() => setIsWalking(!isWalking)} />
 
       <div className="mb-8">
         <div className="flex items-center gap-2 mb-4">
@@ -158,20 +184,6 @@ export default function Activity() {
             );
           })}
         </div>
-
-        <Button
-          size="lg"
-          onClick={() => setIsWalking(!isWalking)}
-          variant={isWalking ? "destructive" : "default"}
-          className={!isWalking ? "bg-[#707FDD] hover:bg-[#5a67ba] mt-6" : "mt-6"}
-        >
-          {isWalking ? (
-            <Square className="mr-2 h-5 w-5" />
-          ) : (
-            <Play className="mr-2 h-5 w-5" />
-          )}
-          {isWalking ? "Stop Walking" : "Start Walking Mode"}
-        </Button>
       </div>
 
       <div>
