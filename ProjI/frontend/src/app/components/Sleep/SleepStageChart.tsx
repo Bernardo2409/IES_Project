@@ -8,9 +8,9 @@ type SleepStageChartProps = {
 
 export function SleepStageChart({ data }: SleepStageChartProps) {
   return (
-    <Card className="p-6 border border-[#E5E7EB] rounded-xl bg-white shadow-sm mb-8">
-      <h3 className="text-[18px] font-semibold text-[#273240] mb-4">Last Night's Sleep Stages</h3>
-      <ResponsiveContainer width="100%" height={250}>
+    <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
+      <h3 className="text-[16px] font-semibold text-[#273240] mb-3">Last Night's Sleep Stages</h3>
+      <ResponsiveContainer width="100%" height={200}>
         <AreaChart data={data}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
           <XAxis dataKey="time" tick={{ fill: "#627B87", fontSize: 11 }} interval={3} />

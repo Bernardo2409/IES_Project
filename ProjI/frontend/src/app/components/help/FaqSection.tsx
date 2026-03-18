@@ -36,6 +36,8 @@ const faqs = [
 ];
 
 export default function FaqSection() {
+  const visibleFaqs = faqs.length > 1 ? [faqs[0], faqs[faqs.length - 1]] : faqs;
+
   return (
     <div className="mb-8">
       <div className="flex items-center gap-2 mb-4">
@@ -43,7 +45,7 @@ export default function FaqSection() {
       </div>
       <Card className="border border-[#E5E7EB] rounded-xl bg-white shadow-sm overflow-hidden">
         <Accordion type="single" collapsible className="w-full">
-          {faqs.map((faq, index) => (
+          {visibleFaqs.map((faq, index) => (
             <AccordionItem key={index} value={`item-${index}`} className="border-b border-[#E5E7EB] last:border-0">
               <AccordionTrigger className="px-6 py-4 hover:bg-[#F1F2F7]/50 text-left">
                 <span className="text-[15px] font-medium text-[#273240]">{faq.question}</span>
