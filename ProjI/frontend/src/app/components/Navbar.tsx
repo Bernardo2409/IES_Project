@@ -1,6 +1,5 @@
 import { Bell, ChevronDown, Settings as SettingsIcon } from "lucide-react";
 import { Button } from "./ui/button";
-import { NavLink } from "react-router";
 
 export default function Navbar() {
   return (
@@ -13,12 +12,6 @@ export default function Navbar() {
       </div>
 
       <div className="flex items-center gap-3">
-        <Button variant="secondary" size="sm" asChild>
-          <NavLink to="/history" className="text-[#273240] hover:text-[#1f2a40]">
-            Heart Rate History
-          </NavLink>
-        </Button>
-
         <Button variant="ghost" size="icon" className="relative hover:bg-[#F1F2F7]">
           <Bell className="w-5 h-5 text-[#627B87]" />
           <span className="absolute top-2 right-2 w-2 h-2 bg-[#FF6B6B] rounded-full"></span>

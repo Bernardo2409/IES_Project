@@ -1,6 +1,7 @@
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Heart, RefreshCw } from "lucide-react";
+import { NavLink } from "react-router";
 
 type HeartRateCardProps = {
   heartRate: number;
@@ -46,14 +47,21 @@ export function HeartRateCard({ heartRate, minSafe, maxSafe, onRefresh }: HeartR
         )}
       </div>
 
-      <Button
-        onClick={onRefresh}
-        variant={isUnsafe ? "destructive" : "default"}
-        className={`w-full flex gap-2 ${!isUnsafe ? "bg-[#707FDD] hover:bg-[#5a67ba]" : ""}`}
-      >
-        <RefreshCw className="w-4 h-4" />
-        Check Heart Rate
-      </Button>
+      <div className="grid grid-cols-2 gap-2">
+        <Button
+          onClick={onRefresh}
+          size="sm"
+          variant={isUnsafe ? "destructive" : "default"}
+          className={`w-full flex gap-1.5 text-[12px] ${!isUnsafe ? "bg-[#707FDD] hover:bg-[#5a67ba]" : ""}`}
+        >
+          <RefreshCw className="w-3.5 h-3.5" />
+          Check
+        </Button>
+
+        <Button variant="outline" size="sm" className="w-full text-[12px]" asChild>
+          <NavLink to="/history">History</NavLink>
+        </Button>
+      </div>
     </Card>
   );
 }
