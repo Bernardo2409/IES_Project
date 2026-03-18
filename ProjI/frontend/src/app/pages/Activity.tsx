@@ -3,7 +3,6 @@ import { Card } from "../components/ui/card";
 import { Progress } from "../components/ui/progress";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 
-// IMPORTAS OS TEUS NOVOS COMPONENTES DA PASTA QUE CRIASTE!
 import { StartActivityBanner } from "../components/activity/StartActivityBanner";
 import { PastReportsBanner } from "../components/activity/PastReportsBanner";
 
