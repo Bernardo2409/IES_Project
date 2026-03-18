@@ -9,6 +9,7 @@ import Help from "./pages/Help";
 import WeeklyProgress from "./pages/WeeklyProgress";
 import MonthlyRecap from "./pages/MonthlyRecap";
 import LiveTracker from "./pages/LiveTracker";
+import HeartRateHistory from "./pages/HeartRateHistory";
 
 export const router = createBrowserRouter([
   {
@@ -23,6 +24,7 @@ export const router = createBrowserRouter([
       {path: "live-tracker", Component: LiveTracker },
       { path: "sleep", Component: Sleep },
       { path: "help", Component: Help },
+      { path: "history", Component: HeartRateHistory },
     ],
   },
 ]);

@@ -132,7 +132,7 @@ export default function Activity() {
             </AlertTitle>
             <AlertDescription>
               {isUnsafe
-                ? "ATENÇÃO: frequência cardíaca alta! Slow down and recover before continuing."
+                ? "WARNING: the heart rate is out of the safe values!"
                 : "Frequência cardíaca dentro da faixa segura. Continue observando."}
             </AlertDescription>
           </Alert>
@@ -144,7 +144,7 @@ export default function Activity() {
               <Badge variant="secondary">{currentHR} bpm</Badge>
             </AlertTitle>
             <AlertDescription>
-              Ative o modo walking para iniciar monitoramento dinâmico de frequência cardíaca.
+              Activate walking mode for a dynamic measure of the heart rate.
             </AlertDescription>
           </Alert>
         )}
