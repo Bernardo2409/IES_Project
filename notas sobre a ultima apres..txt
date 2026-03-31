@@ -1,0 +1,5 @@
+-fazer UML da arquitetura para cada funcionalidade;
+- arquitetura muito simples
+-saber como funciona essa notificação para o utilizador;
+-dar assigne sempre antes da release;
+-descrever bem as tarefas;
