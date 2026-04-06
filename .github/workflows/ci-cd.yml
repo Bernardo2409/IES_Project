@@ -19,7 +19,7 @@ jobs:
       - name: Build Docker Images Verification
         run: |
           cd ProjI
-          docker-compose build
+          docker compose build
           
   deploy:
     needs: build
@@ -42,4 +42,4 @@ jobs:
             
             # Build and start the containers
             cd ProjI
-            docker-compose up --build -d
+            docker compose up --build -d
