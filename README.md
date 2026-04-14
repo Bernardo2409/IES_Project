@@ -24,4 +24,12 @@ By analysing data from wearables, the system classifies health into quality tier
 * **Management Board (Backlog):** [GitHub Projects Board](https://github.com/orgs/detiuaveiro/projects/206)
 * **Project Report (Cloud):** [Google Docs Report](https://docs.google.com/document/d/1uMxXV7Tdxcwq_b4ELE5UtShMr1-6lRgo/edit?usp=sharing)
 
+## Database setup
+
+The backend uses PostgreSQL through Docker Compose.
+
+- Start the database and backend with `docker compose up db backend` from `ProjI/`.
+- Apply the schema migrations with `npm run migrate` inside `ProjI/backend`.
+- Connection settings are read from `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD`.
+
 
