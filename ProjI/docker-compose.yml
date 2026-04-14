@@ -1,4 +1,21 @@
 services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: evo_blast
+      POSTGRES_USER: evo_blast
+      POSTGRES_PASSWORD: evo_blast
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   backend:
     build: ./backend
     ports:
@@ -8,6 +25,13 @@ services:
       - /app/node_modules
     environment:
       - NODE_ENV=development
+      - PGHOST=db
+      - PGPORT=5432
+      - PGDATABASE=evo_blast
+      - PGUSER=evo_blast
+      - PGPASSWORD=evo_blast
+    depends_on:
+      - db
 
   frontend:
     build: ./frontend
@@ -20,3 +44,6 @@ services:
       - backend
     stdin_open: true
     tty: true
+
+volumes:
+  postgres_data:
