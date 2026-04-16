@@ -1,0 +1,2 @@
+na tabela emergency_contacts:
+antes de ter email/phone ter contacto e o contacto ser sempre em email
