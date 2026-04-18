@@ -1,0 +1,37 @@
+package deti.ua.ies.backend.controller;
+
+import deti.ua.ies.backend.model.Activity;
+import deti.ua.ies.backend.service.ActivityService;
+import org.springframework.web.bind.annotation.*;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/activities") 
+public class ActivityController {
+
+    private final ActivityService activityService;
+
+    public ActivityController(ActivityService activityService) {
+        this.activityService = activityService;
+    }
+
+    @PostMapping
+    public Activity createActivity(@RequestBody Activity activity) {
+        return activityService.saveActivity(activity);
+    }
+
+    @GetMapping
+    public List<Activity> getAll() {
+        return activityService.getAllActivities();
+    }
+
+    @GetMapping("/{id}")
+    public Activity getById(@PathVariable Integer id) {
+        return activityService.getActivityById(id);
+    }
+
+    @DeleteMapping("/{id}")
+    public void delete(@PathVariable Integer id) {
+        activityService.deleteActivity(id);
+    }
+}
