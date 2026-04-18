@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS users (
   last_name  text           NOT NULL,
   email      text           NOT NULL UNIQUE,
   birth_date date           NOT NULL,
-  age        int            GENERATED ALWAYS AS (EXTRACT(YEAR FROM age(birth_date))::int) STORED,
+  age        int,
   created_at timestamptz    NOT NULL DEFAULT now(),
   updated_at timestamptz    NOT NULL DEFAULT now()
 );
@@ -130,6 +130,12 @@ CREATE TABLE IF NOT EXISTS sleep_readings (
   measured_at      timestamptz    NOT NULL,
   value            numeric(10,2)  NOT NULL,
 
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (activity_id) REFERENCES activities(id) ON DELETE SET NULL,
+
+  CHECK (
+    (source_mode = 'continuous' AND activity_id IS NULL)
+    OR (source_mode = 'activity' AND activity_id IS NOT NULL)
   )
 );
 
