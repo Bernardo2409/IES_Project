@@ -1,0 +1,17 @@
+package deti.ua.ies.backend.service;
+
+import deti.ua.ies.backend.model.SleepReading;
+import deti.ua.ies.backend.repository.SleepReadingRepository;
+import org.springframework.stereotype.Service;
+import java.util.List;
+
+@Service
+public class SleepReadingService {
+    private final SleepReadingRepository repository;
+
+    public SleepReadingService(SleepReadingRepository repository) { this.repository = repository; }
+    public SleepReading saveReading(SleepReading reading) { return repository.save(reading); }
+    public List<SleepReading> getAllReadings() { return repository.findAll(); }
+    public SleepReading getReadingById(Integer id) { return repository.findById(id).orElseThrow(() -> new RuntimeException("Leitura não encontrada.")); }
+    public void deleteReading(Integer id) { repository.deleteById(id); }
+}
