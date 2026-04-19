@@ -1,4 +1,4 @@
-package deti.ua.ies.backend.controller;
+package deti.ua.ies.backend.service;
 
 import deti.ua.ies.backend.model.User;
 import deti.ua.ies.backend.repository.UserRepository;
