@@ -24,7 +24,7 @@ public class ActivityService {
 
     public Activity getActivityById(Integer id) {
         return activityRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Atividade não encontrada."));
+                .orElseThrow(() -> new RuntimeException("Activity not Found."));
     }
 
     public void deleteActivity(Integer id) {
