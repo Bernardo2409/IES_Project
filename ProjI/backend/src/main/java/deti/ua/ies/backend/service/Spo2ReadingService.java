@@ -24,7 +24,7 @@ public class Spo2ReadingService {
 
     public Spo2Reading getReadingById(Integer id) {
         return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Leitura de SpO2 não encontrada."));
+                .orElseThrow(() -> new RuntimeException("Couldn't read SpO2"));
     }
 
     public void deleteReading(Integer id) {
