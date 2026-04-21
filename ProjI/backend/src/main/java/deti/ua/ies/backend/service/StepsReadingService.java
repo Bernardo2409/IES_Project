@@ -22,7 +22,7 @@ public class StepsReadingService {
     }
 
     public StepsReading getReadingById(Integer id) {
-        return repository.findById(id).orElseThrow(() -> new RuntimeException("Leitura não encontrada."));
+        return repository.findById(id).orElseThrow(() -> new RuntimeException("Couldn't find stepsreading"));
     }
 
     public void deleteReading(Integer id) {
