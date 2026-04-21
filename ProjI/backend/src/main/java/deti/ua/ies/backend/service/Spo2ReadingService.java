@@ -1,0 +1,33 @@
+package deti.ua.ies.backend.service;
+
+import deti.ua.ies.backend.model.Spo2Reading;
+import deti.ua.ies.backend.repository.Spo2ReadingRepository;
+import org.springframework.stereotype.Service;
+import java.util.List;
+
+@Service
+public class Spo2ReadingService {
+
+    private final Spo2ReadingRepository repository;
+
+    public Spo2ReadingService(Spo2ReadingRepository repository) {
+        this.repository = repository;
+    }
+
+    public Spo2Reading saveReading(Spo2Reading reading) {
+        return repository.save(reading);
+    }
+
+    public List<Spo2Reading> getAllReadings() {
+        return repository.findAll();
+    }
+
+    public Spo2Reading getReadingById(Integer id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Couldn't read SpO2"));
+    }
+
+    public void deleteReading(Integer id) {
+        repository.deleteById(id);
+    }
+}
