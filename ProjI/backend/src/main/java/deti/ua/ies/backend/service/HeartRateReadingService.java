@@ -24,7 +24,7 @@ public class HeartRateReadingService {
 
     public HeartRateReading getReadingById(Integer id) {
         return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Leitura de ritmo cardíaco não encontrada."));
+                .orElseThrow(() -> new RuntimeException("Couldn't read heart rate."));
     }
 
     public void deleteReading(Integer id) {
