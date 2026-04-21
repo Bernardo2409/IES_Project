@@ -12,6 +12,6 @@ public class SweatReadingService {
     public SweatReadingService(SweatReadingRepository repository) { this.repository = repository; }
     public SweatReading saveReading(SweatReading reading) { return repository.save(reading); }
     public List<SweatReading> getAllReadings() { return repository.findAll(); }
-    public SweatReading getReadingById(Integer id) { return repository.findById(id).orElseThrow(() -> new RuntimeException("Leitura não encontrada.")); }
+    public SweatReading getReadingById(Integer id) { return repository.findById(id).orElseThrow(() -> new RuntimeException("Couldn't read sweat.")); }
     public void deleteReading(Integer id) { repository.deleteById(id); }
 }
