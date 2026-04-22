@@ -4,6 +4,7 @@ import deti.ua.ies.backend.model.User;
 import deti.ua.ies.backend.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import deti.ua.ies.backend.exception.ResourceNotFoundException;
 
 @Service
 public class UserService {
@@ -23,7 +24,7 @@ public class UserService {
     }
 
     public User getUserById(Integer id) {
-        return userRepository.findById(id).orElseThrow(() -> new RuntimeException("User not found."));
+        return userRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
     }
 
     public void deleteUser(Integer id) {

@@ -21,7 +21,7 @@ public class StepsReadingController {
     public List<StepsReading> getAll() { return service.getAllReadings(); }
 
     @GetMapping("/{id}")
-    public StepsReading getById(@PathVariable Integer id) { return service.getReadingById(id); }
+    public StepsReading getById(@PathVariable Integer id) { return service.getStepsReadingById(id); }
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Integer id) { service.deleteReading(id); }

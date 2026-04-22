@@ -4,6 +4,7 @@ import deti.ua.ies.backend.model.EmergencyContact;
 import deti.ua.ies.backend.repository.EmergencyContactRepository;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import deti.ua.ies.backend.exception.ResourceNotFoundException;
 
 @Service
 public class EmergencyContactService {
@@ -27,6 +28,6 @@ public class EmergencyContactService {
     }
 
     public EmergencyContact getById(Integer id) {
-        return repository.findById(id).orElseThrow(() -> new RuntimeException("Contact not found."));
+        return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Emergency contact not found with id: " + id));
     }
 }
