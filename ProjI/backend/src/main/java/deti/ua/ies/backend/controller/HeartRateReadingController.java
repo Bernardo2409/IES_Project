@@ -2,6 +2,8 @@ package deti.ua.ies.backend.controller;
 
 import deti.ua.ies.backend.model.HeartRateReading;
 import deti.ua.ies.backend.service.HeartRateReadingService;
+
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -34,4 +36,9 @@ public class HeartRateReadingController {
     public void delete(@PathVariable Integer id) {
         service.deleteReading(id);
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<HeartRateReading> update(@PathVariable Integer id, @RequestBody HeartRateReading reading) {
+        return ResponseEntity.ok(service.updateReading(id, reading));
+}
 }

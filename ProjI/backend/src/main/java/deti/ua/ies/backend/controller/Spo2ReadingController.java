@@ -2,6 +2,8 @@ package deti.ua.ies.backend.controller;
 
 import deti.ua.ies.backend.model.Spo2Reading;
 import deti.ua.ies.backend.service.Spo2ReadingService;
+
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -34,4 +36,9 @@ public class Spo2ReadingController {
     public void delete(@PathVariable Integer id) {
         service.deleteReading(id);
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Spo2Reading> update(@PathVariable Integer id, @RequestBody Spo2Reading reading) {
+        return ResponseEntity.ok(service.updateReading(id, reading));
+}
 }

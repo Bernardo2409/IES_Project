@@ -2,6 +2,8 @@ package deti.ua.ies.backend.controller;
 
 import deti.ua.ies.backend.model.Activity;
 import deti.ua.ies.backend.service.ActivityService;
+
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -33,5 +35,10 @@ public class ActivityController {
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Integer id) {
         activityService.deleteActivity(id);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Activity> update(@PathVariable Integer id, @RequestBody Activity activity) {
+        return ResponseEntity.ok(activityService.updateActivity(id, activity));
     }
 }

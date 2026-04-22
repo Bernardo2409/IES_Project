@@ -31,4 +31,10 @@ public class StepsReadingService {
     public void deleteReading(Integer id) {
         repository.deleteById(id);
     }
+    public StepsReading updateReading(Integer id, StepsReading newReading) {
+    StepsReading existing = getStepsReadingById(id);
+    existing.setValue(newReading.getValue());
+    existing.setSourceMode(newReading.getSourceMode());
+    return repository.save(existing);
+}
 }

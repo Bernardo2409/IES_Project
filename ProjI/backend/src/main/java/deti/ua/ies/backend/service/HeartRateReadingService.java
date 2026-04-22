@@ -31,4 +31,10 @@ public class HeartRateReadingService {
     public void deleteReading(Integer id) {
         repository.deleteById(id);
     }
+    public HeartRateReading updateReading(Integer id, HeartRateReading newReading) {
+    HeartRateReading existing = getReadingById(id);
+    existing.setValue(newReading.getValue());
+    existing.setSourceMode(newReading.getSourceMode());
+    return repository.save(existing);
+}
 }

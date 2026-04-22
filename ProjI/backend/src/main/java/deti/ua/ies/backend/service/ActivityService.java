@@ -31,4 +31,16 @@ public class ActivityService {
     public void deleteActivity(Integer id) {
         activityRepository.deleteById(id);
     }
+
+    public Activity updateActivity(Integer id, Activity newActivity) {
+        Activity existing = getActivityById(id); 
+
+        existing.setActivityType(newActivity.getActivityType());
+        existing.setEndedAt(newActivity.getEndedAt());
+        existing.setCaloriesBurned(newActivity.getCaloriesBurned());
+        existing.setDistanceKm(newActivity.getDistanceKm());
+        existing.setSteps(newActivity.getSteps());
+        
+        return activityRepository.save(existing); 
+    }
 }

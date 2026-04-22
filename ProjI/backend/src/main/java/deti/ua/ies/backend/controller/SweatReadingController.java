@@ -1,7 +1,10 @@
 package deti.ua.ies.backend.controller;
 
+import deti.ua.ies.backend.model.HeartRateReading;
 import deti.ua.ies.backend.model.SweatReading;
 import deti.ua.ies.backend.service.SweatReadingService;
+
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -23,4 +26,9 @@ public class SweatReadingController {
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Integer id) { service.deleteReading(id); }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<SweatReading> update(@PathVariable Integer id, @RequestBody SweatReading reading) {
+        return ResponseEntity.ok(service.updateReading(id, reading));
+}
 }

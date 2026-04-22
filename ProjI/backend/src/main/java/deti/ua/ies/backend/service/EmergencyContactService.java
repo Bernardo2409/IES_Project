@@ -30,4 +30,14 @@ public class EmergencyContactService {
     public EmergencyContact getById(Integer id) {
         return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Emergency contact not found with id: " + id));
     }
+
+    public EmergencyContact updateContact(Integer id, EmergencyContact newContact) {
+    EmergencyContact existing = getById(id);
+    existing.setFirstName(newContact.getFirstName());
+    existing.setLastName(newContact.getLastName());
+    existing.setPhone(newContact.getPhone());
+    existing.setRelationship(newContact.getRelationship());
+    return repository.save(existing);
+}
+
 }
