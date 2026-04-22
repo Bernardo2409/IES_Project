@@ -4,6 +4,7 @@ import deti.ua.ies.backend.model.HeartRateReading;
 import deti.ua.ies.backend.repository.HeartRateReadingRepository;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import deti.ua.ies.backend.exception.ResourceNotFoundException;
 
 @Service
 public class HeartRateReadingService {
@@ -24,7 +25,7 @@ public class HeartRateReadingService {
 
     public HeartRateReading getReadingById(Integer id) {
         return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Couldn't read heart rate."));
+                .orElseThrow(() -> new ResourceNotFoundException("Heart rate reading not found with id: " + id));
     }
 
     public void deleteReading(Integer id) {

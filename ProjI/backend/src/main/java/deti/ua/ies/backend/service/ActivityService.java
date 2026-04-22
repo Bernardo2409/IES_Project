@@ -4,6 +4,7 @@ import deti.ua.ies.backend.model.Activity;
 import deti.ua.ies.backend.repository.ActivityRepository;
 import org.springframework.stereotype.Service;
 import java.util.List;
+import deti.ua.ies.backend.exception.ResourceNotFoundException;
 
 @Service
 public class ActivityService {
@@ -24,7 +25,7 @@ public class ActivityService {
 
     public Activity getActivityById(Integer id) {
         return activityRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Activity not Found."));
+                .orElseThrow(() -> new ResourceNotFoundException("Activity not found with id: " + id));
     }
 
     public void deleteActivity(Integer id) {
