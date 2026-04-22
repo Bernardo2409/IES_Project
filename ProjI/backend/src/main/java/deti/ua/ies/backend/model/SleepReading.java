@@ -1,11 +1,16 @@
 package deti.ua.ies.backend.model;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "sleep_readings")
+@Getter 
+@Setter 
 public class SleepReading {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Integer id;
     @Column(name = "user_id", nullable = false) private Integer userId;

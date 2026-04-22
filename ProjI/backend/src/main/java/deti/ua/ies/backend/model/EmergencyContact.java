@@ -1,10 +1,17 @@
 package deti.ua.ies.backend.model;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "emergency_contacts")
+@Getter 
+@Setter 
+@NoArgsConstructor
 public class EmergencyContact {
 
     @Id

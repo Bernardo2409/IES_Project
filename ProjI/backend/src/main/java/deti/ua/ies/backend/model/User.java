@@ -1,11 +1,18 @@
 package deti.ua.ies.backend.model;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "users")
+@Getter 
+@Setter 
+@NoArgsConstructor
 public class User {
 
     @Id

@@ -1,11 +1,16 @@
 package deti.ua.ies.backend.model;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 @Entity
 @Table(name = "spo2_readings")
+@Getter 
+@Setter 
 public class Spo2Reading {
 
     @Id
