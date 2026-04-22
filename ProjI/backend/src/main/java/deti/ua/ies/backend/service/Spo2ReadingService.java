@@ -31,4 +31,10 @@ public class Spo2ReadingService {
     public void deleteReading(Integer id) {
         repository.deleteById(id);
     }
+    public Spo2Reading updateReading(Integer id, Spo2Reading newReading) {
+    Spo2Reading existing = getReadingById(id);
+    existing.setValue(newReading.getValue());
+    existing.setSourceMode(newReading.getSourceMode());
+    return repository.save(existing);
+}
 }

@@ -30,4 +30,13 @@ public class UserService {
     public void deleteUser(Integer id) {
         userRepository.deleteById(id);
     }
+
+    public User updateUser(Integer id, User newUser) {
+    User existing = getUserById(id); 
+    existing.setFirstName(newUser.getFirstName());
+    existing.setLastName(newUser.getLastName());
+    existing.setEmail(newUser.getEmail());
+    existing.setBirthDate(newUser.getBirthDate());
+    return userRepository.save(existing);
+}
 }

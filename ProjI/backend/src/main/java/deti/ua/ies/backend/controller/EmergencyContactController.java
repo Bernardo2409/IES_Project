@@ -37,4 +37,9 @@ public class EmergencyContactController {
         service.deleteContact(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<EmergencyContact> update(@PathVariable Integer id, @RequestBody EmergencyContact contact) {
+        return ResponseEntity.ok(service.updateContact(id, contact));
+}
 }

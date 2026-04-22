@@ -15,4 +15,11 @@ public class SleepReadingService {
     public List<SleepReading> getAllReadings() { return repository.findAll(); }
     public SleepReading getReadingById(Integer id) { return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Sleep reading not found with id: " + id)); }
     public void deleteReading(Integer id) { repository.deleteById(id); }
+
+    public SleepReading updateReading(Integer id, SleepReading newReading) {
+    SleepReading existing = getReadingById(id);
+    existing.setValue(newReading.getValue());
+    existing.setSourceMode(newReading.getSourceMode());
+    return repository.save(existing);
+}
 }

@@ -2,6 +2,8 @@ package deti.ua.ies.backend.controller;
 
 import deti.ua.ies.backend.model.StepsReading;
 import deti.ua.ies.backend.service.StepsReadingService;
+
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -25,4 +27,9 @@ public class StepsReadingController {
 
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Integer id) { service.deleteReading(id); }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<StepsReading> update(@PathVariable Integer id, @RequestBody StepsReading reading) {
+        return ResponseEntity.ok(service.updateReading(id, reading));
+}
 }

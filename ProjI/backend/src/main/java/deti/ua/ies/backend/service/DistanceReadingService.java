@@ -15,4 +15,11 @@ public class DistanceReadingService {
     public List<DistanceReading> getAllReadings() { return repository.findAll(); }
     public DistanceReading getReadingById(Integer id) { return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Distance reading not found with id: " + id));}
     public void deleteReading(Integer id) { repository.deleteById(id); }
+
+    public DistanceReading updateReading(Integer id, DistanceReading newReading) {
+    DistanceReading existing = getReadingById(id);
+    existing.setValue(newReading.getValue());
+    existing.setSourceMode(newReading.getSourceMode());
+    return repository.save(existing);
+}
 }
