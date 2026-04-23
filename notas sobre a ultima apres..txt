@@ -1,5 +1,8 @@
--fazer UML da arquitetura para cada funcionalidade;
-- arquitetura muito simples
--saber como funciona essa notificação para o utilizador;
--dar assigne sempre antes da release;
--descrever bem as tarefas;
+- swagger
+- criar um endpoint para tudo (por causa da atividade)
+- melhorar as tabelas (activity data, emergency contact o user estar flat e nao hierarquico)
+- assignes ficaram bons
+- os dockers também (containers) - e estarem em comunicação
+- deployment automatico (docker compose up e tudo acontecer) nginx, certificados
+- acess tokens (para login)
+- audit log
