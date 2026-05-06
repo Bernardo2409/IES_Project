@@ -13,6 +13,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { readingApi } from "../api";
 
 type HeartRateEntry = {
   value: number;
@@ -25,15 +26,18 @@ export default function HeartRateHistory() {
   const MAX_SAFE_HR = 120;
 
   useEffect(() => {
-    const stored = localStorage.getItem("heartRateHistory");
-    if (stored) {
-      try {
-        setHistory(JSON.parse(stored));
-      } catch {
-        setHistory([]);
-      }
-    }
-  }, []);
+  // Em vez de ler do localStorage, chama a API filtrando por HEART_RATE
+  readingApi.getHistory('HEART_RATE')
+    .then(data => {
+      // Ajusta o mapeamento se os nomes dos campos forem diferentes
+      const formattedHistory = data.map((item: any) => ({
+        value: item.value,
+        recordedAt: item.measuredAt
+      }));
+      setHistory(formattedHistory);
+    })
+    .catch(err => console.error("Erro ao carregar histórico:", err));
+}, []);
 
   const clearHistory = () => {
     localStorage.removeItem("heartRateHistory");
