@@ -33,6 +33,7 @@ public class EmergencyContactService {
 
     public EmergencyContact updateContact(Integer id, EmergencyContact newContact) {
     EmergencyContact existing = getById(id);
+    existing.setUserId(newContact.getUserId());
     existing.setFirstName(newContact.getFirstName());
     existing.setLastName(newContact.getLastName());
     existing.setPhone(newContact.getPhone());
