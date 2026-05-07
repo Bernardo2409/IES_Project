@@ -36,8 +36,8 @@ public class EmergencyContactService {
     existing.setUserId(newContact.getUserId());
     existing.setFirstName(newContact.getFirstName());
     existing.setLastName(newContact.getLastName());
-    existing.setPhone(newContact.getPhone());
     existing.setRelationship(newContact.getRelationship());
+    existing.setEmail(newContact.getEmail());
     return repository.save(existing);
 }
 

@@ -31,14 +31,6 @@ public class EmergencyContact {
 
     private String email;
 
-    private String phone;
-
-    @Column(name = "preferred_channel", nullable = false)
-    private String preferredChannel = "email";
-
-    @Column(name = "is_primary", nullable = false)
-    private Boolean isPrimary = false;
-
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
 }
