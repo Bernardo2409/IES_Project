@@ -30,13 +30,10 @@ export function SleepRecoveryCorrelationChart({ profile }: SleepRecoveryCorrelat
         : "Low recovery pattern";
 
   return (
-    <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-3">
+    <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm flex flex-col h-full">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-3 shrink-0">
         <div>
           <h3 className="text-[16px] font-semibold text-[#273240]">SpO2 vs Stress Correlation</h3>
-          <p className="text-[12px] text-[#627B87] mt-1">
-            Correlate oxygen saturation drops with anxiety peaks during the previous night.
-          </p>
         </div>
         <div className="flex items-center gap-3 text-[11px]">
           <div className="flex items-center gap-1.5 text-[#2563EB]">
@@ -50,8 +47,9 @@ export function SleepRecoveryCorrelationChart({ profile }: SleepRecoveryCorrelat
         </div>
       </div>
 
-      <ResponsiveContainer width="100%" height={220}>
-        <LineChart data={profile.recoverySignals}>
+      <div className="flex-1 min-h-[220px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={profile.recoverySignals}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
           <XAxis dataKey="time" tick={{ fill: "#627B87", fontSize: 11 }} />
           <YAxis
@@ -97,15 +95,9 @@ export function SleepRecoveryCorrelationChart({ profile }: SleepRecoveryCorrelat
             type="monotone"
           />
         </LineChart>
-      </ResponsiveContainer>
-
-      <div className="mt-3 rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] p-2.5">
-        <p className="text-[12px] text-[#273240] font-medium">Correlation Insight</p>
-        <p className="text-[11px] text-[#627B87] mt-1 leading-5">
-          {qualityLabel}: {riskWindows} high-risk windows detected where stress rose while SpO2 dropped.
-          This pattern is associated with non-restorative sleep despite longer total duration.
-        </p>
+        </ResponsiveContainer>
       </div>
+
     </Card>
   );
 }

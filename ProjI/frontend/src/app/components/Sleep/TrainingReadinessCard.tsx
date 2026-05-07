@@ -13,7 +13,7 @@ export function TrainingReadinessCard({
   recoveryScore,
 }: TrainingReadinessCardProps) {
   const shouldReduceLoad = restingHrDelta >= 5 || recoveryScore < 80;
-  const recommendation = shouldReduceLoad ? "Easy run recommended" : "Ready for intense training";
+  
 
   return (
     <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
@@ -23,16 +23,6 @@ export function TrainingReadinessCard({
           <p className="text-[12px] text-[#627B87] mt-1">
             Morning decision support using sleep quality, recovery score, and resting heart-rate changes.
           </p>
-        </div>
-        <div
-          className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-[12px] font-semibold ${
-            shouldReduceLoad
-              ? "border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C]"
-              : "border-[#BBF7D0] bg-[#F0FDF4] text-[#166534]"
-          }`}
-        >
-          {shouldReduceLoad ? <ShieldAlert className="w-4 h-4" /> : <Dumbbell className="w-4 h-4" />}
-          {recommendation}
         </div>
       </div>
 
