@@ -7,6 +7,8 @@ CREATE TABLE IF NOT EXISTS users (
   age        int,
   created_at timestamptz    NOT NULL DEFAULT now(),
   updated_at timestamptz    NOT NULL DEFAULT now()
+  heart_rate_interval int[2]  
+
 );
 
 CREATE TABLE IF NOT EXISTS activities (
@@ -29,9 +31,6 @@ CREATE TABLE IF NOT EXISTS emergency_contacts (
   last_name          text           NOT NULL,
   relationship       text,
   email              text,
-  phone              text,
-  preferred_channel  text           NOT NULL DEFAULT 'email',
-  is_primary         boolean        NOT NULL DEFAULT false,
   created_at         timestamptz    NOT NULL DEFAULT now(),
 
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -42,7 +41,6 @@ CREATE TABLE IF NOT EXISTS readings (
   user_id      int            NOT NULL,
   activity_id  int,
   reading_type text           NOT NULL, 
-  source_mode  text           NOT NULL DEFAULT 'continuous',
   measured_at  timestamptz    NOT NULL,
   value        numeric(10,2)  NOT NULL,
 
@@ -50,13 +48,10 @@ CREATE TABLE IF NOT EXISTS readings (
   FOREIGN KEY (activity_id) REFERENCES activities(id) ON DELETE SET NULL,
 
   CHECK (reading_type IN ('HEART_RATE', 'SPO2', 'STEPS', 'DISTANCE', 'SWEAT', 'SLEEP')),
-  CHECK (
-    (source_mode = 'continuous' AND activity_id IS NULL)
-    OR (source_mode = 'activity' AND activity_id IS NOT NULL)
-  )
+  
 );
 
-
+CREATE TABLE IF NOT EXISTS alerts ()
 
 /*
 
