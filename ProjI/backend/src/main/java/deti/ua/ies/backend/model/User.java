@@ -45,8 +45,8 @@ public class User {
     }
 
     @Column(name = "heart_rate_min")
-    private Integer heart_rate_min;
+    private Integer heartRateMin;
 
     @Column(name = "heart_rate_max")
-    private Integer heart_rate_max;
+    private Integer heartRateMax;
 }
