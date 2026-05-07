@@ -2,6 +2,7 @@ package deti.ua.ies.backend.service;
 
 import deti.ua.ies.backend.model.Achievement;
 import deti.ua.ies.backend.repository.AchievementRepository;
+import deti.ua.ies.backend.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -21,7 +22,7 @@ public class AchievementService {
 
     public Achievement getAchievementById(Integer id) {
         return achievementRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Achievement not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Achievement not found with id: " + id));
     }
 
     public List<Achievement> getAchievementsByUserId(Integer userId) {
@@ -41,8 +42,14 @@ public class AchievementService {
         if (achievement.getAchieveDay() != null) {
             existingAchievement.setAchieveDay(achievement.getAchieveDay());
         }
-        if (achievement.getMedal() != null) {
-            existingAchievement.setMedal(achievement.getMedal());
+        if (achievement.getAchieveType() != null) {
+            existingAchievement.setAchieveType(achievement.getAchieveType());
+        }
+        if (achievement.getDescription() != null) {
+            existingAchievement.setDescription(achievement.getDescription());
+        }
+        if (achievement.getValue() != null) {
+            existingAchievement.setValue(achievement.getValue());
         }
         
         return achievementRepository.save(existingAchievement);

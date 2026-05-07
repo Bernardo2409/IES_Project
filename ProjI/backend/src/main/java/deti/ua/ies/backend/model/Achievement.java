@@ -24,6 +24,10 @@ public class Achievement {
     @Column(name = "achieve_day")
     private LocalDate achieveDay;
 
-    @Column(name = "medal")
-    private String medal;
+    @Column(name = "achieve_type")
+    private String achieveType;
+
+    private String description;
+
+    private Integer value;
 }
