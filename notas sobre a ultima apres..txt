@@ -6,3 +6,8 @@
 - deployment automatico (docker compose up e tudo acontecer) nginx, certificados
 - acess tokens (para login)
 - audit log
+
+
+-JWT ou authentic (Token expirada...)
+- Proteger o backend dos endpoints
+- Criar a tabelas do sleep (REM,...)

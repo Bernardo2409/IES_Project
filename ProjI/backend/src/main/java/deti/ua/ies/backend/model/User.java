@@ -43,4 +43,10 @@ public class User {
     protected void onUpdate() {
         this.updatedAt = OffsetDateTime.now();
     }
+
+    @Column(name = "heart_rate_min")
+    private Integer heart_rate_min;
+
+    @Column(name = "heart_rate_max")
+    private Integer heart_rate_max;
 }

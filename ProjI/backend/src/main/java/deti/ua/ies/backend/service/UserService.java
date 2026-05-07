@@ -37,6 +37,7 @@ public class UserService {
     existing.setLastName(newUser.getLastName());
     existing.setEmail(newUser.getEmail());
     existing.setBirthDate(newUser.getBirthDate());
+
     return userRepository.save(existing);
 }
 }
