@@ -36,7 +36,7 @@ export default function HeartRateHistory() {
       }));
       setHistory(formattedHistory);
     })
-    .catch(err => console.error("Erro ao carregar histórico:", err));
+    .catch(err => console.error("Error loading history:", err));
 }, []);
 
   const clearHistory = () => {

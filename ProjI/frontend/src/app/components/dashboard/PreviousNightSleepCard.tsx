@@ -1,35 +1,31 @@
-import { ChevronRight, Moon } from "lucide-react";
-import { useMemo } from "react";
+import { ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router";
-import { nightProfiles } from "../Sleep/sleepData";
 import { Card } from "../ui/card";
 
 const fallbackSleep = {
-  totalHours: 8,
-  quality: 72,
-  deepPercent: 21,
-  spo2Avg: 95,
+  totalHours: 0,
+  quality: 0,
+  deepPercent: 0,
+  spo2Avg: 0,
 };
 
-export function PreviousNightSleepCard() {
+type PreviousNightSleepCardProps = {
+  sleepData?: any;
+};
+
+export function PreviousNightSleepCard({ sleepData }: PreviousNightSleepCardProps) {
   const navigate = useNavigate();
 
   const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const yesterdayDay = yesterday.toLocaleDateString("en-US", { weekday: "short" });
   const yesterdayLabel = yesterday.toLocaleDateString("en-US", {
     weekday: "short",
     day: "2-digit",
     month: "short",
   });
 
-  const previousNight = useMemo(
-    () => nightProfiles.find((profile) => profile.dayLabel === yesterdayDay),
-    [yesterdayDay],
-  );
-
-  const sleep = previousNight ?? fallbackSleep;
+  const sleep = sleepData ?? fallbackSleep;
   const sleepQualityLabel =
-    sleep.quality >= 80 ? "Great" : sleep.quality >= 65 ? "Fair" : "Poor";
+    sleep.quality >= 80 ? "Great" : sleep.quality >= 65 ? "Fair" : sleep.quality > 0 ? "Poor" : "N/A";
 
   return (
     <Card
@@ -45,31 +41,25 @@ export function PreviousNightSleepCard() {
       }}
       aria-label="Open sleep details"
     >
-      <div className="flex items-start justify-between mb-1.5">
-        <div>
-          <p className="text-[14px] font-medium text-[#273240]">Sleep</p>
-          <p className="text-[11px] text-[#627B87] leading-tight">Previous night • {yesterdayLabel}</p>
-        </div>
-        <Moon className="w-4 h-4 text-[#707FDD]" />
+      <div className="mb-4">
+        <p className="text-[18px] font-bold text-[#273240]">Sleep</p>
+        <p className="text-[12px] text-[#627B87] font-medium mt-1">Last Recorded • {yesterdayLabel}</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-y-2 text-[12px]">
-        <p className="text-[#627B87]">Duration</p>
-        <p className="text-right text-[#273240] font-medium">{sleep.totalHours}h</p>
+      <div className="grid grid-cols-2 gap-y-3 text-[14px] mb-4">
+        <p className="text-[#627B87] font-medium">Duration</p>
+        <p className="text-right text-[#273240] font-bold">{sleep.totalHours}h</p>
 
-        <p className="text-[#627B87]">Quality</p>
-        <p className="text-right text-[#273240] font-medium">{sleep.quality}% ({sleepQualityLabel})</p>
+        <p className="text-[#627B87] font-medium">Quality</p>
+        <p className="text-right text-[#273240] font-bold">{sleep.quality}% ({sleepQualityLabel})</p>
 
-        <p className="text-[#627B87]">Deep Sleep</p>
-        <p className="text-right text-[#273240] font-medium">{sleep.deepPercent}%</p>
-
-        <p className="text-[#627B87]">Avg SpO2</p>
-        <p className="text-right text-[#273240] font-medium">{sleep.spo2Avg}%</p>
+        <p className="text-[#627B87] font-medium">Deep Sleep</p>
+        <p className="text-right text-[#273240] font-bold">{sleep.deepPercent}%</p>
       </div>
 
-      <div className="mt-auto pt-2 border-t border-[#F1F2F7] flex items-center justify-between text-[11px] text-[#5a6acf] font-medium">
-        <span>Open Sleep tab</span>
-        <ChevronRight className="w-3.5 h-3.5" />
+      <div className="pt-3 border-t border-[#F1F2F7] flex items-center justify-between text-[12px] text-[#5a6acf] font-bold mt-2 mb-10">
+        <span>Detailed Analysis</span>
+        <ChevronRight className="w-4 h-4" />
       </div>
     </Card>
   );
