@@ -9,13 +9,32 @@ import { HealthInsightCard } from "../components/recap/HealthInsightCard";
 import { AchievementCard } from "../components/recap/AchievementCard";
 import { MonthlyPreviewCard } from "../components/recap/MonthlyPreviewCard";
 import { WeeklyPreviewCard } from "../components/recap/WeeklyPreviewCard";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "../components/ui/accordion";
 
-const achievements = [
-  { id: 1, title: "Marathon Pace", description: "Maintained target pace for 15km", icon: "🏃‍♀️", earned: "Mar 28" },
-  { id: 2, title: "Early Bird", description: "Woke up before 6 AM 7 days in a row", icon: "🌅", earned: "Mar 5" },
-  { id: 3, title: "Sleep Champ", description: "8+ hours of sleep for a week", icon: "💤", earned: "Mar 12" },
-  { id: 4, title: "10K Master", description: "Hit 10k steps for 15 days", icon: "👟", earned: "Mar 15" },
+type ActivityCategory = "Steps" | "Distance" | "Sleep" | "General";
+type AchievementTier = "Silver" | "Gold" | "Platinum";
+
+interface Achievement {
+  id: number;
+  title: string;
+  description: string;
+  earned: string;
+  category: ActivityCategory;
+  tier: AchievementTier;
+}
+
+const achievements: Achievement[] = [
+  { id: 1, title: "10K Master", description: "Hit 10k steps for 15 days", earned: "Mar 15", category: "Steps", tier: "Gold" },
+  { id: 2, title: "5K Starter", description: "Hit 5k steps for 7 days", earned: "Mar 5", category: "Steps", tier: "Silver" },
+  { id: 3, title: "Marathon Pace", description: "Maintained target pace for 15km", earned: "Mar 28", category: "Distance", tier: "Platinum" },
+  { id: 4, title: "Half Marathon", description: "Ran 21km in one session", earned: "Mar 20", category: "Distance", tier: "Gold" },
+  { id: 5, title: "Sleep Champ", description: "8+ hours of sleep for a week", earned: "Mar 12", category: "Sleep", tier: "Platinum" },
+  { id: 6, title: "Early Bird", description: "Woke up before 6 AM 7 days in a row", earned: "Mar 5", category: "Sleep", tier: "Silver" },
+  { id: 7, title: "Stepping Up", description: "Hit 15k steps in a day", earned: "Mar 10", category: "Steps", tier: "Platinum" },
+  { id: 8, title: "First 5K", description: "Completed your first 5K run", earned: "Feb 10", category: "Distance", tier: "Silver" },
 ];
+
+const categories: ActivityCategory[] = ["Steps", "Distance", "Sleep"];
 
 const healthInsights = [
   {
@@ -36,6 +55,7 @@ const healthInsights = [
 ];
 
 export default function Recap() {
+
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-8">
       
@@ -112,16 +132,49 @@ export default function Recap() {
             <Trophy className="w-5 h-5 text-[#FFB347]" />
             <h2 className="text-[20px] font-semibold text-[#273240]">Achievements</h2>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            {achievements.map((achievement) => (
-              <AchievementCard 
-                key={achievement.id}
-                title={achievement.title}
-                description={achievement.description}
-                icon={achievement.icon}
-              />
-            ))}
-          </div>
+          
+          <Accordion type="single" collapsible className="w-full border border-[#E5E7EB] rounded-xl bg-white px-4">
+            {categories.map((category) => {
+              const categoryAchievements = achievements.filter(a => a.category === category);
+              if (categoryAchievements.length === 0) return null;
+              
+              return (
+                <AccordionItem key={category} value={category} className="last:border-b-0">
+                  <AccordionTrigger className="text-[15px] font-semibold text-[#273240] hover:no-underline">
+                    {category}
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <Accordion type="single" collapsible className="w-full">
+                      {(["Platinum", "Gold", "Silver"] as AchievementTier[]).map((tier) => {
+                        const tierAchievements = categoryAchievements.filter(a => a.tier === tier);
+                        if (tierAchievements.length === 0) return null;
+
+                        return (
+                          <AccordionItem key={tier} value={tier} className="border-b-0 mb-1">
+                            <AccordionTrigger className="text-[13px] font-medium text-[#627B87] py-2 hover:no-underline">
+                              {tier} Medals
+                            </AccordionTrigger>
+                            <AccordionContent>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 pb-2">
+                                {tierAchievements.map((achievement) => (
+                                  <AchievementCard 
+                                    key={achievement.id}
+                                    title={achievement.title}
+                                    description={achievement.description}
+                                    tier={achievement.tier}
+                                  />
+                                ))}
+                              </div>
+                            </AccordionContent>
+                          </AccordionItem>
+                        );
+                      })}
+                    </Accordion>
+                  </AccordionContent>
+                </AccordionItem>
+              );
+            })}
+          </Accordion>
         </section>
 
         {/* Health Insights */}
@@ -130,7 +183,7 @@ export default function Recap() {
             <AlertCircle className="w-5 h-5 text-[#4ECDC4]" />
             <h2 className="text-[20px] font-semibold text-[#273240]">Health Insights</h2>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-2">
             {healthInsights.map((insight, index) => (
               <HealthInsightCard key={index} insight={insight as any} />
             ))}

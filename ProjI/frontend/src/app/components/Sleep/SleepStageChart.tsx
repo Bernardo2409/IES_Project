@@ -8,10 +8,11 @@ type SleepStageChartProps = {
 
 export function SleepStageChart({ data }: SleepStageChartProps) {
   return (
-    <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
-      <h3 className="text-[16px] font-semibold text-[#273240] mb-3">Last Night's Sleep Stages</h3>
-      <ResponsiveContainer width="100%" height={200}>
-        <AreaChart data={data}>
+    <div className="p-4 flex flex-col flex-1">
+      <h3 className="text-[16px] font-semibold text-[#273240] mb-2">Last Night's Sleep Stages</h3>
+      <div className="flex-1 min-h-[160px]">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
           <XAxis dataKey="time" tick={{ fill: "#627B87", fontSize: 11 }} interval={3} />
           <YAxis
@@ -35,7 +36,8 @@ export function SleepStageChart({ data }: SleepStageChartProps) {
           />
           <Area type="stepAfter" dataKey="value" stroke="#FFB347" fill="#FFB347" fillOpacity={0.3} />
         </AreaChart>
-      </ResponsiveContainer>
-    </Card>
+        </ResponsiveContainer>
+      </div>
+    </div>
   );
 }
