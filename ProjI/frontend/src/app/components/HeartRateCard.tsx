@@ -1,6 +1,6 @@
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
-import { Heart, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { NavLink } from "react-router";
 
 type HeartRateCardProps = {
@@ -20,46 +20,36 @@ export function HeartRateCard({ heartRate, minSafe, maxSafe, onRefresh }: HeartR
       }`}
     >
       <div>
-        <p className="text-[14px] font-medium text-[#273240]">Heart Rate</p>
-        <p className="text-[11px] text-[#627B87]">Safe Interval: {minSafe}-{maxSafe} BPM</p>
+        <p className="text-[18px] font-bold text-[#273240]">Heart Rate</p>
+        <p className="text-[12px] text-[#627B87] mt-1 font-medium">Safe Interval: {minSafe}-{maxSafe} BPM</p>
       </div>
 
-      <div className="flex flex-col items-center justify-center flex-1">
-        <Heart
-          className={`w-10 h-10 mb-2 ${
-            heartRate > 0
-              ? isUnsafe
-                ? "text-red-600 animate-bounce"
-                : "text-[#FF6B6B] animate-pulse"
-              : "text-[#E5E7EB]"
-          }`}
-        />
-
+      <div className="flex flex-col items-center justify-center flex-1 py-4">
         <div className="flex items-baseline gap-1">
-          <span className={`text-[48px] font-bold ${isUnsafe ? "text-red-600" : "text-[#273240]"}`}>
+          <span className={`text-[64px] font-bold ${isUnsafe ? "text-red-600" : "text-[#273240]"}`}>
             {heartRate > 0 ? heartRate : "--"}
           </span>
-          <span className="text-[16px] text-[#627B87]">BPM</span>
+          <span className="text-[20px] text-[#627B87] font-semibold">BPM</span>
         </div>
 
         {isUnsafe && (
-          <p className="text-[10px] text-red-600 font-bold uppercase tracking-tighter">Critical Value</p>
+          <p className="text-[12px] text-red-600 font-bold uppercase tracking-widest mt-1">Critical Value</p>
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-3">
         <Button
           onClick={onRefresh}
           size="sm"
           variant={isUnsafe ? "destructive" : "default"}
-          className={`w-full flex gap-1.5 text-[12px] ${!isUnsafe ? "bg-[#707FDD] hover:bg-[#5a67ba]" : ""}`}
+          className={`w-full flex gap-2 text-[13px] font-semibold ${!isUnsafe ? "bg-[#707FDD] hover:bg-[#5a67ba]" : ""}`}
         >
-          <RefreshCw className="w-3.5 h-3.5" />
-          Check
+          <RefreshCw className="w-4 h-4" />
+          Check Now
         </Button>
 
-        <Button variant="outline" size="sm" className="w-full text-[12px]" asChild>
-          <NavLink to="/history">History</NavLink>
+        <Button variant="outline" size="sm" className="w-full text-[13px] font-semibold" asChild>
+          <NavLink to="/history">View History</NavLink>
         </Button>
       </div>
     </Card>

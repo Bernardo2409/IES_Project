@@ -1,7 +1,7 @@
 import { Calendar } from "lucide-react";
 import { Card } from "../ui/card";
 
-// DADOS HARDCODED APENAS POR QUESTÕES DE PROTOTIPAGEM (A REMOVER NO FUTURO)
+// HARDCODED DATA FOR PROTOTYPING PURPOSES ONLY (TO BE REMOVED IN THE FUTURE)
 const weeksData = [
   { w: "Week 1", dist: "35.0 km", steps: "65k", sleep: "7.2h" },
   { w: "Week 2", dist: "38.5 km", steps: "68k", sleep: "7.4h" },

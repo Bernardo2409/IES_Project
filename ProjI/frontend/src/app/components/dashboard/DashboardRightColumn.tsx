@@ -1,11 +1,16 @@
 import { PreviousNightSleepCard } from "./PreviousNightSleepCard";
 import { SweatCard } from "./SweatCard";
 
-export function DashboardRightColumn() {
+type DashboardRightColumnProps = {
+  sleep: any;
+  sweatHistory: any[];
+};
+
+export function DashboardRightColumn({ sleep, sweatHistory }: DashboardRightColumnProps) {
   return (
     <div className="flex flex-col gap-4">
-      <PreviousNightSleepCard />
-      <SweatCard />
+      <PreviousNightSleepCard sleepData={sleep} />
+      <SweatCard history={sweatHistory} />
     </div>
   );
 }

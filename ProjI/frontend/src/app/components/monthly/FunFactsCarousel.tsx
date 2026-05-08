@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Route, Moon, Zap, Trophy, Star, Flame, ChevronLeft, ChevronRight } from "lucide-react";
 import { Card } from "../ui/card";
 
-// DADOS HARDCODED APENAS POR QUESTÕES DE PROTOTIPAGEM (A REMOVER NO FUTURO)
+// HARDCODED DATA FOR PROTOTYPING PURPOSES ONLY (TO BE REMOVED IN THE FUTURE)
 const funFacts = [
   { id: 0, title: "Marathon Machine", value: "185.2 km Ran", desc: "That's like running from Lisbon to Leiria! You crushed it this month.", icon: Route, bgIcon: Trophy, colors: "from-[#707FDD] to-[#5a6acf]" },
   { id: 1, title: "Sleeping Beauty", value: "8h 45m Record", desc: "On March 14th you had your best recovery night. Sleep is training too!", icon: Moon, bgIcon: Star, colors: "from-[#4ECDC4] to-[#3ab5ac]" },

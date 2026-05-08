@@ -4,14 +4,15 @@ import { StatusCard } from "./StatusCard";
 import { StepsCard } from "./StepsCard";
 
 type DashboardLeftColumnProps = {
-  steps: number; // Propriedade nova para receber dados reais
+  steps: number;
+  distance: number;
 };
 
-export function DashboardLeftColumn({ steps }: DashboardLeftColumnProps) {
+export function DashboardLeftColumn({ steps, distance }: DashboardLeftColumnProps) {
   return (
     <div className="flex flex-col gap-4">
-      <StepsCard steps={steps} /> {}
-      <DistanceCard />
+      <StepsCard steps={steps} />
+      <DistanceCard distance={distance} />
       <StatusCard />
     </div>
   );

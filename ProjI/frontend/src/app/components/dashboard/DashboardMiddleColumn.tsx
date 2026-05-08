@@ -25,7 +25,7 @@ export function DashboardMiddleColumn({
         maxSafe={maxSafe}
         onRefresh={onReadHeartRate}
       />
-      <Spo2Card metrics={spo2Metrics} /> {/* Agora dinâmico */}
+      <Spo2Card metrics={spo2Metrics} /> {/* Now dynamic */}
     </div>
   );
 }

@@ -133,14 +133,14 @@ export default function Activity() {
             <AlertDescription>
               {isUnsafe
                 ? "WARNING: the heart rate is out of the safe values!"
-                : "Frequência cardíaca dentro da faixa segura. Continue observando."}
+                : "Heart rate within safe range. Continue observing."}
             </AlertDescription>
           </Alert>
         ) : (
           <Alert className="border-[#D1D5DB] bg-[#F8FAFC]">
             <Heart className="h-4 w-4 text-[#64748B]" />
             <AlertTitle className="flex items-center gap-2">
-              Walking mode desligado
+              Walking mode off
               <Badge variant="secondary">{currentHR} bpm</Badge>
             </AlertTitle>
             <AlertDescription>

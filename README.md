@@ -28,8 +28,7 @@ By analysing data from wearables, the system classifies health into quality tier
 
 The backend uses PostgreSQL through Docker Compose.
 
-- Start the database and backend with `docker compose up db backend` from `ProjI/`.
-- Apply the schema migrations with `npm run migrate` inside `ProjI/backend`.
-- Connection settings are read from `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD`.
+- Start the project on docker `docker compose up --build` from `ProjI/`.
+
 
 
