@@ -1,7 +1,7 @@
 // Base URL for endpoints
 const API_READINGS_URL = "http://localhost:8080/api/readings";
 const API_USERS_URL = "http://localhost:8080/api/users";
-
+const BASE_URL = 'http://localhost:8080/api';
 /**
  * Gets the current user ID from localStorage or returns the default 3.
  */
@@ -49,6 +49,36 @@ export const userApi = {
       console.error("userApi.getUserById Error:", error);
       return null;
     }
+  }
+};
+// Adicione estas funções ao seu api.tsx
+export const activityApi = {
+  // Cria uma nova atividade (Status: IN_PROGRESS)
+  startActivity: async (userId: number, type: string) => {
+    const response = await fetch(`${BASE_URL}/activities`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId,
+        type,
+        status: 'IN_PROGRESS',
+        startTime: new Date().toISOString()
+      }),
+    });
+    return response.json();
+  },
+
+  // Finaliza a atividade
+  endActivity: async (activityId: number, status: 'COMPLETED' | 'CANCELLED') => {
+    const response = await fetch(`${BASE_URL}/activities/${activityId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        status,
+        endTime: new Date().toISOString()
+      }),
+    });
+    return response.json();
   }
 };
 
