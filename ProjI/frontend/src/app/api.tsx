@@ -53,29 +53,27 @@ export const userApi = {
 };
 // Adicione estas funções ao seu api.tsx
 export const activityApi = {
-  // Cria uma nova atividade (Status: IN_PROGRESS)
+  // Cria uma nova atividade
   startActivity: async (userId: number, type: string) => {
     const response = await fetch(`${BASE_URL}/activities`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         userId,
-        type,
-        status: 'IN_PROGRESS',
-        startTime: new Date().toISOString()
+        activityType: type,
+        startedAt: new Date().toISOString()
       }),
     });
     return response.json();
   },
 
   // Finaliza a atividade
-  endActivity: async (activityId: number, status: 'COMPLETED' | 'CANCELLED') => {
+  endActivity: async (activityId: number) => {
     const response = await fetch(`${BASE_URL}/activities/${activityId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        status,
-        endTime: new Date().toISOString()
+        endedAt: new Date().toISOString()
       }),
     });
     return response.json();

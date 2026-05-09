@@ -55,7 +55,7 @@ export default function LiveTracker() {
   const handleStop = async () => {
     if (activeActivity) {
       try {
-        await activityApi.endActivity(activeActivity.id, 'COMPLETED');
+        await activityApi.endActivity(activeActivity.id);
         setActiveActivity(null);
       } catch (error) {
         console.error("Erro ao finalizar treino no backend:", error);
