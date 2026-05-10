@@ -53,18 +53,24 @@ const weeklyGoals = [
 ];
 
 export default function Activity() {
-  const [isWalking, setIsWalking] = useState(false);
+  const [activityMode, setActivityMode] = useState<'idle' | 'walking' | 'running'>('idle');
   const [currentHR, setCurrentHR] = useState(72);
-  const isUnsafe = isWalking && currentHR >= 130;
+  const isUnsafe = activityMode !== 'idle' && currentHR >= 160; // Adjusted unsafe limit slightly for running mode possibility
 
-  // Passive analysis during walking mode
+  // Passive analysis during activity mode
   useEffect(() => {
     let interval: ReturnType<typeof setInterval> | undefined;
 
-    if (isWalking) {
+    if (activityMode === 'walking') {
       interval = setInterval(() => {
-        // Simulates heart rate fluctuation during the walk
-        const nextHR = Math.floor(Math.random() * 76) + 65;
+        // Simulates heart rate fluctuation during the walk (65-110)
+        const nextHR = Math.floor(Math.random() * 45) + 65;
+        setCurrentHR(nextHR);
+      }, 3000);
+    } else if (activityMode === 'running') {
+      interval = setInterval(() => {
+        // Simulates heart rate fluctuation during the run (120-170)
+        const nextHR = Math.floor(Math.random() * 50) + 120;
         setCurrentHR(nextHR);
       }, 3000);
     } else {
@@ -76,7 +82,15 @@ export default function Activity() {
         clearInterval(interval);
       }
     };
-  }, [isWalking]);
+  }, [activityMode]);
+
+  const toggleWalk = () => {
+    setActivityMode(prev => prev === 'walking' ? 'idle' : 'walking');
+  };
+
+  const toggleRun = () => {
+    setActivityMode(prev => prev === 'running' ? 'idle' : 'running');
+  };
 
   return (
     <div className="p-8">
@@ -106,7 +120,7 @@ export default function Activity() {
       </Card>
 
       <div className="mb-6">
-        {isWalking && isUnsafe && (
+        {activityMode !== 'idle' && isUnsafe && (
           <div className="mb-4 rounded-xl border border-[#DC2626] bg-[#FEF2F2] p-4 text-center shadow-lg">
             <p className="text-[#DC2626] text-xl font-extrabold uppercase tracking-wide">
               WARNING: the heart rate is out of the safe values!
@@ -117,7 +131,7 @@ export default function Activity() {
           </div>
         )}
 
-        {isWalking ? (
+        {activityMode !== 'idle' ? (
           <Alert className={isUnsafe ? "border-[#FCA5A5] bg-[#FEF2F2]" : "border-[#BFDBFE] bg-[#EFF6FF]"}>
             {isUnsafe ? (
               <AlertTriangle className="h-4 w-4 text-[#DC2626]" />
@@ -140,18 +154,18 @@ export default function Activity() {
           <Alert className="border-[#D1D5DB] bg-[#F8FAFC]">
             <Heart className="h-4 w-4 text-[#64748B]" />
             <AlertTitle className="flex items-center gap-2">
-              Walking mode off
+              Activity mode off
               <Badge variant="secondary">{currentHR} bpm</Badge>
             </AlertTitle>
             <AlertDescription>
-              Activate walking mode for a dynamic measure of the heart rate.
+              Activate walking or running mode for a dynamic measure of the heart rate.
             </AlertDescription>
           </Alert>
         )}
       </div>
 
       <StartActivityBanner />
-      <StartWalkBanner isWalking={isWalking} onStartWalk={() => setIsWalking(!isWalking)} />
+      <StartWalkBanner mode={activityMode} onToggleWalk={toggleWalk} onToggleRun={toggleRun} />
 
       <div className="mb-8">
         <div className="flex items-center gap-2 mb-4">
@@ -239,11 +253,11 @@ export default function Activity() {
 
         <Card className="p-8 flex flex-col items-center justify-center">
           <Footprints
-            className={`w-16 h-16 mb-4 ${isWalking ? "text-[#707FDD]" : "text-gray-300"}`}
+            className={`w-16 h-16 mb-4 ${activityMode !== 'idle' ? "text-[#707FDD]" : "text-gray-300"}`}
           />
-          <p className="text-sm uppercase tracking-widest text-[#627B87]">Walking Status</p>
+          <p className="text-sm uppercase tracking-widest text-[#627B87]">Activity Status</p>
           <span className="text-4xl font-bold text-[#273240]">
-            {isWalking ? (isUnsafe ? "Risk Detected" : "Stable Pace") : "Standby"}
+            {activityMode !== 'idle' ? (isUnsafe ? "Risk Detected" : activityMode === 'running' ? "Running Pace" : "Stable Pace") : "Standby"}
           </span>
         </Card>
       </div>
