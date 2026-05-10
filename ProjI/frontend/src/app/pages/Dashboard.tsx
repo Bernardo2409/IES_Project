@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { DashboardHeader } from "../components/dashboard/DashboardHeader";
 import { DashboardLeftColumn } from "../components/dashboard/DashboardLeftColumn";
 import { DashboardMiddleColumn } from "../components/dashboard/DashboardMiddleColumn";
@@ -15,6 +15,7 @@ export default function Dashboard() {
   const [sweatData, setSweatData] = useState<any[]>([]);
   const [spo2Metrics, setSpo2Metrics] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const loadRequestId = useRef(0);
 
   const userId = getCurrentUserId();
 
@@ -22,11 +23,15 @@ export default function Dashboard() {
   const MAX_SAFE_HR = 120;
   const isUnsafe = heartRate > 0 && (heartRate < MIN_SAFE_HR || heartRate > MAX_SAFE_HR);
 
-  async function loadDashboardData() {
-    setIsLoading(true);
+  async function loadDashboardData(showLoading = false) {
+    const requestId = ++loadRequestId.current;
+
+    if (showLoading) setIsLoading(true);
     try {
       // 1. Heart Rate
       const hrData = await readingApi.getHistory('HEART_RATE', userId);
+      if (requestId !== loadRequestId.current) return;
+
       if (hrData && hrData.length > 0) {
         setHeartRate(hrData[0].value);
       } else {
@@ -35,6 +40,8 @@ export default function Dashboard() {
 
       // 2. Steps
       const stepsData = await readingApi.getHistory('STEPS', userId);
+      if (requestId !== loadRequestId.current) return;
+
       if (stepsData && stepsData.length > 0) {
         setSteps(stepsData[0].value);
       } else {
@@ -43,6 +50,8 @@ export default function Dashboard() {
 
       // 3. Distance
       const distanceData = await readingApi.getHistory('DISTANCE', userId);
+      if (requestId !== loadRequestId.current) return;
+
       if (distanceData && distanceData.length > 0) {
         setDistance(distanceData[0].value);
       } else {
@@ -51,6 +60,8 @@ export default function Dashboard() {
 
       // 4. SpO2
       const spo2Data = await readingApi.getHistory('SPO2', userId);
+      if (requestId !== loadRequestId.current) return;
+
       if (spo2Data && spo2Data.length > 0) {
         const latest = spo2Data[0].value;
         const avg = (spo2Data.reduce((acc: number, curr: any) => acc + curr.value, 0) / spo2Data.length).toFixed(1);
@@ -64,6 +75,8 @@ export default function Dashboard() {
 
       // 5. Sleep (Get latest sleep entry)
       const sleepHistory = await readingApi.getHistory('SLEEP', userId);
+      if (requestId !== loadRequestId.current) return;
+
       if (sleepHistory && sleepHistory.length > 0) {
         setSleepData({
           totalHours: sleepHistory[0].value,
@@ -77,10 +90,12 @@ export default function Dashboard() {
 
       // 6. Sweat (For the chart)
       const sweatHistory = await readingApi.getHistory('SWEAT', userId);
+      if (requestId !== loadRequestId.current) return;
+
       if (sweatHistory && sweatHistory.length > 0) {
         // Map last 7 days or available data
         const mappedSweat = sweatHistory.slice(0, 7).map((s: any, idx: number) => ({
-          day: new Date(s.measuredAt).toLocaleDateString('en-GB', { weekday: 'short' }),
+          day: new Date(s.measured_at).toLocaleDateString('en-GB', { weekday: 'short' }),
           currentWeekMl: s.value,
           lastWeekMl: s.value * 0.9 // Mock from previous week
         })).reverse();
@@ -97,7 +112,14 @@ export default function Dashboard() {
   }
 
   useEffect(() => {
-    loadDashboardData();
+    loadDashboardData(true);
+    
+    // Set up polling to refresh data every 2 seconds
+    const interval = setInterval(() => {
+      loadDashboardData(false);
+    }, 2000);
+
+    return () => clearInterval(interval);
   }, [userId]); // Reloads if user changes
 
   const handleReadHeartRate = async () => {
@@ -105,6 +127,7 @@ export default function Dashboard() {
     setHeartRate(newValue);
     try {
       await readingApi.postReading(newValue, 'HEART_RATE');
+      loadDashboardData(false);
     } catch (error) {
       console.error("Error persisting reading:", error);
     }

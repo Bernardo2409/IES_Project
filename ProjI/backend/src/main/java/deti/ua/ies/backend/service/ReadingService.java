@@ -32,6 +32,10 @@ public class ReadingService {
         return readingRepository.findByUserIdAndReadingTypeOrderByMeasuredAtDesc(userId, type);
     }
 
+    public List<Reading> getReadingsByActivityId(Integer activityId) {
+        return readingRepository.findByActivityId(activityId);
+    }
+
     public Reading getReadingById(Integer id) {
         return readingRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Reading not found with id: " + id));

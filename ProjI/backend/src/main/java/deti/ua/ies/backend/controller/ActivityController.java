@@ -33,6 +33,11 @@ public class ActivityController {
         return activityService.getActivityById(id);
     }
 
+    @GetMapping("/user/{userId}")
+    public List<Activity> getActivitiesByUser(@PathVariable Integer userId) {
+        return activityService.getActivitiesByUserId(userId);
+    }
+
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Integer id) {
         activityService.deleteActivity(id);

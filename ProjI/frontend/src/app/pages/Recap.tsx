@@ -1,4 +1,4 @@
-import { NavLink } from "react-router";
+import { NavLink } from "react-router-dom";
 import { 
   Calendar, Award, TrendingUp, Activity, 
   Heart, Footprints, Flame, AlertCircle, Target, ArrowRight, Trophy, Route, Moon

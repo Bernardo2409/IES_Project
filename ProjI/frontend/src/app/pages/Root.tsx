@@ -1,4 +1,4 @@
-import { Outlet } from "react-router";
+import { Outlet } from "react-router-dom";
 import { useState } from "react";
 import NavigationSidebar from "../components/NavigationSidebar";
 import Navbar from "../components/Navbar";

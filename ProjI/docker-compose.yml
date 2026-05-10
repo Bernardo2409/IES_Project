@@ -35,5 +35,33 @@ services:
     stdin_open: true
     tty: true
 
+  sensor:
+    image: python:3.12-slim
+    working_dir: /app
+    command: sh -c "pip install --no-cache-dir requests && python /app/heart_rate_sensor.py"
+    volumes:
+      - ./sensors:/app
+    environment:
+      - BACKEND_URL=http://backend:8080/api/readings
+      - USER_ID=3
+      - INTERVAL=1
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  movement-sensor:
+    image: python:3.12-slim
+    working_dir: /app
+    command: sh -c "pip install --no-cache-dir requests && python /app/movement_sensor.py"
+    volumes:
+      - ./sensors:/app
+    environment:
+      - BACKEND_URL=http://backend:8080/api/readings
+      - USER_ID=3
+      - INTERVAL=2
+    depends_on:
+      - backend
+    restart: unless-stopped
+
 volumes:
   pgdata:

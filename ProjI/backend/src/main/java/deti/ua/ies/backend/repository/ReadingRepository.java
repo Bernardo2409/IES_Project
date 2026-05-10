@@ -11,4 +11,6 @@ public interface ReadingRepository extends JpaRepository<Reading, Integer> {
     List<Reading> findByUserId(Integer userId);
     
     List<Reading> findByUserIdAndReadingTypeOrderByMeasuredAtDesc(Integer userId, String readingType);
+
+    List<Reading> findByActivityId(Integer activityId);
 }

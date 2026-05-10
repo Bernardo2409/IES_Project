@@ -1,4 +1,4 @@
-import { NavLink } from "react-router";
+import { NavLink } from "react-router-dom";
 import { BarChart3, Activity, FileText, Moon, HelpCircle, Settings, Menu } from "lucide-react";
 
 const menuItems = [

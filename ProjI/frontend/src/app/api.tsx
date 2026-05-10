@@ -23,10 +23,13 @@ export type ReadingType = 'HEART_RATE' | 'SPO2' | 'STEPS' | 'SWEAT' | 'SLEEP' | 
 
 export interface User {
   id: number;
-  firstName: string;
-  lastName: string;
+  first_name: string;
+  last_name: string;
   email: string;
   age?: number;
+  weekly_steps_goal?: number;
+  weekly_calories_goal?: number;
+  weekly_active_minutes_goal?: number;
 }
 
 export const userApi = {
@@ -49,6 +52,20 @@ export const userApi = {
       console.error("userApi.getUserById Error:", error);
       return null;
     }
+  },
+  updateUser: async (id: number, data: Partial<User>): Promise<User | null> => {
+    try {
+      const response = await fetch(`${API_USERS_URL}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error("Error updating user");
+      return await response.json();
+    } catch (error) {
+      console.error("userApi.updateUser Error:", error);
+      return null;
+    }
   }
 };
 // Adicione estas funções ao seu api.tsx
@@ -59,30 +76,47 @@ export const activityApi = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        userId,
-        activityType: type,
-        startedAt: new Date().toISOString()
+        user_id: userId,
+        activity_type: type,
+        started_at: new Date().toISOString()
       }),
     });
     return response.json();
   },
 
   // Finaliza a atividade
-  endActivity: async (activityId: number) => {
+  endActivity: async (activityId: number, metrics?: { distanceKm?: number, caloriesBurned?: number, steps?: number, avgHeartRate?: number, customName?: string }) => {
     const response = await fetch(`${BASE_URL}/activities/${activityId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        endedAt: new Date().toISOString()
+        ended_at: new Date().toISOString(),
+        distance_km: metrics?.distanceKm,
+        calories_burned: metrics?.caloriesBurned,
+        steps: metrics?.steps,
+        avg_heart_rate: metrics?.avgHeartRate,
+        custom_name: metrics?.customName
       }),
     });
     return response.json();
+  },
+
+  // Obter atividades de um utilizador
+  getUserActivities: async (userId: number) => {
+    try {
+      const response = await fetch(`${BASE_URL}/activities/user/${userId}`);
+      if (!response.ok) return [];
+      return await response.json();
+    } catch (error) {
+      console.error("Error fetching activities:", error);
+      return [];
+    }
   }
 };
 
 export const readingApi = {
   
-  postReading: async (value: number, type: ReadingType) => {
+  postReading: async (value: number, type: ReadingType, activityId?: number) => {
     try {
       const response = await fetch(API_READINGS_URL, {
         method: "POST",
@@ -90,11 +124,11 @@ export const readingApi = {
           "Content-Type": "application/json" 
         },
         body: JSON.stringify({
-          userId: getCurrentUserId(),
-          readingType: type,
+          user_id: getCurrentUserId(),
+          reading_type: type,
           value: value,
-          measuredAt: new Date().toISOString(),
-          sourceMode: "continuous"
+          measured_at: new Date().toISOString(),
+          activity_id: activityId
         }),
       });
 
@@ -120,6 +154,17 @@ export const readingApi = {
       return await response.json();
     } catch (error) {
       console.error(`Error loading ${type} history:`, error);
+      return [];
+    }
+  },
+
+  getActivityReadings: async (activityId: number) => {
+    try {
+      const response = await fetch(`${API_READINGS_URL}?activityId=${activityId}`);
+      if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+      return await response.json();
+    } catch (error) {
+      console.error(`Error loading activity readings:`, error);
       return [];
     }
   },

@@ -37,6 +37,10 @@ public class UserService {
     existing.setLastName(newUser.getLastName());
     existing.setEmail(newUser.getEmail());
     existing.setBirthDate(newUser.getBirthDate());
+    
+    if (newUser.getWeeklyStepsGoal() != null) existing.setWeeklyStepsGoal(newUser.getWeeklyStepsGoal());
+    if (newUser.getWeeklyCaloriesGoal() != null) existing.setWeeklyCaloriesGoal(newUser.getWeeklyCaloriesGoal());
+    if (newUser.getWeeklyActiveMinutesGoal() != null) existing.setWeeklyActiveMinutesGoal(newUser.getWeeklyActiveMinutesGoal());
 
     return userRepository.save(existing);
 }
