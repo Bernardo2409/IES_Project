@@ -16,7 +16,7 @@ def get_rabbitmq_connection():
     try:
         connection = pika.BlockingConnection(pika.ConnectionParameters(host=RABBITMQ_HOST))
         channel = connection.channel()
-        channel.exchange_declare(exchange='sensor_exchange', exchange_type='topic')
+        channel.exchange_declare(exchange='sensor_exchange', exchange_type='topic', durable=True)
         return connection, channel
     except Exception as e:
         print(f"Error connecting to RabbitMQ: {e}")
@@ -71,10 +71,10 @@ def main():
             measured_at = now.isoformat().replace("+00:00", "Z")
             
             payload = {
-                "userId": USER_ID,
-                "readingType": "HEART_RATE",
+                "user_id": USER_ID,
+                "reading_type": "HEART_RATE",
                 "value": current_hr,
-                "measuredAt": measured_at
+                "measured_at": measured_at
             }
             
             if channel and channel.is_open:

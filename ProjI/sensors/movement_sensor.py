@@ -19,7 +19,7 @@ def get_rabbitmq_connection():
     try:
         connection = pika.BlockingConnection(pika.ConnectionParameters(host=RABBITMQ_HOST))
         channel = connection.channel()
-        channel.exchange_declare(exchange='sensor_exchange', exchange_type='topic')
+        channel.exchange_declare(exchange='sensor_exchange', exchange_type='topic', durable=True)
         return connection, channel
     except Exception as e:
         print(f"Error connecting to RabbitMQ: {e}")
@@ -72,10 +72,10 @@ def generate_movement(current_state, total_steps, total_distance_km, interval_se
 
 def publish_reading(channel, reading_type, value, measured_at):
     payload = {
-        "userId": USER_ID,
-        "readingType": reading_type,
+        "user_id": USER_ID,
+        "reading_type": reading_type,
         "value": value,
-        "measuredAt": measured_at
+        "measured_at": measured_at
     }
     try:
         channel.basic_publish(
