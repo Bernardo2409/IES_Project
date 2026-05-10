@@ -5,9 +5,21 @@ import { Card } from "../ui/card";
 import { Badge } from "../ui/badge";
 import { Input } from "../ui/input";
 import { activityApi } from "../../api";
-import { MapContainer, TileLayer, Polyline, Marker, Popup } from 'react-leaflet';
+import { MapContainer, TileLayer, Polyline, Marker, Popup, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
+
+// Component to handle map bounds automatically
+function MapBounds({ positions }: { positions: [number, number][] }) {
+  const map = useMap();
+  useEffect(() => {
+    if (positions.length > 0) {
+      const bounds = L.latLngBounds(positions);
+      map.fitBounds(bounds, { padding: [50, 50] });
+    }
+  }, [map, positions]);
+  return null;
+}
 
 // Fix for default marker icons in Leaflet with Webpack/Vite
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
@@ -30,23 +42,71 @@ export function WorkoutSummary({ data }: { data: any }) {
   // Aveiro coordinates
   const aveiroCenter: [number, number] = [40.6405, -8.6538];
   
-  // Generate a simulated route polyline based on the distance
+  // Generate a realistic loop-style route with variety
   const generateSimulatedRoute = () => {
-    const route: [number, number][] = [aveiroCenter];
-    const numPoints = 10;
-    const distanceScale = parseFloat(data.distance) * 0.005; // Arbitrary scale for visualization
+    const points: [number, number][] = [];
+    const numPoints = 120;
+    const distanceKm = parseFloat(data.distance) || 2.5;
 
-    for (let i = 1; i < numPoints; i++) {
-      const prev = route[i - 1];
-      route.push([
-        prev[0] + (Math.random() - 0.5) * distanceScale,
-        prev[1] + (Math.random() - 0.5) * distanceScale
-      ]);
+    // Aveiro Center is the fixed START and MAP CENTER
+    // To avoid the sea (which is to the West/-8.65), 
+    // we bias the route to stay mostly East of Aveiro.
+    
+    const rotation = (Math.random() - 0.5) * Math.PI * 0.5; // Limit rotation to keep it generally East-bound
+    const shapeType = Math.random();
+    const randomness = 0.15 + Math.random() * 0.2;
+
+    // Scale distance to coordinate degrees
+    const baseScale = 0.005 * (distanceKm / 2);
+    const latScale = baseScale * (0.7 + Math.random() * 0.3);
+    const lonScale = baseScale * (0.7 + Math.random() * 0.3);
+
+    for (let i = 0; i < numPoints; i++) {
+      const t = (i / numPoints) * Math.PI * 2;
+
+      // Parametric loop that starts and ends at (0,0) relative to center
+      // Using a shape that stays mostly on one side of the origin
+      // x = lon, y = lat. We want x to be mostly positive (East)
+      let x = (1 - Math.cos(t)) * lonScale; 
+      let y = Math.sin(t) * latScale;
+
+      // Add variety based on shapeType
+      if (shapeType > 0.5) {
+        y += Math.sin(2 * t) * (latScale * randomness);
+      }
+
+      // Rotate the point slightly
+      const rotatedX = x * Math.cos(rotation) - y * Math.sin(rotation);
+      const rotatedY = x * Math.sin(rotation) + y * Math.cos(rotation);
+
+      // Final coordinates: always anchored to aveiroCenter
+      const finalLat = aveiroCenter[0] + rotatedY;
+      const finalLon = aveiroCenter[1] + rotatedX;
+
+      points.push([finalLat, finalLon]);
     }
-    return route;
+
+    // Ensure it closes perfectly at the start
+    points.push(points[0]);
+    return points;
   };
 
-  const [simulatedRoute] = useState(generateSimulatedRoute());
+  const [fullRoute] = useState(generateSimulatedRoute());
+  const [visibleRoute, setVisibleRoute] = useState<[number, number][]>([]);
+
+  // Animation effect to draw the route
+  useEffect(() => {
+    let currentIdx = 0;
+    const interval = setInterval(() => {
+      if (currentIdx <= fullRoute.length) {
+        setVisibleRoute(fullRoute.slice(0, currentIdx));
+        currentIdx += 2; // Speed up the animation
+      } else {
+        clearInterval(interval);
+      }
+    }, 30);
+    return () => clearInterval(interval);
+  }, [fullRoute]);
 
   const handleSaveName = async () => {
     if (!data.activityId) return;
@@ -111,13 +171,25 @@ export function WorkoutSummary({ data }: { data: any }) {
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
-            <Polyline positions={simulatedRoute} color="#707FDD" weight={5} opacity={0.7} />
-            <Marker position={simulatedRoute[0]}>
-              <Popup>Start Point</Popup>
-            </Marker>
-            <Marker position={simulatedRoute[simulatedRoute.length - 1]}>
-              <Popup>End Point</Popup>
-            </Marker>
+            <Polyline 
+              positions={visibleRoute} 
+              color="#FC5200" // Strava Orange
+              weight={5} 
+              opacity={0.8}
+              lineJoin="round"
+              lineCap="round"
+            />
+            {visibleRoute.length > 0 && (
+              <Marker position={visibleRoute[0]}>
+                <Popup>Start Point</Popup>
+              </Marker>
+            )}
+            {visibleRoute.length === fullRoute.length && (
+              <Marker position={visibleRoute[visibleRoute.length - 1]}>
+                <Popup>End Point</Popup>
+              </Marker>
+            )}
+            <MapBounds positions={fullRoute} />
           </MapContainer>
         </Card>
 
