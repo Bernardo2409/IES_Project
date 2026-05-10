@@ -60,9 +60,6 @@ def main():
                     continue
 
             user_ids = get_active_user_ids()
-            # FORCE users 1 and 3 for testing
-            if 1 not in user_ids: user_ids.append(1)
-            if 3 not in user_ids: user_ids.append(3)
             
             now = datetime.datetime.now(datetime.timezone.utc)
             measured_at = now.isoformat().replace("+00:00", "Z")

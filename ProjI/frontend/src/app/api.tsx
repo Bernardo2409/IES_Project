@@ -39,7 +39,6 @@ export const userApi = {
       const response = await fetch(API_USERS_URL);
       if (!response.ok) throw new Error("Error fetching users");
       const data = await response.json();
-      console.log("DEBUG: Raw API Data:", data);
       // Map snake_case to camelCase
       return data.map((u: any) => ({
         ...u,
