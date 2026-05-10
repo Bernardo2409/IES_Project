@@ -59,7 +59,7 @@ docker compose up --build
 Once the containers are running, you can access the services at:
 
 - **Frontend (Interface):** [http://localhost:5173](http://localhost:5173)
-- **Backend API:** [http://localhost:8080](http://localhost:8080)
+- **Backend API:** [ ](http://localhost:8080)
 - **Swagger Documentation:** [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
 
 
