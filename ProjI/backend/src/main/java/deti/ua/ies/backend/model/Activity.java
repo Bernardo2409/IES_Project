@@ -29,6 +29,10 @@ public class Activity {
     @JsonProperty("activity_type")
     private String activityType;
 
+    @Column(name = "custom_name")
+    @JsonProperty("custom_name")
+    private String customName;
+
     @Column(name = "started_at", nullable = false)
     @JsonProperty("started_at")
     private OffsetDateTime startedAt;

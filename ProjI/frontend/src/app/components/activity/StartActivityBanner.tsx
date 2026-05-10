@@ -1,4 +1,4 @@
-import { NavLink } from "react-router";
+import { NavLink } from "react-router-dom";
 import { Play, Activity as ActivityIcon } from "lucide-react";
 import { Card } from "../ui/card"; 
 

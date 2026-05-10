@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink } from "react-router";
+import { NavLink } from "react-router-dom";
 import { 
   ArrowLeft, Timer, Route, TrendingUp, Activity, 
   Flame, Target, BarChart2, List, ChevronDown

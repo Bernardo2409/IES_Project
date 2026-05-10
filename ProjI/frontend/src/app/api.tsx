@@ -85,7 +85,7 @@ export const activityApi = {
   },
 
   // Finaliza a atividade
-  endActivity: async (activityId: number, metrics?: { distanceKm?: number, caloriesBurned?: number, steps?: number, avgHeartRate?: number }) => {
+  endActivity: async (activityId: number, metrics?: { distanceKm?: number, caloriesBurned?: number, steps?: number, avgHeartRate?: number, customName?: string }) => {
     const response = await fetch(`${BASE_URL}/activities/${activityId}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -94,7 +94,8 @@ export const activityApi = {
         distance_km: metrics?.distanceKm,
         calories_burned: metrics?.caloriesBurned,
         steps: metrics?.steps,
-        avg_heart_rate: metrics?.avgHeartRate
+        avg_heart_rate: metrics?.avgHeartRate,
+        custom_name: metrics?.customName
       }),
     });
     return response.json();

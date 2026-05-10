@@ -42,6 +42,9 @@ public class ActivityService {
         if (newActivity.getActivityType() != null) {
             existing.setActivityType(newActivity.getActivityType());
         }
+        if (newActivity.getCustomName() != null) {
+            existing.setCustomName(newActivity.getCustomName());
+        }
         if (newActivity.getEndedAt() != null) {
             existing.setEndedAt(newActivity.getEndedAt());
         }

@@ -223,7 +223,6 @@ export default function Activity() {
       </div>
 
       <StartActivityBanner />
-      <StartWalkBanner mode={activityMode} onToggleWalk={toggleWalk} onToggleRun={toggleRun} />
 
       <div className="mb-8">
         <div className="flex items-center justify-between mb-4">
@@ -309,7 +308,7 @@ export default function Activity() {
                     </div>
                     <div>
                       <h3 className="text-[16px] font-semibold text-[#273240] mb-1">
-                        {activity.activity_type || "Activity"}
+                        {activity.custom_name || activity.activity_type || "Activity"}
                       </h3>
                       <p className="text-[14px] text-[#627B87]">
                         {formatTime(activity.started_at)} · {formatDuration(activity.started_at, activity.ended_at)}
