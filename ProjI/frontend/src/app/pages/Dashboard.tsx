@@ -95,7 +95,7 @@ export default function Dashboard() {
       if (sweatHistory && sweatHistory.length > 0) {
         // Map last 7 days or available data
         const mappedSweat = sweatHistory.slice(0, 7).map((s: any, idx: number) => ({
-          day: new Date(s.measuredAt).toLocaleDateString('en-GB', { weekday: 'short' }),
+          day: new Date(s.measured_at).toLocaleDateString('en-GB', { weekday: 'short' }),
           currentWeekMl: s.value,
           lastWeekMl: s.value * 0.9 // Mock from previous week
         })).reverse();

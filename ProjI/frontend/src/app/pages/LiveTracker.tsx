@@ -38,7 +38,7 @@ export default function LiveTracker() {
     if (appState === 'running' && activeActivity) {
       hrInterval = setInterval(() => {
         const simulatedHR = Math.floor(Math.random() * (160 - 120 + 1)) + 120; // Batimento entre 120 e 160
-        readingApi.postReading(simulatedHR, 'HEART_RATE')
+        readingApi.postReading(simulatedHR, 'HEART_RATE', activeActivity.id)
           .catch(err => console.error("Erro a enviar batimento cardíaco:", err));
       }, 5000); 
     }
@@ -53,24 +53,43 @@ export default function LiveTracker() {
   };
 
   const handleStop = async () => {
+    const dist = seconds * 0.003;
+    const calories = Math.floor(seconds * 0.2);
+    // Estimate steps based on average running cadence (~156 steps per minute)
+    const steps = Math.floor(seconds * 2.6); 
+    
+    let avgHr = 145; // Default fallback
+
     if (activeActivity) {
       try {
-        await activityApi.endActivity(activeActivity.id);
+        // Fetch real heart rate readings for THIS specific activity
+        const activityReadings = await readingApi.getActivityReadings(activeActivity.id);
+        const hrReadings = activityReadings.filter((r: any) => r.reading_type === 'HEART_RATE');
+        
+        if (hrReadings.length > 0) {
+          const sum = hrReadings.reduce((acc: number, r: any) => acc + Number(r.value), 0);
+          avgHr = Math.round(sum / hrReadings.length);
+        }
+
+        await activityApi.endActivity(activeActivity.id, {
+          distanceKm: parseFloat(dist.toFixed(2)),
+          caloriesBurned: calories,
+          steps: steps,
+          avgHeartRate: avgHr
+        });
         setActiveActivity(null);
       } catch (error) {
         console.error("Erro ao finalizar treino no backend:", error);
       }
     }
-
-    const dist = seconds * 0.003;
     
     setReportData({
       distance: dist.toFixed(2),
       duration: formatTime(seconds), 
       pace: "5:20",
-      hr: Math.floor(Math.random() * 35 + 135),
+      hr: avgHr,
       elevation: Math.floor(dist * 15 + 10),
-      calories: Math.floor(seconds * 0.2),
+      calories: calories,
       cadence: Math.floor(Math.random() * 20 + 155),
     });
     

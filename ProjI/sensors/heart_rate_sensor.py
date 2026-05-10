@@ -54,10 +54,10 @@ def main():
             measured_at = now.isoformat().replace("+00:00", "Z")
             
             payload = {
-                "userId": USER_ID,
-                "readingType": "HEART_RATE",
+                "user_id": USER_ID,
+                "reading_type": "HEART_RATE",
                 "value": current_hr,
-                "measuredAt": measured_at
+                "measured_at": measured_at
             }
             
             try:

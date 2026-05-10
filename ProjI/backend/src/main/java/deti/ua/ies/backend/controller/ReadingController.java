@@ -27,7 +27,12 @@ public class ReadingController {
     @GetMapping
     public List<Reading> getReadings(
             @RequestParam(required = false) Integer userId,
-            @RequestParam(required = false) String type) {
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) Integer activityId) {
+        
+        if (activityId != null) {
+            return readingService.getReadingsByActivityId(activityId);
+        }
         
         if (userId != null && type != null) {
             return readingService.getReadingsByUserAndType(userId, type);

@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS activities (
   calories_burned  numeric(10,2),
   distance_km      numeric(10,2),
   steps            int,
+  avg_heart_rate   int,
 
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
