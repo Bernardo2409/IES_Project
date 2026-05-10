@@ -62,16 +62,15 @@ export default function LiveTracker() {
       }
     }
 
-    const dist = (Math.random() * 9 + 3);
-    const paceSecs = Math.floor(Math.random() * 120 + 270);
+    const dist = seconds * 0.003;
     
     setReportData({
       distance: dist.toFixed(2),
       duration: formatTime(seconds), 
-      pace: `${Math.floor(paceSecs / 60)}:${(paceSecs % 60).toString().padStart(2, '0')}`,
+      pace: "5:20",
       hr: Math.floor(Math.random() * 35 + 135),
-      elevation: Math.floor(Math.random() * 180 + 20),
-      calories: Math.floor(dist * 65),
+      elevation: Math.floor(dist * 15 + 10),
+      calories: Math.floor(seconds * 0.2),
       cadence: Math.floor(Math.random() * 20 + 155),
     });
     
