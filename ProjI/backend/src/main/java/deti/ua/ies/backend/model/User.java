@@ -72,4 +72,8 @@ public class User {
     @Column(name = "weekly_active_minutes_goal")
     @JsonProperty("weekly_active_minutes_goal")
     private Integer weeklyActiveMinutesGoal = 180;
+
+    @Column(name = "last_active_at")
+    @JsonProperty("last_active_at")
+    private OffsetDateTime lastActiveAt;
 }

@@ -23,13 +23,14 @@ export type ReadingType = 'HEART_RATE' | 'SPO2' | 'STEPS' | 'SWEAT' | 'SLEEP' | 
 
 export interface User {
   id: number;
-  first_name: string;
-  last_name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   age?: number;
   weekly_steps_goal?: number;
   weekly_calories_goal?: number;
   weekly_active_minutes_goal?: number;
+  lastActiveAt?: string;
 }
 
 export const userApi = {
@@ -37,7 +38,15 @@ export const userApi = {
     try {
       const response = await fetch(API_USERS_URL);
       if (!response.ok) throw new Error("Error fetching users");
-      return await response.json();
+      const data = await response.json();
+      console.log("DEBUG: Raw API Data:", data);
+      // Map snake_case to camelCase
+      return data.map((u: any) => ({
+        ...u,
+        firstName: u.first_name || u.firstName,
+        lastName: u.last_name || u.lastName,
+        lastActiveAt: u.last_active_at || u.lastActiveAt
+      }));
     } catch (error) {
       console.error("userApi.getAllUsers Error:", error);
       return [];
@@ -47,7 +56,13 @@ export const userApi = {
     try {
       const response = await fetch(`${API_USERS_URL}/${id}`);
       if (!response.ok) throw new Error("Error fetching user");
-      return await response.json();
+      const u = await response.json();
+      return {
+        ...u,
+        firstName: u.first_name,
+        lastName: u.last_name,
+        lastActiveAt: u.last_active_at
+      };
     } catch (error) {
       console.error("userApi.getUserById Error:", error);
       return null;
@@ -65,6 +80,13 @@ export const userApi = {
     } catch (error) {
       console.error("userApi.updateUser Error:", error);
       return null;
+    }
+  },
+  sendHeartbeat: async (id: number): Promise<void> => {
+    try {
+      await fetch(`${API_USERS_URL}/${id}/heartbeat`, { method: 'PUT' });
+    } catch (error) {
+      console.error("Error sending heartbeat:", error);
     }
   }
 };

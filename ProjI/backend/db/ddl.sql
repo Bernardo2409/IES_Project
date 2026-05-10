@@ -8,7 +8,8 @@ CREATE TABLE IF NOT EXISTS users (
   created_at timestamptz    NOT NULL DEFAULT now(),
   updated_at timestamptz    NOT NULL DEFAULT now(),
   heartRateMin int,
-  heartRateMax int
+  heartRateMax int,
+  last_active_at timestamptz
 );
 
 CREATE TABLE IF NOT EXISTS activities (
