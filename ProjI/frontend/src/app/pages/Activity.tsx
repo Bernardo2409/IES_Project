@@ -15,7 +15,6 @@ import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Card } from "../components/ui/card";
 import { Progress } from "../components/ui/progress";
-import { StartWalkBanner } from "../components/activity/StartWalkBanner";
 import { userApi, activityApi, getCurrentUserId, User } from "../api";
 import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
@@ -131,9 +130,9 @@ export default function Activity() {
   const saveGoals = async () => {
     if (!user) return;
     await userApi.updateUser(userId, {
-      weeklyStepsGoal: stepsGoal,
-      weeklyCaloriesGoal: caloriesGoal,
-      weeklyActiveMinutesGoal: minutesGoal
+      weekly_steps_goal: stepsGoal,
+      weekly_calories_goal: caloriesGoal,
+      weekly_active_minutes_goal: minutesGoal
     });
     setIsEditingGoals(false);
     loadData();
@@ -178,47 +177,38 @@ export default function Activity() {
       </div>
 
       <div className="mb-6">
-        {activityMode !== 'idle' && isUnsafe && (
-          <div className="mb-4 rounded-xl border border-[#DC2626] bg-[#FEF2F2] p-4 text-center shadow-lg">
-            <p className="text-[#DC2626] text-xl font-extrabold uppercase tracking-wide">
-              WARNING: the heart rate is out of the safe values!
-            </p>
-            <p className="mt-2 text-[#9E1B1B] text-sm font-semibold">
-              It is recomended that you stop and rest.
-            </p>
-          </div>
-        )}
-
-        {activityMode !== 'idle' ? (
-          <Alert className={isUnsafe ? "border-[#FCA5A5] bg-[#FEF2F2]" : "border-[#BFDBFE] bg-[#EFF6FF]"}>
-            {isUnsafe ? (
-              <AlertTriangle className="h-4 w-4 text-[#DC2626]" />
-            ) : (
-              <Heart className="h-4 w-4 text-[#2563EB]" />
+        {activityMode !== 'idle' && (
+          <>
+            {isUnsafe && (
+              <div className="mb-4 rounded-xl border border-[#DC2626] bg-[#FEF2F2] p-4 text-center shadow-lg">
+                <p className="text-[#DC2626] text-xl font-extrabold uppercase tracking-wide">
+                  WARNING: the heart rate is out of the safe values!
+                </p>
+                <p className="mt-2 text-[#9E1B1B] text-sm font-semibold">
+                  It is recomended that you stop and rest.
+                </p>
+              </div>
             )}
-            <AlertTitle className="flex items-center gap-2">
-              Heart Rate Monitor
-              <Badge variant={isUnsafe ? "destructive" : "secondary"}>
-                {currentHR} bpm
-              </Badge>
-            </AlertTitle>
-            <AlertDescription>
-              {isUnsafe
-                ? "WARNING: the heart rate is out of the safe values!"
-                : "Heart rate within safe range. Continue observing."}
-            </AlertDescription>
-          </Alert>
-        ) : (
-          <Alert className="border-[#D1D5DB] bg-[#F8FAFC]">
-            <Heart className="h-4 w-4 text-[#64748B]" />
-            <AlertTitle className="flex items-center gap-2">
-              Activity mode off
-              <Badge variant="secondary">{currentHR} bpm</Badge>
-            </AlertTitle>
-            <AlertDescription>
-              Activate walking or running mode for a dynamic measure of the heart rate.
-            </AlertDescription>
-          </Alert>
+
+            <Alert className={isUnsafe ? "border-[#FCA5A5] bg-[#FEF2F2]" : "border-[#BFDBFE] bg-[#EFF6FF]"}>
+              {isUnsafe ? (
+                <AlertTriangle className="h-4 w-4 text-[#DC2626]" />
+              ) : (
+                <Heart className="h-4 w-4 text-[#2563EB]" />
+              )}
+              <AlertTitle className="flex items-center gap-2">
+                Heart Rate Monitor
+                <Badge variant={isUnsafe ? "destructive" : "secondary"}>
+                  {currentHR} bpm
+                </Badge>
+              </AlertTitle>
+              <AlertDescription>
+                {isUnsafe
+                  ? "WARNING: the heart rate is out of the safe values!"
+                  : "Heart rate within safe range. Continue observing."}
+              </AlertDescription>
+            </Alert>
+          </>
         )}
       </div>
 

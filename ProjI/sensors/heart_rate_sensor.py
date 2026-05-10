@@ -7,10 +7,19 @@ import pika
 import json
 
 # Configuration
-API_URL = os.getenv("BACKEND_URL", "http://localhost:8080/api/readings")
+API_USERS_URL = os.getenv("BACKEND_URL", "http://backend:8080/api/users")
 RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "localhost")
-USER_ID = int(os.getenv("USER_ID", "3"))  # Default user ID
 INTERVAL = float(os.getenv("INTERVAL", "1")) # Update every 1 second
+
+def get_all_user_ids():
+    try:
+        response = requests.get(API_USERS_URL)
+        if response.status_code == 200:
+            users = response.json()
+            return [user['id'] for user in users]
+    except Exception as e:
+        print(f"Error fetching users: {e}")
+    return [3] # Fallback to user 3 if API fails
 
 def get_rabbitmq_connection():
     try:
@@ -51,8 +60,10 @@ def generate_heart_rate(current_hr):
     return new_hr
 
 def main():
-    current_hr = 75
-    print(f"Starting Heart Rate Sensor simulation for User {USER_ID}...")
+    # Store heart rates for each user
+    user_heart_rates = {}
+    
+    print(f"Starting Multi-User Heart Rate Sensor simulation...")
     print(f"Publishing to RabbitMQ at {RABBITMQ_HOST} every {INTERVAL} second(s).")
     print("Press Ctrl+C to stop.")
     
@@ -65,35 +76,41 @@ def main():
                 print("Reconnecting to RabbitMQ...")
                 connection, channel = get_rabbitmq_connection()
 
-            current_hr = generate_heart_rate(current_hr)
+            user_ids = get_all_user_ids()
             
             now = datetime.datetime.now(datetime.timezone.utc)
             measured_at = now.isoformat().replace("+00:00", "Z")
-            
-            payload = {
-                "user_id": USER_ID,
-                "reading_type": "HEART_RATE",
-                "value": current_hr,
-                "measured_at": measured_at
-            }
-            
-            if channel and channel.is_open:
-                try:
-                    channel.basic_publish(
-                        exchange='sensor_exchange',
-                        routing_key='sensor.heart_rate',
-                        body=json.dumps(payload),
-                        properties=pika.BasicProperties(
-                            content_type='application/json',
-                            delivery_mode=2, # make message persistent
+
+            for user_id in user_ids:
+                # Initialize or update HR for this user
+                if user_id not in user_heart_rates:
+                    user_heart_rates[user_id] = 75
+                
+                user_heart_rates[user_id] = generate_heart_rate(user_heart_rates[user_id])
+                current_hr = user_heart_rates[user_id]
+                
+                payload = {
+                    "user_id": user_id,
+                    "reading_type": "HEART_RATE",
+                    "value": current_hr,
+                    "measured_at": measured_at
+                }
+                
+                if channel and channel.is_open:
+                    try:
+                        channel.basic_publish(
+                            exchange='sensor_exchange',
+                            routing_key='sensor.heart_rate',
+                            body=json.dumps(payload),
+                            properties=pika.BasicProperties(
+                                content_type='application/json',
+                                delivery_mode=2,
+                            )
                         )
-                    )
-                    print(f"[{datetime.datetime.now().strftime('%H:%M:%S')}] HR: {current_hr} BPM - Sent to RabbitMQ")
-                except Exception as e:
-                    print(f"Error publishing to RabbitMQ: {e}")
-            else:
-                print("RabbitMQ channel is not open. Skipping this reading.")
+                    except Exception as e:
+                        print(f"Error publishing for user {user_id}: {e}")
             
+            print(f"[{datetime.datetime.now().strftime('%H:%M:%S')}] Sent HR readings for {len(user_ids)} users.")
             time.sleep(INTERVAL)
     except KeyboardInterrupt:
         if connection:

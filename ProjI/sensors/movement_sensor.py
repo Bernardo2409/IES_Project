@@ -7,13 +7,22 @@ import pika
 import json
 
 # Configuration
-API_URL = os.getenv("BACKEND_URL", "http://localhost:8080/api/readings")
+API_USERS_URL = os.getenv("BACKEND_URL", "http://backend:8080/api/users")
 RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "localhost")
-USER_ID = int(os.getenv("USER_ID", "3"))
 INTERVAL = float(os.getenv("INTERVAL", "2")) # Update every 2 seconds for movement
 
 # Constants
 STRIDE_LENGTH_M = 0.762 # Average stride length in meters
+
+def get_all_user_ids():
+    try:
+        response = requests.get(API_USERS_URL)
+        if response.status_code == 200:
+            users = response.json()
+            return [user['id'] for user in users]
+    except Exception as e:
+        print(f"Error fetching users: {e}")
+    return [3]
 
 def get_rabbitmq_connection():
     try:
@@ -34,21 +43,21 @@ def generate_movement(current_state, total_steps, total_distance_km, interval_se
     if current_state == 'RESTING':
         if rand < 0.1: # 10% chance to start walking
             current_state = 'WALKING'
-            print("--- Event: Started Walking! ---")
+            # print("--- Event: Started Walking! ---")
     elif current_state == 'WALKING':
         if rand < 0.05: # 5% chance to start running
             current_state = 'RUNNING'
-            print("--- Event: Started Running! ---")
+            # print("--- Event: Started Running! ---")
         elif rand < 0.1: # 10% chance to stop and rest
             current_state = 'RESTING'
-            print("--- Event: Stopped to Rest. ---")
+            # print("--- Event: Stopped to Rest. ---")
     elif current_state == 'RUNNING':
         if rand < 0.15: # 15% chance to slow down to walking
             current_state = 'WALKING'
-            print("--- Event: Slowed down to Walking. ---")
+            # print("--- Event: Slowed down to Walking. ---")
         elif rand < 0.05: # 5% chance to stop completely
             current_state = 'RESTING'
-            print("--- Event: Stopped completely to Rest. ---")
+            # print("--- Event: Stopped completely to Rest. ---")
 
     # Calculate steps based on state
     new_steps_this_interval = 0
@@ -70,9 +79,9 @@ def generate_movement(current_state, total_steps, total_distance_km, interval_se
 
     return current_state, total_steps, round(total_distance_km, 3)
 
-def publish_reading(channel, reading_type, value, measured_at):
+def publish_reading(channel, user_id, reading_type, value, measured_at):
     payload = {
-        "user_id": USER_ID,
+        "user_id": user_id,
         "reading_type": reading_type,
         "value": value,
         "measured_at": measured_at
@@ -92,12 +101,10 @@ def publish_reading(channel, reading_type, value, measured_at):
         return False, str(e)
 
 def main():
-    # Initial state
-    current_state = 'RESTING'
-    total_steps = 0
-    total_distance_km = 0.0
+    # Store states for each user
+    user_states = {}
     
-    print(f"Starting Movement Sensor simulation for User {USER_ID}...")
+    print(f"Starting Multi-User Movement Sensor simulation...")
     print(f"Publishing to RabbitMQ at {RABBITMQ_HOST} every {INTERVAL} second(s).")
     print("Press Ctrl+C to stop.")
     
@@ -110,32 +117,35 @@ def main():
                 print("Reconnecting to RabbitMQ...")
                 connection, channel = get_rabbitmq_connection()
 
-            current_state, total_steps, total_distance_km = generate_movement(
-                current_state, total_steps, total_distance_km, INTERVAL
-            )
+            user_ids = get_all_user_ids()
             
             now = datetime.datetime.now(datetime.timezone.utc)
             measured_at = now.isoformat().replace("+00:00", "Z")
             
-            if channel and channel.is_open:
-                # Send STEPS
-                success_steps, msg_steps = publish_reading(channel, "STEPS", total_steps, measured_at)
+            for user_id in user_ids:
+                if user_id not in user_states:
+                    user_states[user_id] = {
+                        'state': 'RESTING',
+                        'steps': 0,
+                        'dist': 0.0
+                    }
                 
-                # Send DISTANCE
-                success_dist, msg_dist = publish_reading(channel, "DISTANCE", total_distance_km, measured_at)
+                state = user_states[user_id]
+                new_state, new_steps, new_dist = generate_movement(
+                    state['state'], state['steps'], state['dist'], INTERVAL
+                )
                 
-                time_str = datetime.datetime.now().strftime('%H:%M:%S')
-                
-                if success_steps and success_dist:
-                    print(f"[{time_str}] State: {current_state:<8} | Steps: {total_steps} | Dist: {total_distance_km:.3f} km - Sent to RabbitMQ")
-                else:
-                    err_msg = ""
-                    if not success_steps: err_msg += f"Steps Error: {msg_steps} | "
-                    if not success_dist: err_msg += f"Dist Error: {msg_dist}"
-                    print(f"[{time_str}] Failed to publish data: {err_msg}")
-            else:
-                print("RabbitMQ channel is not open. Skipping this reading.")
-            
+                user_states[user_id] = {
+                    'state': new_state,
+                    'steps': new_steps,
+                    'dist': new_dist
+                }
+
+                if channel and channel.is_open:
+                    publish_reading(channel, user_id, "STEPS", new_steps, measured_at)
+                    publish_reading(channel, user_id, "DISTANCE", new_dist, measured_at)
+
+            print(f"[{datetime.datetime.now().strftime('%H:%M:%S')}] Sent movement readings for {len(user_ids)} users.")
             time.sleep(INTERVAL)
     except KeyboardInterrupt:
         if connection:
