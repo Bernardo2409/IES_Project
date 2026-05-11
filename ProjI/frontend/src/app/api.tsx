@@ -220,3 +220,18 @@ export const readingApi = {
     }
   }
   };
+
+  export const notificationApi = {
+    sendEmail: async (templateParams: any): Promise<void> => {
+      try {
+        const response = await fetch(`${BASE_URL}/notifications/send-email`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(templateParams),
+        });
+        if (!response.ok) throw new Error("Error sending email");
+      } catch (error) {
+        console.error("notificationApi.sendEmail Error:", error);
+      }
+    }
+  };

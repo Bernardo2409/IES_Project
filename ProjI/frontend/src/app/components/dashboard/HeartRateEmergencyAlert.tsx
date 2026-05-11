@@ -1,8 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { useEffect, useRef, useState } from "react";
-import emailjs from "@emailjs/browser";
-import { emergencyContactApi, getCurrentUserId, userApi, User } from "../../api";
+import { emergencyContactApi, getCurrentUserId, userApi, User, notificationApi } from "../../api";
 
 type HeartRateEmergencyAlertProps = {
   minSafe: number;
@@ -42,12 +41,12 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
         const now = Date.now();
         const timeSinceLast = now - lastNotificationTime.current;
 
-        // 1. Check Cooldown
+        // Check Cooldown -> 10 minutes
         if (lastNotificationTime.current !== 0 && timeSinceLast < COOLDOWN_MS) {
           const timeLeftMs = COOLDOWN_MS - timeSinceLast;
           const minutes = Math.floor(timeLeftMs / 60000);
           const seconds = Math.floor((timeLeftMs % 60000) / 1000);
-          console.log(`[ALERT] Cooldown active (Persisted). Next notification available in: ${minutes}m ${seconds}s`);
+          console.log(`[ALERT] Cooldown active . Next notification available in: ${minutes}m ${seconds}s`);
           return;
         }
 
@@ -72,10 +71,6 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
             return;
           }
 
-          const SERVICE_ID = "service_emergency";
-          const TEMPLATE_ID = "template_emergency_alert";
-          const PUBLIC_KEY = "BtxkA4JCQEzrfv1iL";
-
           for (const contact of contacts) {
             if (!contact.email) continue;
 
@@ -91,8 +86,8 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
               time: new Date().toLocaleTimeString(),
             };
 
-            const result = await emailjs.send(SERVICE_ID, TEMPLATE_ID, templateParams, PUBLIC_KEY);
-            console.log(`[ALERT] Email sent to ${contact.email}: ${result.text}`);
+            await notificationApi.sendEmail(templateParams);
+            console.log(`[ALERT] Email request sent to backend for ${contact.email}`);
           }
         } catch (error) {
           console.error("[ALERT] Error:", error);

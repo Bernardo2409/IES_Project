@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/notifications")
@@ -15,6 +16,12 @@ public class NotificationController {
 
     public NotificationController(NotificationService notificationService) {
         this.notificationService = notificationService;
+    }
+
+    @PostMapping("/send-email")
+    public ResponseEntity<Void> sendEmail(@RequestBody Map<String, Object> templateParams) {
+        notificationService.sendEmail(templateParams);
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping
