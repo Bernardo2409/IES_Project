@@ -44,22 +44,22 @@ export function WorkoutSummary({ data }: { data: any }) {
   
   // Generate a realistic loop-style route with variety
   const generateSimulatedRoute = () => {
+    const distanceKm = parseFloat(data.distance) || 0;
+    if (distanceKm <= 0) return [aveiroCenter]; // Return just the center if no distance
+
     const points: [number, number][] = [];
     const numPoints = 120;
-    const distanceKm = parseFloat(data.distance) || 2.5;
 
     // Aveiro Center is the fixed START and MAP CENTER
-    // To avoid the sea (which is to the West/-8.65), 
-    // we bias the route to stay mostly East of Aveiro.
-    
-    const rotation = (Math.random() - 0.5) * Math.PI * 0.5; // Limit rotation to keep it generally East-bound
+    const rotation = (Math.random() - 0.5) * Math.PI * 0.5; 
     const shapeType = Math.random();
     const randomness = 0.15 + Math.random() * 0.2;
 
     // Scale distance to coordinate degrees
-    const baseScale = 0.005 * (distanceKm / 2);
-    const latScale = baseScale * (0.7 + Math.random() * 0.3);
-    const lonScale = baseScale * (0.7 + Math.random() * 0.3);
+    // 1km is roughly 0.009 degrees of latitude
+    const baseScale = 0.0045 * distanceKm; 
+    const latScale = baseScale * (0.8 + Math.random() * 0.4);
+    const lonScale = baseScale * (0.8 + Math.random() * 0.4);
 
     for (let i = 0; i < numPoints; i++) {
       const t = (i / numPoints) * Math.PI * 2;

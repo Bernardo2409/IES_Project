@@ -39,8 +39,20 @@ public class UserController {
         return ResponseEntity.noContent().build();
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<User> update(@PathVariable Integer id, @RequestBody User user) {
-        return ResponseEntity.ok(userService.updateUser(id, user));
-}
-}
+    @PutMapping("/{id}/heartbeat")
+    public ResponseEntity<Void> heartbeat(@PathVariable Integer id) {
+        User user = userService.getUserById(id);
+        user.setLastActiveAt(java.time.OffsetDateTime.now());
+        userService.updateUser(id, user);
+        return ResponseEntity.ok().build();
+    }
+
+    @GetMapping("/active")
+    public List<User> getActiveUsers() {
+        // Increased to 70 minutes to account for GMT/WEST timezone differences
+        java.time.OffsetDateTime threshold = java.time.OffsetDateTime.now().minusMinutes(70);
+        return userService.getAllUsers().stream()
+                .filter(u -> u.getLastActiveAt() != null && u.getLastActiveAt().isAfter(threshold))
+                .toList();
+    }
+    }

@@ -3,116 +3,101 @@ import time
 import random
 import datetime
 import os
+import pika
+import json
 
 # Configuration
-API_URL = os.getenv("BACKEND_URL", "http://localhost:8080/api/readings")
-USER_ID = int(os.getenv("USER_ID", "3"))
-INTERVAL = float(os.getenv("INTERVAL", "2")) # Update every 2 seconds for movement
+API_ACTIVE_USERS_URL = os.getenv("BACKEND_URL", "http://backend:8080/api/users/active")
+RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "rabbitmq")
+INTERVAL = float(os.getenv("INTERVAL", "2"))
 
-# Constants
-STRIDE_LENGTH_M = 0.762 # Average stride length in meters
+STRIDE_LENGTH_M = 0.762
+
+def get_active_user_ids():
+    try:
+        response = requests.get(API_ACTIVE_USERS_URL, timeout=2)
+        if response.status_code == 200:
+            users = response.json()
+            return [user['id'] for user in users]
+        else:
+            print(f"Error fetching active users: Status {response.status_code}")
+    except Exception as e:
+        print(f"Connection error to backend: {e}")
+    return []
+
+def get_rabbitmq_connection():
+    try:
+        connection = pika.BlockingConnection(pika.ConnectionParameters(host=RABBITMQ_HOST, connection_attempts=3, retry_delay=2))
+        channel = connection.channel()
+        channel.exchange_declare(exchange='sensor_exchange', exchange_type='topic', durable=True)
+        return connection, channel
+    except Exception as e:
+        print(f"Error connecting to RabbitMQ at {RABBITMQ_HOST}: {e}. Retrying in 5s...")
+        time.sleep(5)
+        return None, None
 
 def generate_movement(current_state, total_steps, total_distance_km, interval_seconds):
-    """
-    Simulates movement, transitioning between resting, walking, and running.
-    """
-    # State transitions
     rand = random.random()
     if current_state == 'RESTING':
-        if rand < 0.1: # 10% chance to start walking
-            current_state = 'WALKING'
-            print("--- Event: Started Walking! ---")
+        if rand < 0.1: current_state = 'WALKING'
     elif current_state == 'WALKING':
-        if rand < 0.05: # 5% chance to start running
-            current_state = 'RUNNING'
-            print("--- Event: Started Running! ---")
-        elif rand < 0.1: # 10% chance to stop and rest
-            current_state = 'RESTING'
-            print("--- Event: Stopped to Rest. ---")
+        if rand < 0.05: current_state = 'RUNNING'
+        elif rand < 0.1: current_state = 'RESTING'
     elif current_state == 'RUNNING':
-        if rand < 0.15: # 15% chance to slow down to walking
-            current_state = 'WALKING'
-            print("--- Event: Slowed down to Walking. ---")
-        elif rand < 0.05: # 5% chance to stop completely
-            current_state = 'RESTING'
-            print("--- Event: Stopped completely to Rest. ---")
+        if rand < 0.15: current_state = 'WALKING'
+        elif rand < 0.05: current_state = 'RESTING'
 
-    # Calculate steps based on state
     new_steps_this_interval = 0
     if current_state == 'WALKING':
-        # Walking pace: ~1.5 to 2.5 steps per second
-        pace = random.uniform(1.5, 2.5)
-        new_steps_this_interval = int(pace * interval_seconds)
+        new_steps_this_interval = int(random.uniform(1.5, 2.5) * interval_seconds)
     elif current_state == 'RUNNING':
-        # Running pace: ~2.5 to 4 steps per second
-        pace = random.uniform(2.5, 4.0)
-        new_steps_this_interval = int(pace * interval_seconds)
+        new_steps_this_interval = int(random.uniform(2.5, 4.0) * interval_seconds)
 
-    # Accumulate
     total_steps += new_steps_this_interval
-    
-    # Calculate distance (convert meters to km)
-    distance_this_interval_km = (new_steps_this_interval * STRIDE_LENGTH_M) / 1000.0
-    total_distance_km += distance_this_interval_km
+    total_distance_km += (new_steps_this_interval * STRIDE_LENGTH_M) / 1000.0
 
     return current_state, total_steps, round(total_distance_km, 3)
 
-def send_reading(session, reading_type, value, measured_at):
-    payload = {
-        "user_id": USER_ID,
-        "reading_type": reading_type,
-        "value": value,
-        "measured_at": measured_at
-    }
-    try:
-        response = session.post(API_URL, json=payload, timeout=5)
-        if response.status_code in (200, 201):
-            return True, response.status_code
-        else:
-            return False, f"{response.status_code} - {response.text}"
-    except requests.exceptions.RequestException as e:
-        return False, str(e)
-
 def main():
-    # Initial state
-    current_state = 'RESTING'
-    total_steps = 0
-    total_distance_km = 0.0
+    user_states = {}
+    print(f"Starting Multi-User Movement Sensor (On-Demand)...")
     
-    print(f"Starting Movement Sensor simulation for User {USER_ID}...")
-    print(f"Sending data to {API_URL} every {INTERVAL} second(s).")
-    print("Press Ctrl+C to stop.")
-    
-    session = requests.Session()
+    connection, channel = get_rabbitmq_connection()
     
     try:
         while True:
-            current_state, total_steps, total_distance_km = generate_movement(
-                current_state, total_steps, total_distance_km, INTERVAL
-            )
-            
+            if connection is None or connection.is_closed:
+                connection, channel = get_rabbitmq_connection()
+                if connection is None: continue
+
+            user_ids = get_active_user_ids()
             now = datetime.datetime.now(datetime.timezone.utc)
             measured_at = now.isoformat().replace("+00:00", "Z")
             
-            # Send STEPS
-            success_steps, msg_steps = send_reading(session, "STEPS", total_steps, measured_at)
-            
-            # Send DISTANCE
-            success_dist, msg_dist = send_reading(session, "DISTANCE", total_distance_km, measured_at)
-            
-            time_str = datetime.datetime.now().strftime('%H:%M:%S')
-            
-            if success_steps and success_dist:
-                print(f"[{time_str}] State: {current_state:<8} | Steps: {total_steps} | Dist: {total_distance_km:.3f} km - Sent successfully")
-            else:
-                err_msg = ""
-                if not success_steps: err_msg += f"Steps Error: {msg_steps} | "
-                if not success_dist: err_msg += f"Dist Error: {msg_dist}"
-                print(f"[{time_str}] Failed to send data: {err_msg}")
+            if user_ids:
+                for user_id in user_ids:
+                    if user_id not in user_states:
+                        user_states[user_id] = {'state': 'RESTING', 'steps': 0, 'dist': 0.0}
+                    
+                    state = user_states[user_id]
+                    new_state, new_steps, new_dist = generate_movement(state['state'], state['steps'], state['dist'], INTERVAL)
+                    user_states[user_id] = {'state': new_state, 'steps': new_steps, 'dist': new_dist}
+
+                    if channel and channel.is_open:
+                        for r_type, val in [("STEPS", new_steps), ("DISTANCE", new_dist)]:
+                            payload = {"user_id": user_id, "reading_type": r_type, "value": val, "measured_at": measured_at}
+                            channel.basic_publish(
+                                exchange='sensor_exchange',
+                                routing_key=f'sensor.{r_type.lower()}',
+                                body=json.dumps(payload),
+                                properties=pika.BasicProperties(content_type='application/json', delivery_mode=2)
+                            )
+                print(f"[{datetime.datetime.now().strftime('%H:%M:%S')}] Movement sent for {len(user_ids)} active users.")
             
             time.sleep(INTERVAL)
+            
     except KeyboardInterrupt:
-        print("\nSimulation stopped.")
+        if connection: connection.close()
 
 if __name__ == "__main__":
     main()

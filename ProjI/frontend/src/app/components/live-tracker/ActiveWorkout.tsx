@@ -7,11 +7,11 @@ interface ActiveWorkoutProps {
   formatTime: (s: number) => string;
   onStop: () => void;
   type: 'WALKING' | 'RUNNING';
+  pace: string;
 }
 
-export function ActiveWorkout({ seconds, formatTime, onStop, type }: ActiveWorkoutProps) {
+export function ActiveWorkout({ seconds, formatTime, onStop, type, pace }: ActiveWorkoutProps) {
   const isRunning = type === 'RUNNING';
-  const pace = isRunning ? "5:20" : "12:30";
   const distance = (seconds * (isRunning ? 0.003 : 0.0015)).toFixed(2);
   const calories = Math.floor(seconds * (isRunning ? 0.2 : 0.08));
 

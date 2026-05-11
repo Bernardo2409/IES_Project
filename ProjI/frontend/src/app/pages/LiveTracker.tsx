@@ -3,21 +3,37 @@ import { ActiveWorkout } from "../components/live-tracker/ActiveWorkout";
 import { WorkoutSummary } from "../components/live-tracker/WorkoutSummary";
 import { activityApi, readingApi, getCurrentUserId } from "../api";
 import { Card } from "../components/ui/card";
-import { Button } from "../components/ui/button";
-import { Footprints, Flame, Timer, Activity } from "lucide-react";
+import { Footprints, Activity } from "lucide-react";
 
 export default function LiveTracker() {
   const [appState, setAppState] = useState<'selection' | 'running' | 'summary'>('selection');
   const [selectedType, setSelectedType] = useState<'WALKING' | 'RUNNING'>('RUNNING');
   const [seconds, setSeconds] = useState(0);
   const [reportData, setReportData] = useState<any>(null);
+  const [currentPace, setCurrentPace] = useState<string>("0:00");
 
   const [activeActivity, setActiveActivity] = useState<any>(null);
   const userId = getCurrentUserId();
 
+  const calculatePace = (type: 'WALKING' | 'RUNNING') => {
+    // Base speed in km/h
+    const baseSpeed = type === 'RUNNING' ? 11.25 : 4.8; // 11.25 km/h ≈ 5:20 min/km, 4.8 km/h ≈ 12:30 min/km
+    // Add small variation (-10% to +10%)
+    const variation = 0.9 + Math.random() * 0.2;
+    const speed = baseSpeed * variation;
+    
+    // Pace = 60 / speed (minutes per km)
+    const paceDecimal = 60 / speed;
+    const minutes = Math.floor(paceDecimal);
+    const seconds = Math.floor((paceDecimal - minutes) * 60);
+    
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  };
+
   const startWorkout = async (type: 'WALKING' | 'RUNNING') => {
     try {
       setSelectedType(type);
+      setCurrentPace(calculatePace(type));
       const newActivity = await activityApi.startActivity(userId, type);
       setActiveActivity(newActivity);
       setAppState('running');
@@ -29,10 +45,19 @@ export default function LiveTracker() {
   useEffect(() => {
     let interval: any = null;
     if (appState === 'running') {
-      interval = setInterval(() => setSeconds(s => s + 1), 1000);
+      interval = setInterval(() => {
+        setSeconds(s => s + 1);
+      }, 1000);
     }
     return () => clearInterval(interval);
   }, [appState]);
+
+  // Update pace every 10 seconds for more realism
+  useEffect(() => {
+    if (appState === 'running' && seconds > 0 && seconds % 10 === 0) {
+      setCurrentPace(calculatePace(selectedType));
+    }
+  }, [seconds, appState, selectedType]);
 
   useEffect(() => {
     let hrInterval: any = null;
@@ -72,7 +97,6 @@ export default function LiveTracker() {
           avgHr = Math.round(sum / hrReadings.length);
         }
 
-        // We'll update the name in the summary screen
         await activityApi.endActivity(activeActivity.id, {
           distanceKm: parseFloat(dist.toFixed(2)),
           caloriesBurned: calories,
@@ -80,7 +104,6 @@ export default function LiveTracker() {
           avgHeartRate: avgHr
         });
         
-        // Refresh activeActivity to get the latest state (with endedAt)
         const updatedActivities = await activityApi.getUserActivities(userId);
         const current = updatedActivities.find((a: any) => a.id === activeActivity.id);
         if (current) setActiveActivity(current);
@@ -93,7 +116,7 @@ export default function LiveTracker() {
     setReportData({
       distance: dist.toFixed(2),
       duration: formatTime(seconds), 
-      pace: selectedType === 'RUNNING' ? "5:20" : "12:30",
+      pace: currentPace,
       hr: avgHr,
       elevation: Math.floor(dist * 15 + 10),
       calories: calories,
@@ -146,7 +169,7 @@ export default function LiveTracker() {
   return (
     <div className="p-8 max-w-5xl mx-auto space-y-8">
       {appState === 'running' ? (
-        <ActiveWorkout seconds={seconds} formatTime={formatTime} onStop={handleStop} type={selectedType} />
+        <ActiveWorkout seconds={seconds} formatTime={formatTime} onStop={handleStop} type={selectedType} pace={currentPace} />
       ) : (
         reportData && <WorkoutSummary data={{...reportData, activityId: activeActivity?.id}} />
       )}

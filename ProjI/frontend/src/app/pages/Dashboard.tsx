@@ -133,12 +133,42 @@ export default function Dashboard() {
     }
   };
 
+  const handleTestEmergency = async () => {
+    console.log("Starting Emergency Test: Sending 3 unsafe readings...");
+    const unsafeValues = [145, 150, 155]; // Values well above MAX_SAFE_HR (120)
+    
+    for (const val of unsafeValues) {
+      setHeartRate(val);
+      try {
+        await readingApi.postReading(val, 'HEART_RATE');
+        console.log(`Test reading sent: ${val} BPM`);
+        // Small delay to let the component process each reading
+        await new Promise(resolve => setTimeout(resolve, 500));
+      } catch (error) {
+        console.error("Error in test reading:", error);
+      }
+    }
+    loadDashboardData(false);
+  };
+
   return (
     <div className="p-8 bg-white">
-      <DashboardHeader />
+      <div className="flex justify-between items-center mb-4">
+        <DashboardHeader />
+        <button 
+          onClick={handleTestEmergency}
+          className="px-4 py-2 bg-red-100 text-red-600 rounded-md text-sm font-medium hover:bg-red-200 transition-colors border border-red-200"
+        >
+          Test Emergency Protocol (3x Unsafe)
+        </button>
+      </div>
       
       {isUnsafe && (
-        <HeartRateEmergencyAlert minSafe={MIN_SAFE_HR} maxSafe={MAX_SAFE_HR} />
+        <HeartRateEmergencyAlert 
+          minSafe={MIN_SAFE_HR} 
+          maxSafe={MAX_SAFE_HR} 
+          currentValue={heartRate}
+        />
       )}
 
       {isLoading ? (
