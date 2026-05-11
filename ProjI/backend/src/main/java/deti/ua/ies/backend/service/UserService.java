@@ -47,10 +47,11 @@ public class UserService {
 
     public User updateUser(Integer id, User newUser) {
         User existing = getUserById(id);
-        existing.setFirstName(newUser.getFirstName());
-        existing.setLastName(newUser.getLastName());
-        existing.setEmail(newUser.getEmail());
-        existing.setBirthDate(newUser.getBirthDate());
+        
+        if (newUser.getFirstName() != null) existing.setFirstName(newUser.getFirstName());
+        if (newUser.getLastName() != null) existing.setLastName(newUser.getLastName());
+        if (newUser.getEmail() != null) existing.setEmail(newUser.getEmail());
+        if (newUser.getBirthDate() != null) existing.setBirthDate(newUser.getBirthDate());
         
         if (newUser.getWeeklyStepsGoal() != null) existing.setWeeklyStepsGoal(newUser.getWeeklyStepsGoal());
         if (newUser.getWeeklyCaloriesGoal() != null) existing.setWeeklyCaloriesGoal(newUser.getWeeklyCaloriesGoal());

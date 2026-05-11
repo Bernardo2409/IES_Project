@@ -1,6 +1,7 @@
 import { Bell, ChevronDown, Settings as SettingsIcon, LogOut, User as UserIcon } from "lucide-react";
 import { Button } from "./ui/button";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { authApi, getAuthenticatedUser, User } from "../api";
 
 export default function Navbar() {
@@ -34,7 +35,7 @@ export default function Navbar() {
   }, []);
 
   const initials = currentUser
-    ? `${currentUser.firstName.charAt(0)}${currentUser.lastName.charAt(0)}`.toUpperCase()
+    ? `${currentUser.firstName?.charAt(0) || ""}${currentUser.lastName?.charAt(0) || ""}`.toUpperCase() || "?"
     : "?";
 
   return (
@@ -107,10 +108,10 @@ export default function Navbar() {
 
               {/* Menu items */}
               <div className="py-1">
-                <button className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-[#273240] hover:bg-[#F1F2F7] transition-colors">
+                <Link to="/profile" onClick={() => setIsProfileOpen(false)} className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-[#273240] hover:bg-[#F1F2F7] transition-colors">
                   <UserIcon className="w-4 h-4 text-[#627B87]" />
                   My Profile
-                </button>
+                </Link>
                 <button className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-[#273240] hover:bg-[#F1F2F7] transition-colors">
                   <SettingsIcon className="w-4 h-4 text-[#627B87]" />
                   Settings

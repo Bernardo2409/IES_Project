@@ -56,6 +56,7 @@ export interface User {
   weekly_steps_goal?: number;
   weekly_calories_goal?: number;
   weekly_active_minutes_goal?: number;
+  birthDate?: string;
   lastActiveAt?: string;
 }
 
@@ -97,12 +98,58 @@ export const authApi = {
     return data;
   },
 
-  logout: () => {
+  logout: async () => {
+    const refreshToken = localStorage.getItem("refresh_token");
+    if (refreshToken) {
+      const params = new URLSearchParams();
+      params.append("client_id", KEYCLOAK_CLIENT_ID);
+      params.append("client_secret", KEYCLOAK_CLIENT_SECRET);
+      params.append("refresh_token", refreshToken);
+      try {
+        await fetch(`${KEYCLOAK_URL}/logout`, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: params,
+        });
+      } catch (e) {
+        console.error("Failed to logout from Keycloak", e);
+      }
+    }
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     localStorage.removeItem("current_user");
     localStorage.removeItem("currentUserId");
     window.location.href = "/login";
+  },
+
+  refreshToken: async (): Promise<string | null> => {
+    const refreshToken = localStorage.getItem("refresh_token");
+    if (!refreshToken) return null;
+    
+    const params = new URLSearchParams();
+    params.append("grant_type", "refresh_token");
+    params.append("client_id", KEYCLOAK_CLIENT_ID);
+    params.append("client_secret", KEYCLOAK_CLIENT_SECRET);
+    params.append("refresh_token", refreshToken);
+    
+    try {
+      const response = await fetch(`${KEYCLOAK_URL}/token`, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: params,
+      });
+      if (!response.ok) {
+        authApi.logout();
+        return null;
+      }
+      const data = await response.json();
+      localStorage.setItem("access_token", data.access_token);
+      localStorage.setItem("refresh_token", data.refresh_token);
+      return data.access_token;
+    } catch {
+      authApi.logout();
+      return null;
+    }
   },
 
   isAuthenticated: (): boolean => {
@@ -121,7 +168,14 @@ export const authApi = {
     if (!response.ok) {
       throw new Error("Could not fetch user profile");
     }
-    return response.json();
+    const data = await response.json();
+    return {
+      ...data,
+      firstName: data.first_name || data.firstName,
+      lastName: data.last_name || data.lastName,
+      birthDate: data.birth_date || data.birthDate,
+      lastActiveAt: data.last_active_at || data.lastActiveAt
+    };
   },
 
   register: async (userData: {
@@ -132,10 +186,18 @@ export const authApi = {
     password: string;
     birthDate: string;
   }) => {
+    const payload = {
+      first_name: userData.firstName,
+      last_name: userData.lastName,
+      email: userData.email,
+      username: userData.username,
+      password: userData.password,
+      birth_date: userData.birthDate
+    };
     const response = await fetch(`${API_USERS_URL}/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(userData),
+      body: JSON.stringify(payload),
     });
 
     if (!response.ok) {
@@ -160,6 +222,7 @@ export const userApi = {
         ...u,
         firstName: u.first_name || u.firstName,
         lastName: u.last_name || u.lastName,
+        birthDate: u.birth_date || u.birthDate,
         lastActiveAt: u.last_active_at || u.lastActiveAt
       }));
     } catch (error) {
@@ -174,9 +237,10 @@ export const userApi = {
       const u = await response.json();
       return {
         ...u,
-        firstName: u.first_name,
-        lastName: u.last_name,
-        lastActiveAt: u.last_active_at
+        firstName: u.first_name || u.firstName,
+        lastName: u.last_name || u.lastName,
+        birthDate: u.birth_date || u.birthDate,
+        lastActiveAt: u.last_active_at || u.lastActiveAt
       };
     } catch (error) {
       console.error("userApi.getUserById Error:", error);
@@ -187,7 +251,7 @@ export const userApi = {
     try {
       const response = await fetch(`${API_USERS_URL}/${id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify(data),
       });
       if (!response.ok) throw new Error("Error updating user");
@@ -199,7 +263,7 @@ export const userApi = {
   },
   sendHeartbeat: async (id: number): Promise<void> => {
     try {
-      await fetch(`${API_USERS_URL}/${id}/heartbeat`, { method: 'PUT' });
+      await fetch(`${API_USERS_URL}/${id}/heartbeat`, { method: 'PUT', headers: authHeaders() });
     } catch (error) {
       console.error("Error sending heartbeat:", error);
     }
@@ -301,7 +365,7 @@ export const readingApi = {
 
   getActivityReadings: async (activityId: number) => {
     try {
-      const response = await fetch(`${API_READINGS_URL}?activityId=${activityId}`);
+      const response = await fetch(`${API_READINGS_URL}?activityId=${activityId}`, { headers: authHeaders() });
       if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
       return await response.json();
     } catch (error) {
@@ -332,7 +396,7 @@ export const readingApi = {
 export const emergencyContactApi = {
   getContactsByUserId: async (userId: number): Promise<any[]> => {
     try {
-      const response = await fetch(`${BASE_URL}/emergency-contacts/user/${userId}`);
+      const response = await fetch(`${BASE_URL}/emergency-contacts/user/${userId}`, { headers: authHeaders() });
       if (!response.ok) throw new Error("Error fetching emergency contacts");
       return await response.json();
     } catch (error) {

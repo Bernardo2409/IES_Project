@@ -11,6 +11,7 @@ import WeeklyProgress from "./pages/WeeklyProgress";
 import MonthlyRecap from "./pages/MonthlyRecap";
 import LiveTracker from "./pages/LiveTracker";
 import HeartRateHistory from "./pages/HeartRateHistory";
+import Profile from "./pages/Profile";
 import { authApi } from "./api";
 
 /**
@@ -24,14 +25,29 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function GuestRoute({ children }: { children: React.ReactNode }) {
+  if (authApi.isAuthenticated()) {
+    return <Navigate to="/" replace />;
+  }
+  return <>{children}</>;
+}
+
 export const router = createBrowserRouter([
   {
     path: "/login",
-    Component: Login,
+    element: (
+      <GuestRoute>
+        <Login />
+      </GuestRoute>
+    ),
   },
   {
     path: "/register",
-    Component: Register,
+    element: (
+      <GuestRoute>
+        <Register />
+      </GuestRoute>
+    ),
   },
   {
     path: "/",
@@ -50,6 +66,7 @@ export const router = createBrowserRouter([
       { path: "sleep", Component: Sleep },
       { path: "help", Component: Help },
       { path: "history", Component: HeartRateHistory },
+      { path: "profile", Component: Profile },
     ],
   },
 ]);

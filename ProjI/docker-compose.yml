@@ -81,7 +81,7 @@ services:
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
       - RABBITMQ_HOST=rabbitmq
-      - USER_ID=3
+      - USER_ID=4
       - INTERVAL=1
     depends_on:
       - backend
@@ -97,7 +97,7 @@ services:
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
       - RABBITMQ_HOST=rabbitmq
-      - USER_ID=3
+      - USER_ID=4
       - INTERVAL=2
     depends_on:
       - backend
