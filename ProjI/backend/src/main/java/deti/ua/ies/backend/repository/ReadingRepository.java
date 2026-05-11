@@ -8,7 +8,9 @@ import java.util.List;
 @Repository
 public interface ReadingRepository extends JpaRepository<Reading, Integer> {
     
-    List<Reading> findByUserId(Integer userId);
+    List<Reading> findByUserId(Integer userId, org.springframework.data.domain.Pageable pageable);
     
-    List<Reading> findByUserIdAndReadingTypeOrderByMeasuredAtDesc(Integer userId, String readingType);
+    List<Reading> findByUserIdAndReadingType(Integer userId, String readingType, org.springframework.data.domain.Pageable pageable);
+
+    List<Reading> findByActivityId(Integer activityId);
 }

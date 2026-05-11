@@ -1,4 +1,4 @@
-import { NavLink } from "react-router";
+import { NavLink } from "react-router-dom";
 import { 
   Calendar, Award, TrendingUp, Activity, 
   Heart, Footprints, Flame, AlertCircle, Target, ArrowRight, Trophy, Route, Moon
@@ -59,13 +59,12 @@ export default function Recap() {
   return (
     <div className="p-8 max-w-7xl mx-auto space-y-8">
       
-      {/* HEADER=======*/}
       <div>
         <h1 className="text-[32px] font-bold text-[#273240] mb-2">History & Recaps</h1>
         <p className="text-[#627B87] text-[14px]">Your overall health journey summary and quick insights.</p>
       </div>
 
-      {/*DAILY OVERVIEW=============*/}
+      {/*DAILY OVERVIEW*/}
       <section>
         <div className="flex items-center gap-2 mb-4">
           <Activity className="w-5 h-5 text-[#4ECDC4]" />
@@ -96,7 +95,7 @@ export default function Recap() {
         </div>
       </section>
 
-      {/*GOALS=============*/}
+      {/*GOALS*/}
       <section>
         <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-gradient-to-r from-[#4ECDC4]/10 to-transparent shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2 whitespace-nowrap">
@@ -117,13 +116,13 @@ export default function Recap() {
         </Card>
       </section>
 
-      {/* RECAPS ================*/}
+      {/* RECAPS*/}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <WeeklyPreviewCard />
         <MonthlyPreviewCard />
       </section>
 
-      {/* 4. ACHIEVEMENTS & HEALTH INSIGHTS===============*/}
+      {/* 4. ACHIEVEMENTS & HEALTH INSIGHTS*/}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         
         {/* Achievements */}

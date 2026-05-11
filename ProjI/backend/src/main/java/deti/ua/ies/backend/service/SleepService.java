@@ -21,17 +21,17 @@ public class SleepService {
         return sleepRepository.save(sleep);
     }
 
-    public List<Sleep> getAllSleep() {
-        return sleepRepository.findAll();
+    public List<Sleep> getAllSleep(Integer limit) {
+        return sleepRepository.findAll(org.springframework.data.domain.PageRequest.of(0, limit, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "sleepDate"))).getContent();
+    }
+
+    public List<Sleep> getSleepByUserId(Integer userId, Integer limit) {
+        return sleepRepository.findByUserId(userId, org.springframework.data.domain.PageRequest.of(0, limit, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "sleepDate")));
     }
 
     public Sleep getSleepById(Integer id) {
         return sleepRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Sleep record not found with id: " + id));
-    }
-
-    public List<Sleep> getSleepByUserId(Integer userId) {
-        return sleepRepository.findByUserIdOrderBySleepDateDesc(userId);
     }
 
     public Sleep getSleepByUserAndDate(Integer userId, LocalDate date) {

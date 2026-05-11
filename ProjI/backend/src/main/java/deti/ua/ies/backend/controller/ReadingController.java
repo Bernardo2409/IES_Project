@@ -27,15 +27,21 @@ public class ReadingController {
     @GetMapping
     public List<Reading> getReadings(
             @RequestParam(required = false) Integer userId,
-            @RequestParam(required = false) String type) {
+            @RequestParam(required = false) String type,
+            @RequestParam(required = false) Integer activityId,
+            @RequestParam(defaultValue = "100") Integer limit) {
         
-        if (userId != null && type != null) {
-            return readingService.getReadingsByUserAndType(userId, type);
-        } else if (userId != null) {
-            return readingService.getReadingsByUserId(userId);
+        if (activityId != null) {
+            return readingService.getReadingsByActivityId(activityId);
         }
         
-        return readingService.getAllReadings();
+        if (userId != null && type != null) {
+            return readingService.getReadingsByUserAndType(userId, type, limit);
+        } else if (userId != null) {
+            return readingService.getReadingsByUserId(userId, limit);
+        }
+        
+        return readingService.getAllReadings(limit);
     }
 
 

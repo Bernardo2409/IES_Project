@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from "react-router";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import Root from "./pages/Root";
 import Dashboard from "./pages/Dashboard";
 import Activity from "./pages/Activity";

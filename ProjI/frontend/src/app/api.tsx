@@ -4,11 +4,11 @@ const API_USERS_URL = "http://localhost:8080/api/users";
 const KEYCLOAK_URL = "http://localhost:8081/realms/ies-evoblast/protocol/openid-connect";
 const KEYCLOAK_CLIENT_ID = "ies-backend";
 const KEYCLOAK_CLIENT_SECRET = import.meta.env.VITE_KEYCLOAK_CLIENT_SECRET || "";
+const BASE_URL = 'http://localhost:8080/api';
 
 export const getAccessToken = (): string | null => {
   return localStorage.getItem("access_token");
 };
-
 
 export const getAuthenticatedUser = (): User | null => {
   const raw = localStorage.getItem("current_user");
@@ -20,7 +20,9 @@ export const getAuthenticatedUser = (): User | null => {
   }
 };
 
-
+/**
+ * Gets the current user ID from localStorage or returns the default 3.
+ */
 export const getCurrentUserId = (): number => {
   const user = getAuthenticatedUser();
   if (user) return user.id;
@@ -51,6 +53,10 @@ export interface User {
   lastName: string;
   email: string;
   age?: number;
+  weekly_steps_goal?: number;
+  weekly_calories_goal?: number;
+  weekly_active_minutes_goal?: number;
+  lastActiveAt?: string;
 }
 
 // ─── Auth API ────────────────────────────────────────────────────────────────
@@ -148,7 +154,14 @@ export const userApi = {
     try {
       const response = await fetch(API_USERS_URL, { headers: authHeaders() });
       if (!response.ok) throw new Error("Error fetching users");
-      return await response.json();
+      const data = await response.json();
+      // Map snake_case to camelCase
+      return data.map((u: any) => ({
+        ...u,
+        firstName: u.first_name || u.firstName,
+        lastName: u.last_name || u.lastName,
+        lastActiveAt: u.last_active_at || u.lastActiveAt
+      }));
     } catch (error) {
       console.error("userApi.getAllUsers Error:", error);
       return [];
@@ -158,29 +171,102 @@ export const userApi = {
     try {
       const response = await fetch(`${API_USERS_URL}/${id}`, { headers: authHeaders() });
       if (!response.ok) throw new Error("Error fetching user");
-      return await response.json();
+      const u = await response.json();
+      return {
+        ...u,
+        firstName: u.first_name,
+        lastName: u.last_name,
+        lastActiveAt: u.last_active_at
+      };
     } catch (error) {
       console.error("userApi.getUserById Error:", error);
       return null;
     }
   },
+  updateUser: async (id: number, data: Partial<User>): Promise<User | null> => {
+    try {
+      const response = await fetch(`${API_USERS_URL}/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error("Error updating user");
+      return await response.json();
+    } catch (error) {
+      console.error("userApi.updateUser Error:", error);
+      return null;
+    }
+  },
+  sendHeartbeat: async (id: number): Promise<void> => {
+    try {
+      await fetch(`${API_USERS_URL}/${id}/heartbeat`, { method: 'PUT' });
+    } catch (error) {
+      console.error("Error sending heartbeat:", error);
+    }
+  }
+};
+
+// Adicione estas funções ao seu api.tsx
+export const activityApi = {
+  // Cria uma nova atividade
+  startActivity: async (userId: number, type: string) => {
+    const response = await fetch(`${BASE_URL}/activities`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_id: userId,
+        activity_type: type,
+        started_at: new Date().toISOString()
+      }),
+    });
+    return response.json();
+  },
+
+  // Finaliza a atividade
+  endActivity: async (activityId: number, metrics?: { distanceKm?: number, caloriesBurned?: number, steps?: number, avgHeartRate?: number, customName?: string }) => {
+    const response = await fetch(`${BASE_URL}/activities/${activityId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ended_at: new Date().toISOString(),
+        distance_km: metrics?.distanceKm,
+        calories_burned: metrics?.caloriesBurned,
+        steps: metrics?.steps,
+        avg_heart_rate: metrics?.avgHeartRate,
+        custom_name: metrics?.customName
+      }),
+    });
+    return response.json();
+  },
+
+  // Obter atividades de um utilizador
+  getUserActivities: async (userId: number) => {
+    try {
+      const response = await fetch(`${BASE_URL}/activities/user/${userId}`);
+      if (!response.ok) return [];
+      return await response.json();
+    } catch (error) {
+      console.error("Error fetching activities:", error);
+      return [];
+    }
+  }
 };
 
 // ─── Reading API ──────────────────────────────────────────────────────────────
 
 export const readingApi = {
-
-  postReading: async (value: number, type: ReadingType) => {
+  postReading: async (value: number, type: ReadingType, activityId?: number) => {
     try {
       const response = await fetch(API_READINGS_URL, {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({
-          userId: getCurrentUserId(),
-          readingType: type,
+          user_id: getCurrentUserId(),
+          reading_type: type,
           value: value,
-          measuredAt: new Date().toISOString(),
-          sourceMode: "continuous",
+          measured_at: new Date().toISOString(),
+          source_mode: "continuous",
+          activity_id: activityId
         }),
       });
 
@@ -213,6 +299,17 @@ export const readingApi = {
     }
   },
 
+  getActivityReadings: async (activityId: number) => {
+    try {
+      const response = await fetch(`${API_READINGS_URL}?activityId=${activityId}`);
+      if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+      return await response.json();
+    } catch (error) {
+      console.error(`Error loading activity readings:`, error);
+      return [];
+    }
+  },
+
   deleteReading: async (id: number) => {
     try {
       const response = await fetch(`${API_READINGS_URL}/${id}`, {
@@ -229,5 +326,33 @@ export const readingApi = {
       console.error("Error deleting reading:", error);
       throw error;
     }
-  },
+  }
+};
+
+export const emergencyContactApi = {
+  getContactsByUserId: async (userId: number): Promise<any[]> => {
+    try {
+      const response = await fetch(`${BASE_URL}/emergency-contacts/user/${userId}`);
+      if (!response.ok) throw new Error("Error fetching emergency contacts");
+      return await response.json();
+    } catch (error) {
+      console.error("emergencyContactApi.getContactsByUserId Error:", error);
+      return [];
+    }
+  }
+};
+
+export const notificationApi = {
+  sendEmail: async (templateParams: any): Promise<void> => {
+    try {
+      const response = await fetch(`${BASE_URL}/notifications/send-email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(templateParams),
+      });
+      if (!response.ok) throw new Error("Error sending email");
+    } catch (error) {
+      console.error("notificationApi.sendEmail Error:", error);
+    }
+  }
 };

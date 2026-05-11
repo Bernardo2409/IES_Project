@@ -11,7 +11,7 @@ import java.util.Optional;
 @Repository
 public interface SleepRepository extends JpaRepository<Sleep, Integer> {
 
-    List<Sleep> findByUserIdOrderBySleepDateDesc(Integer userId);
+    List<Sleep> findByUserId(Integer userId, org.springframework.data.domain.Pageable pageable);
 
     Optional<Sleep> findByUserIdAndSleepDate(Integer userId, LocalDate sleepDate);
 

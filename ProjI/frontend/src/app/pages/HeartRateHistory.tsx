@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { NavLink } from "react-router";
+import { NavLink } from "react-router-dom";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import {
@@ -25,19 +25,37 @@ export default function HeartRateHistory() {
   const MIN_SAFE_HR = 50;
   const MAX_SAFE_HR = 120;
 
-  useEffect(() => {
-  // Em vez de ler do localStorage, chama a API filtrando por HEART_RATE
-  readingApi.getHistory('HEART_RATE')
-    .then(data => {
-      // Ajusta o mapeamento se os nomes dos campos forem diferentes
+  const loadHistory = async () => {
+    try {
+      const data = await readingApi.getHistory('HEART_RATE');
       const formattedHistory = data.map((item: any) => ({
         value: item.value,
-        recordedAt: item.measuredAt
+        recordedAt: item.measuredAt,
       }));
       setHistory(formattedHistory);
-    })
-    .catch(err => console.error("Error loading history:", err));
-}, []);
+    } catch (err) {
+      console.error("Error loading history:", err);
+    }
+  };
+
+  useEffect(() => {
+    loadHistory();
+
+    const interval = setInterval(() => {
+      loadHistory();
+    }, 2000);
+
+    const handleUserChange = () => {
+      loadHistory();
+    };
+
+    window.addEventListener("userChanged", handleUserChange);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("userChanged", handleUserChange);
+    };
+  }, []);
 
   const clearHistory = () => {
     localStorage.removeItem("heartRateHistory");
