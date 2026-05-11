@@ -1,15 +1,29 @@
 package deti.ua.ies.backend.service;
 
+import deti.ua.ies.backend.model.RegisterRequest;
 import deti.ua.ies.backend.model.User;
 import deti.ua.ies.backend.repository.UserRepository;
-import org.springframework.stereotype.Service;
-import java.util.List;
 import deti.ua.ies.backend.exception.ResourceNotFoundException;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 @Service
 public class UserService {
 
+    private static final String KEYCLOAK_BASE       = "http://keycloak:8080";
+    private static final String KEYCLOAK_REALM      = "ies-evoblast";
+    private static final String KEYCLOAK_ADMIN_USER = "admin";
+    private static final String KEYCLOAK_ADMIN_PASS = "admin";
+
     private final UserRepository userRepository;
+    private final RestClient restClient = RestClient.create();
 
     public UserService(UserRepository userRepository) {
         this.userRepository = userRepository;
@@ -32,12 +46,88 @@ public class UserService {
     }
 
     public User updateUser(Integer id, User newUser) {
-    User existing = getUserById(id); 
-    existing.setFirstName(newUser.getFirstName());
-    existing.setLastName(newUser.getLastName());
-    existing.setEmail(newUser.getEmail());
-    existing.setBirthDate(newUser.getBirthDate());
+        User existing = getUserById(id);
+        existing.setFirstName(newUser.getFirstName());
+        existing.setLastName(newUser.getLastName());
+        existing.setEmail(newUser.getEmail());
+        existing.setBirthDate(newUser.getBirthDate());
+        return userRepository.save(existing);
+    }
 
-    return userRepository.save(existing);
-}
+    public Optional<User> findByEmail(String email) {
+        return userRepository.findByEmail(email);
+    }
+
+    public User registerUser(User user) {
+        if (userRepository.findByEmail(user.getEmail()).isPresent()) {
+            throw new IllegalArgumentException("Email already registered: " + user.getEmail());
+        }
+        return userRepository.save(user);
+    }
+
+    public User registerWithKeycloak(RegisterRequest request) {
+        String adminToken = fetchAdminToken();
+        createKeycloakUser(adminToken, request);
+
+        User user = new User();
+        user.setFirstName(request.getFirstName());
+        user.setLastName(request.getLastName());
+        user.setEmail(request.getEmail());
+        user.setBirthDate(LocalDate.parse(request.getBirthDate()));
+
+        return registerUser(user);
+    }
+
+    @SuppressWarnings("unchecked")
+    private String fetchAdminToken() {
+        String formBody = "grant_type=password"
+                + "&client_id=admin-cli"
+                + "&username=" + KEYCLOAK_ADMIN_USER
+                + "&password=" + KEYCLOAK_ADMIN_PASS;
+
+        Map<String, Object> tokenData = restClient.post()
+                .uri(KEYCLOAK_BASE + "/realms/master/protocol/openid-connect/token")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(formBody)
+                .retrieve()
+                .body(Map.class);
+
+        if (tokenData == null || !tokenData.containsKey("access_token")) {
+            throw new RuntimeException("Failed to obtain admin token from Keycloak");
+        }
+        return (String) tokenData.get("access_token");
+    }
+
+    private void createKeycloakUser(String adminToken, RegisterRequest request) {
+        Map<String, Object> credential = Map.of(
+                "type", "password",
+                "value", request.getPassword(),
+                "temporary", false
+        );
+
+        Map<String, Object> keycloakUser = Map.of(
+                "username", request.getUsername(),
+                "email", request.getEmail(),
+                "firstName", request.getFirstName(),
+                "lastName", request.getLastName(),
+                "enabled", true,
+                "emailVerified", true,
+                "credentials", List.of(credential)
+        );
+
+        try {
+            restClient.post()
+                    .uri(KEYCLOAK_BASE + "/admin/realms/" + KEYCLOAK_REALM + "/users")
+                    .header("Authorization", "Bearer " + adminToken)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(keycloakUser)
+                    .retrieve()
+                    .toBodilessEntity();
+        } catch (HttpClientErrorException e) {
+            if (e.getStatusCode().value() == 409) {
+                throw new IllegalArgumentException("Username or email already exists in the system.");
+            }
+            throw new RuntimeException("Keycloak user creation failed: " + e.getMessage());
+        }
+    }
 }

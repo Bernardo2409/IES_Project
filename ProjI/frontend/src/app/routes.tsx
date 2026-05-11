@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, Navigate } from "react-router";
 import Root from "./pages/Root";
 import Dashboard from "./pages/Dashboard";
 import Activity from "./pages/Activity";
@@ -11,6 +11,18 @@ import WeeklyProgress from "./pages/WeeklyProgress";
 import MonthlyRecap from "./pages/MonthlyRecap";
 import LiveTracker from "./pages/LiveTracker";
 import HeartRateHistory from "./pages/HeartRateHistory";
+import { authApi } from "./api";
+
+/**
+ * Redirects unauthenticated users to /login.
+ * Checks for the presence of a JWT access token in localStorage.
+ */
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  if (!authApi.isAuthenticated()) {
+    return <Navigate to="/login" replace />;
+  }
+  return <>{children}</>;
+}
 
 export const router = createBrowserRouter([
   {
@@ -23,7 +35,11 @@ export const router = createBrowserRouter([
   },
   {
     path: "/",
-    Component: Root,
+    element: (
+      <ProtectedRoute>
+        <Root />
+      </ProtectedRoute>
+    ),
     children: [
       { index: true, Component: Dashboard },
       { path: "activity", Component: Activity },

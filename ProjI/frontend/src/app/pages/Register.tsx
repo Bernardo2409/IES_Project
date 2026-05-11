@@ -13,6 +13,8 @@ export default function Register() {
     confirmPassword: "",
     birthDate: "",
   });
+  const [consentTerms, setConsentTerms] = useState(false);
+  const [consentEmergency, setConsentEmergency] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -26,6 +28,10 @@ export default function Register() {
 
     if (form.password !== form.confirmPassword) {
       setError("Passwords do not match.");
+      return;
+    }
+    if (!consentTerms || !consentEmergency) {
+      setError("You must accept both consent checkboxes to continue.");
       return;
     }
 
@@ -46,6 +52,8 @@ export default function Register() {
       setIsLoading(false);
     }
   };
+
+  const canSubmit = consentTerms && consentEmergency && !isLoading;
 
   return (
     <div className="min-h-screen bg-white flex">
@@ -197,6 +205,41 @@ export default function Register() {
               />
             </div>
 
+            {/* Consent checkboxes */}
+            <div className="flex flex-col gap-3 mt-1 p-4 bg-[#F8FAFB] rounded-xl border border-[#E0E9ED]">
+              <p className="text-xs font-semibold text-[#627B87] uppercase tracking-wide mb-1">Privacy & Consent</p>
+
+              <label className="flex items-start gap-3 cursor-pointer group">
+                <input
+                  id="consent-terms"
+                  type="checkbox"
+                  checked={consentTerms}
+                  onChange={(e) => setConsentTerms(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-[#4CAF82] cursor-pointer shrink-0"
+                />
+                <span className="text-sm text-[#3D5A67] leading-snug">
+                  I agree to the{" "}
+                  <span className="text-[#4CAF82] font-medium">Terms & Conditions</span> and{" "}
+                  <span className="text-[#4CAF82] font-medium">Privacy Policy</span>, including the
+                  collection and storage of my biometric data.
+                </span>
+              </label>
+
+              <label className="flex items-start gap-3 cursor-pointer group">
+                <input
+                  id="consent-emergency"
+                  type="checkbox"
+                  checked={consentEmergency}
+                  onChange={(e) => setConsentEmergency(e.target.checked)}
+                  className="mt-0.5 w-4 h-4 accent-[#4CAF82] cursor-pointer shrink-0"
+                />
+                <span className="text-sm text-[#3D5A67] leading-snug">
+                  I confirm my emergency contact has been informed and agrees to receive{" "}
+                  <span className="font-medium">automated health alerts</span> on my behalf.
+                </span>
+              </label>
+            </div>
+
             {error && (
               <div className="bg-red-50 border border-red-200 text-red-600 text-sm px-4 py-3 rounded-xl">
                 {error}
@@ -205,8 +248,8 @@ export default function Register() {
 
             <button
               type="submit"
-              disabled={isLoading}
-              className="w-full bg-[#1B3A4B] text-white py-3 rounded-xl font-semibold hover:bg-[#2a5268] transition-colors disabled:opacity-60 disabled:cursor-not-allowed mt-2"
+              disabled={!canSubmit}
+              className="w-full bg-[#1B3A4B] text-white py-3 rounded-xl font-semibold hover:bg-[#2a5268] transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-2"
             >
               {isLoading ? "Creating account..." : "Create account"}
             </button>

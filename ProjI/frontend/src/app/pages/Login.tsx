@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router";
 import { authApi } from "../api";
 
@@ -9,6 +9,10 @@ export default function Login() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
+  useEffect(() => {
+    if (authApi.isAuthenticated()) navigate("/");
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -18,7 +22,8 @@ export default function Login() {
       await authApi.login(username, password);
       navigate("/");
     } catch (err: any) {
-      setError("Invalid username or password. Please try again.");
+      console.error("Login Error Full:", err);
+      setError("Erro Real: " + (err.message || String(err)));
     } finally {
       setIsLoading(false);
     }
