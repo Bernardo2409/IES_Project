@@ -13,6 +13,8 @@ export default function Profile() {
   const [isAddingContact, setIsAddingContact] = useState(false);
   const [newContact, setNewContact] = useState({ first_name: "", last_name: "", relationship: "", email: "" });
 
+  const [hasLoadError, setHasLoadError] = useState(false);
+
   useEffect(() => {
     const loadUser = async () => {
       const currentUser = getAuthenticatedUser();
@@ -27,9 +29,11 @@ export default function Profile() {
             weekly_calories_goal: fullProfile.weekly_calories_goal,
             weekly_active_minutes_goal: fullProfile.weekly_active_minutes_goal,
           });
+          const userContacts = await emergencyContactApi.getContactsByUserId(currentUser.id);
+          setContacts(userContacts);
+        } else {
+          setHasLoadError(true);
         }
-        const userContacts = await emergencyContactApi.getContactsByUserId(currentUser.id);
-        setContacts(userContacts);
       }
     };
     loadUser();
@@ -38,12 +42,12 @@ export default function Profile() {
   const handleAddContact = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
-    
+
     const payload = {
       ...newContact,
       user_id: user.id
     };
-    
+
     const added = await emergencyContactApi.addContact(payload);
     if (added) {
       setContacts([...contacts, added]);
@@ -57,7 +61,7 @@ export default function Profile() {
 
   const handleDeleteContact = async (id: number) => {
     if (!confirm("Are you sure you want to delete this contact?")) return;
-    
+
     const success = await emergencyContactApi.deleteContact(id);
     if (success) {
       setContacts(contacts.filter(c => c.id !== id));
@@ -94,7 +98,7 @@ export default function Profile() {
         setUser({ ...user, ...formData });
         setIsEditing(false);
         setMessage({ type: "success", text: "Profile updated successfully!" });
-        
+
         // Update local storage so the navbar reflects changes immediately
         const currentUserData = getAuthenticatedUser();
         if (currentUserData) {
@@ -111,6 +115,26 @@ export default function Profile() {
       setTimeout(() => setMessage({ type: "", text: "" }), 3000);
     }
   };
+
+  if (hasLoadError) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full gap-4 mt-20">
+        <div className="w-16 h-16 rounded-full bg-[#FFEBEE] flex items-center justify-center text-[#C62828]">
+          <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+        </div>
+        <p className="text-[#1B3A4B] font-medium text-lg">Unable to load profile</p>
+        <p className="text-[#627B87] max-w-md text-center">The backend server might be offline or your session is invalid. Please ensure the server is running and try logging in again.</p>
+        <button
+          onClick={() => { localStorage.clear(); window.location.href = '/login'; }}
+          className="mt-4 px-6 py-2 bg-[#1B3A4B] text-white rounded-xl hover:bg-[#132A37] transition-colors font-medium"
+        >
+          Return to Login
+        </button>
+      </div>
+    );
+  }
 
   if (!user) {
     return (
@@ -305,7 +329,7 @@ export default function Profile() {
                   type="text"
                   required
                   value={newContact.first_name}
-                  onChange={(e) => setNewContact({...newContact, first_name: e.target.value})}
+                  onChange={(e) => setNewContact({ ...newContact, first_name: e.target.value })}
                   className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-2 focus:ring-[#4CAF82] focus:border-[#4CAF82] outline-none transition-all"
                   placeholder="John"
                 />
@@ -316,7 +340,7 @@ export default function Profile() {
                   type="text"
                   required
                   value={newContact.last_name}
-                  onChange={(e) => setNewContact({...newContact, last_name: e.target.value})}
+                  onChange={(e) => setNewContact({ ...newContact, last_name: e.target.value })}
                   className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-2 focus:ring-[#4CAF82] focus:border-[#4CAF82] outline-none transition-all"
                   placeholder="Doe"
                 />
@@ -326,7 +350,7 @@ export default function Profile() {
                 <input
                   type="text"
                   value={newContact.relationship}
-                  onChange={(e) => setNewContact({...newContact, relationship: e.target.value})}
+                  onChange={(e) => setNewContact({ ...newContact, relationship: e.target.value })}
                   className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-2 focus:ring-[#4CAF82] focus:border-[#4CAF82] outline-none transition-all"
                   placeholder="Parent, Sibling, Friend..."
                 />
@@ -337,7 +361,7 @@ export default function Profile() {
                   type="email"
                   required
                   value={newContact.email}
-                  onChange={(e) => setNewContact({...newContact, email: e.target.value})}
+                  onChange={(e) => setNewContact({ ...newContact, email: e.target.value })}
                   className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-2 focus:ring-[#4CAF82] focus:border-[#4CAF82] outline-none transition-all"
                   placeholder="john.doe@example.com"
                 />

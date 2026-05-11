@@ -88,9 +88,11 @@ export const authApi = {
 
     try {
       const userProfile = await authApi.getMe(data.access_token);
-      localStorage.setItem("current_user", JSON.stringify(userProfile));
-      localStorage.setItem("currentUserId", String(userProfile.id));
-      window.dispatchEvent(new Event("userChanged"));
+      if (userProfile) {
+        localStorage.setItem("current_user", JSON.stringify(userProfile));
+        localStorage.setItem("currentUserId", String(userProfile.id));
+        window.dispatchEvent(new Event("userChanged"));
+      }
     } catch {
       // profile not yet in DB, non-critical
     }
