@@ -91,7 +91,7 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
           }
         } catch (error) {
           console.error("[ALERT] Error:", error);
-          // On error, we might want to allow a retry, so we clear the time
+          // On error -> clear the time
           lastNotificationTime.current = 0;
           localStorage.removeItem("lastEmergencyNotificationTime");
         } finally {
