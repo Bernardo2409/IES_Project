@@ -206,4 +206,17 @@ export const readingApi = {
       throw error;
     }
   }
-};
+  };
+
+  export const emergencyContactApi = {
+  getContactsByUserId: async (userId: number): Promise<any[]> => {
+    try {
+      const response = await fetch(`${BASE_URL}/emergency-contacts/user/${userId}`);
+      if (!response.ok) throw new Error("Error fetching emergency contacts");
+      return await response.json();
+    } catch (error) {
+      console.error("emergencyContactApi.getContactsByUserId Error:", error);
+      return [];
+    }
+  }
+  };
