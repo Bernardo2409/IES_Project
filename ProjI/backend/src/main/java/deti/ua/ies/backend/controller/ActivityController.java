@@ -24,8 +24,8 @@ public class ActivityController {
     }
 
     @GetMapping
-    public List<Activity> getAll() {
-        return activityService.getAllActivities();
+    public List<Activity> getAll(@RequestParam(defaultValue = "100") Integer limit) {
+        return activityService.getAllActivities(limit);
     }
 
     @GetMapping("/{id}")
@@ -34,8 +34,8 @@ public class ActivityController {
     }
 
     @GetMapping("/user/{userId}")
-    public List<Activity> getActivitiesByUser(@PathVariable Integer userId) {
-        return activityService.getActivitiesByUserId(userId);
+    public List<Activity> getActivitiesByUser(@PathVariable Integer userId, @RequestParam(defaultValue = "100") Integer limit) {
+        return activityService.getActivitiesByUserId(userId, limit);
     }
 
     @DeleteMapping("/{id}")

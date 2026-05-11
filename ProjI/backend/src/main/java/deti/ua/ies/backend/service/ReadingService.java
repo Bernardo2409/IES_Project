@@ -20,16 +20,16 @@ public class ReadingService {
         return readingRepository.save(reading);
     }
 
-    public List<Reading> getAllReadings() {
-        return readingRepository.findAll();
+    public List<Reading> getAllReadings(Integer limit) {
+        return readingRepository.findAll(org.springframework.data.domain.PageRequest.of(0, limit, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "measuredAt"))).getContent();
     }
 
-    public List<Reading> getReadingsByUserId(Integer userId) {
-        return readingRepository.findByUserId(userId);
+    public List<Reading> getReadingsByUserId(Integer userId, Integer limit) {
+        return readingRepository.findByUserId(userId, org.springframework.data.domain.PageRequest.of(0, limit, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "measuredAt")));
     }
 
-    public List<Reading> getReadingsByUserAndType(Integer userId, String type) {
-        return readingRepository.findByUserIdAndReadingTypeOrderByMeasuredAtDesc(userId, type);
+    public List<Reading> getReadingsByUserAndType(Integer userId, String type, Integer limit) {
+        return readingRepository.findByUserIdAndReadingType(userId, type, org.springframework.data.domain.PageRequest.of(0, limit, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "measuredAt")));
     }
 
     public List<Reading> getReadingsByActivityId(Integer activityId) {

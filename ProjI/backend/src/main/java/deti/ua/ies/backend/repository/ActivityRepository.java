@@ -7,5 +7,5 @@ import java.util.List;
 
 @Repository
 public interface ActivityRepository extends JpaRepository<Activity, Integer> {
-    List<Activity> findByUserId(Integer userId);
+    List<Activity> findByUserId(Integer userId, org.springframework.data.domain.Pageable pageable);
 }

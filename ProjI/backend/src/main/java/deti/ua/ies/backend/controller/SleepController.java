@@ -29,15 +29,16 @@ public class SleepController {
     public List<Sleep> getSleep(
             @RequestParam(required = false) Integer userId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(defaultValue = "100") Integer limit) {
 
         if (userId != null && from != null && to != null) {
             return sleepService.getSleepByUserAndDateRange(userId, from, to);
         } else if (userId != null) {
-            return sleepService.getSleepByUserId(userId);
+            return sleepService.getSleepByUserId(userId, limit);
         }
 
-        return sleepService.getAllSleep();
+        return sleepService.getAllSleep(limit);
     }
 
     @GetMapping("/{id}")

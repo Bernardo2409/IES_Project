@@ -19,8 +19,8 @@ public class ActivityService {
         return activityRepository.save(activity);
     }
 
-    public List<Activity> getAllActivities() {
-        return activityRepository.findAll();
+    public List<Activity> getAllActivities(Integer limit) {
+        return activityRepository.findAll(org.springframework.data.domain.PageRequest.of(0, limit, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "startedAt"))).getContent();
     }
 
     public Activity getActivityById(Integer id) {
@@ -28,8 +28,8 @@ public class ActivityService {
                 .orElseThrow(() -> new ResourceNotFoundException("Activity not found with id: " + id));
     }
 
-    public List<Activity> getActivitiesByUserId(Integer userId) {
-        return activityRepository.findByUserId(userId);
+    public List<Activity> getActivitiesByUserId(Integer userId, Integer limit) {
+        return activityRepository.findByUserId(userId, org.springframework.data.domain.PageRequest.of(0, limit, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "startedAt")));
     }
 
     public void deleteActivity(Integer id) {
