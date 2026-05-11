@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { getAuthenticatedUser, userApi, User } from "../api";
+import { getAuthenticatedUser, userApi, emergencyContactApi, User } from "../api";
+import { Trash2, Plus, UserPlus } from "lucide-react";
 
 export default function Profile() {
   const [user, setUser] = useState<User | null>(null);
@@ -7,6 +8,10 @@ export default function Profile() {
   const [formData, setFormData] = useState<Partial<User>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
+
+  const [contacts, setContacts] = useState<any[]>([]);
+  const [isAddingContact, setIsAddingContact] = useState(false);
+  const [newContact, setNewContact] = useState({ first_name: "", last_name: "", relationship: "", email: "" });
 
   useEffect(() => {
     const loadUser = async () => {
@@ -23,10 +28,44 @@ export default function Profile() {
             weekly_active_minutes_goal: fullProfile.weekly_active_minutes_goal,
           });
         }
+        const userContacts = await emergencyContactApi.getContactsByUserId(currentUser.id);
+        setContacts(userContacts);
       }
     };
     loadUser();
   }, []);
+
+  const handleAddContact = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    
+    const payload = {
+      ...newContact,
+      user_id: user.id
+    };
+    
+    const added = await emergencyContactApi.addContact(payload);
+    if (added) {
+      setContacts([...contacts, added]);
+      setIsAddingContact(false);
+      setNewContact({ first_name: "", last_name: "", relationship: "", email: "" });
+      setMessage({ type: "success", text: "Emergency contact added successfully!" });
+    } else {
+      setMessage({ type: "error", text: "Failed to add emergency contact." });
+    }
+  };
+
+  const handleDeleteContact = async (id: number) => {
+    if (!confirm("Are you sure you want to delete this contact?")) return;
+    
+    const success = await emergencyContactApi.deleteContact(id);
+    if (success) {
+      setContacts(contacts.filter(c => c.id !== id));
+      setMessage({ type: "success", text: "Contact removed." });
+    } else {
+      setMessage({ type: "error", text: "Failed to remove contact." });
+    }
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.type === 'number' ? Number(e.target.value) : e.target.value;
@@ -234,6 +273,121 @@ export default function Profile() {
             )}
           </div>
         </form>
+      </div>
+
+      {/* Emergency Contacts Section */}
+      <div className="bg-white rounded-3xl p-8 border border-[#E0E9ED] shadow-sm mt-8">
+        <div className="flex justify-between items-center mb-6">
+          <div>
+            <h2 className="text-xl font-bold text-[#1B3A4B]">Emergency Contacts</h2>
+            <p className="text-sm text-[#627B87] mt-1">People to notify in case of high stress or heart rate anomalies.</p>
+          </div>
+          {!isAddingContact && (
+            <button
+              onClick={() => setIsAddingContact(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-[#F0F5F7] text-[#1B3A4B] rounded-xl hover:bg-[#E0E9ED] transition-colors font-medium text-sm"
+            >
+              <UserPlus className="w-4 h-4" />
+              Add Contact
+            </button>
+          )}
+        </div>
+
+        {isAddingContact && (
+          <form onSubmit={handleAddContact} className="bg-[#F8FAFB] p-6 rounded-2xl mb-8 border border-[#E0E9ED]">
+            <h3 className="font-semibold text-[#1B3A4B] mb-4 flex items-center gap-2">
+              <Plus className="w-4 h-4" /> New Contact
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div>
+                <label className="block text-sm font-medium text-[#627B87] mb-2">First Name</label>
+                <input
+                  type="text"
+                  required
+                  value={newContact.first_name}
+                  onChange={(e) => setNewContact({...newContact, first_name: e.target.value})}
+                  className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-2 focus:ring-[#4CAF82] focus:border-[#4CAF82] outline-none transition-all"
+                  placeholder="John"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#627B87] mb-2">Last Name</label>
+                <input
+                  type="text"
+                  required
+                  value={newContact.last_name}
+                  onChange={(e) => setNewContact({...newContact, last_name: e.target.value})}
+                  className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-2 focus:ring-[#4CAF82] focus:border-[#4CAF82] outline-none transition-all"
+                  placeholder="Doe"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#627B87] mb-2">Relationship</label>
+                <input
+                  type="text"
+                  value={newContact.relationship}
+                  onChange={(e) => setNewContact({...newContact, relationship: e.target.value})}
+                  className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-2 focus:ring-[#4CAF82] focus:border-[#4CAF82] outline-none transition-all"
+                  placeholder="Parent, Sibling, Friend..."
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-[#627B87] mb-2">Email</label>
+                <input
+                  type="email"
+                  required
+                  value={newContact.email}
+                  onChange={(e) => setNewContact({...newContact, email: e.target.value})}
+                  className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-2 focus:ring-[#4CAF82] focus:border-[#4CAF82] outline-none transition-all"
+                  placeholder="john.doe@example.com"
+                />
+              </div>
+            </div>
+            <div className="flex gap-4 justify-end mt-6">
+              <button
+                type="button"
+                onClick={() => setIsAddingContact(false)}
+                className="px-6 py-2 rounded-xl font-medium text-[#627B87] hover:bg-[#E0E9ED] transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-6 py-2 rounded-xl font-medium text-white bg-[#1B3A4B] hover:bg-[#132A37] transition-colors"
+              >
+                Save Contact
+              </button>
+            </div>
+          </form>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {contacts.length === 0 && !isAddingContact && (
+            <div className="col-span-full py-8 text-center text-[#627B87] bg-[#F8FAFB] rounded-2xl border border-dashed border-[#CFD8DC]">
+              No emergency contacts added yet.
+            </div>
+          )}
+          {contacts.map((contact) => (
+            <div key={contact.id} className="flex items-center justify-between p-4 rounded-2xl border border-[#E0E9ED] hover:border-[#4CAF82] transition-colors bg-white">
+              <div>
+                <div className="font-semibold text-[#1B3A4B]">{contact.first_name} {contact.last_name}</div>
+                <div className="text-sm text-[#627B87] mt-1">{contact.email}</div>
+                {contact.relationship && (
+                  <span className="inline-block mt-2 text-xs font-medium bg-[#E8F5E9] text-[#2E7D32] px-2 py-1 rounded-full">
+                    {contact.relationship}
+                  </span>
+                )}
+              </div>
+              <button
+                onClick={() => handleDeleteContact(contact.id)}
+                className="p-2 text-[#EF5350] hover:bg-[#FFEBEE] rounded-xl transition-colors"
+                title="Remove Contact"
+              >
+                <Trash2 className="w-5 h-5" />
+              </button>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

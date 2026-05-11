@@ -157,7 +157,7 @@ export const authApi = {
   },
 
 
-  getMe: async (token?: string): Promise<User> => {
+  getMe: async (token?: string): Promise<User | null> => {
     const bearerToken = token ?? getAccessToken();
     const response = await fetch(`${API_USERS_URL}/me`, {
       headers: {
@@ -165,6 +165,10 @@ export const authApi = {
         Authorization: `Bearer ${bearerToken}`,
       },
     });
+    if (response.status === 401) {
+      authApi.logout();
+      return null;
+    }
     if (!response.ok) {
       throw new Error("Could not fetch user profile");
     }
@@ -233,6 +237,10 @@ export const userApi = {
   getUserById: async (id: number): Promise<User | null> => {
     try {
       const response = await fetch(`${API_USERS_URL}/${id}`, { headers: authHeaders() });
+      if (response.status === 401) {
+        authApi.logout();
+        return null;
+      }
       if (!response.ok) throw new Error("Error fetching user");
       const u = await response.json();
       return {
@@ -402,6 +410,35 @@ export const emergencyContactApi = {
     } catch (error) {
       console.error("emergencyContactApi.getContactsByUserId Error:", error);
       return [];
+    }
+  },
+  
+  addContact: async (contact: any): Promise<any> => {
+    try {
+      const response = await fetch(`${BASE_URL}/emergency-contacts`, {
+        method: "POST",
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify(contact),
+      });
+      if (!response.ok) throw new Error("Error adding emergency contact");
+      return await response.json();
+    } catch (error) {
+      console.error("emergencyContactApi.addContact Error:", error);
+      return null;
+    }
+  },
+
+  deleteContact: async (id: number): Promise<boolean> => {
+    try {
+      const response = await fetch(`${BASE_URL}/emergency-contacts/${id}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+      if (!response.ok) throw new Error("Error deleting emergency contact");
+      return true;
+    } catch (error) {
+      console.error("emergencyContactApi.deleteContact Error:", error);
+      return false;
     }
   }
 };
