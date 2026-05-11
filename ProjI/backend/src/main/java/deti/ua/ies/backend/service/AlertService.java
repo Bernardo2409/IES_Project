@@ -20,8 +20,8 @@ public class AlertService {
         return alertRepository.save(alert);
     }
 
-    public List<Alert> getAllAlerts() {
-        return alertRepository.findAll();
+    public List<Alert> getAllAlerts(Integer limit) {
+        return alertRepository.findAll(org.springframework.data.domain.PageRequest.of(0, limit, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "triggeredAt"))).getContent();
     }
 
     public Alert getAlertById(Integer id) {
@@ -29,12 +29,12 @@ public class AlertService {
                 .orElseThrow(() -> new ResourceNotFoundException("Alert not found with id: " + id));
     }
 
-    public List<Alert> getAlertsByUserId(Integer userId) {
-        return alertRepository.findByUserIdOrderByTriggeredAtDesc(userId);
+    public List<Alert> getAlertsByUserId(Integer userId, Integer limit) {
+        return alertRepository.findByUserId(userId, org.springframework.data.domain.PageRequest.of(0, limit, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "triggeredAt")));
     }
 
-    public List<Alert> getAlertsByUserAndType(Integer userId, String alertType) {
-        return alertRepository.findByUserIdAndAlertTypeOrderByTriggeredAtDesc(userId, alertType);
+    public List<Alert> getAlertsByUserAndType(Integer userId, String alertType, Integer limit) {
+        return alertRepository.findByUserIdAndAlertType(userId, alertType, org.springframework.data.domain.PageRequest.of(0, limit, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "triggeredAt")));
     }
 
     public void deleteAlert(Integer id) {

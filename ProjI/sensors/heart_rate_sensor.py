@@ -7,18 +7,23 @@ import pika
 import json
 
 # Configuration
-API_ACTIVE_USERS_URL = os.getenv("BACKEND_URL", "http://backend:8080/api/users/active")
+ACTIVE_USERS_URL = os.getenv("ACTIVE_USERS_URL", "http://backend:8080/api/users/active")
 RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "rabbitmq")
 INTERVAL = float(os.getenv("INTERVAL", "1"))
+DEFAULT_USER_ID = os.getenv("USER_ID")
 
 def get_active_user_ids():
     try:
-        response = requests.get(API_ACTIVE_USERS_URL, timeout=2)
+        response = requests.get(ACTIVE_USERS_URL, timeout=2)
         if response.status_code == 200:
             users = response.json()
             return [user['id'] for user in users]
-    except:
-        pass
+    except Exception as e:
+        print(f"Error fetching active users: {e}")
+    
+    # Fallback to DEFAULT_USER_ID if provided
+    if DEFAULT_USER_ID:
+        return [int(DEFAULT_USER_ID)]
     return [] 
 
 def get_rabbitmq_connection():

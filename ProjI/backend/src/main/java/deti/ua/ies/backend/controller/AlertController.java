@@ -26,15 +26,16 @@ public class AlertController {
     @GetMapping
     public List<Alert> getAlerts(
             @RequestParam(required = false) Integer userId,
-            @RequestParam(required = false) String type) {
+            @RequestParam(required = false) String type,
+            @RequestParam(defaultValue = "100") Integer limit) {
 
         if (userId != null && type != null) {
-            return alertService.getAlertsByUserAndType(userId, type);
+            return alertService.getAlertsByUserAndType(userId, type, limit);
         } else if (userId != null) {
-            return alertService.getAlertsByUserId(userId);
+            return alertService.getAlertsByUserId(userId, limit);
         }
 
-        return alertService.getAllAlerts();
+        return alertService.getAllAlerts(limit);
     }
 
     @GetMapping("/{id}")

@@ -54,7 +54,7 @@ services:
     volumes:
       - ./sensors:/app
     environment:
-      - BACKEND_URL=http://backend:8080/api/readings
+      - ACTIVE_USERS_URL=http://backend:8080/api/users/active
       - RABBITMQ_HOST=rabbitmq
       - USER_ID=3
       - INTERVAL=1
@@ -70,7 +70,7 @@ services:
     volumes:
       - ./sensors:/app
     environment:
-      - BACKEND_URL=http://backend:8080/api/readings
+      - ACTIVE_USERS_URL=http://backend:8080/api/users/active
       - RABBITMQ_HOST=rabbitmq
       - USER_ID=3
       - INTERVAL=2

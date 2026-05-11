@@ -8,8 +8,7 @@ import java.util.List;
 
 @Repository
 public interface AlertRepository extends JpaRepository<Alert, Integer> {
+    List<Alert> findByUserId(Integer userId, org.springframework.data.domain.Pageable pageable);
 
-    List<Alert> findByUserIdOrderByTriggeredAtDesc(Integer userId);
-
-    List<Alert> findByUserIdAndAlertTypeOrderByTriggeredAtDesc(Integer userId, String alertType);
+    List<Alert> findByUserIdAndAlertType(Integer userId, String alertType, org.springframework.data.domain.Pageable pageable);
 }
