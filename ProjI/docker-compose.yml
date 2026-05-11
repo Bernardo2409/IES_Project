@@ -50,6 +50,8 @@ services:
       KC_DB_PASSWORD: ${DB_PASSWORD:-postgres}
     ports:
       - "8081:8080"
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json
     depends_on:
       - db
       - rabbitmq
