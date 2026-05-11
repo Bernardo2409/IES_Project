@@ -17,7 +17,7 @@ export default function LiveTracker() {
 
   const calculatePace = (type: 'WALKING' | 'RUNNING') => {
     // Base speed in km/h
-    const baseSpeed = type === 'RUNNING' ? 11.25 : 4.8; // 11.25 km/h ≈ 5:20 min/km, 4.8 km/h ≈ 12:30 min/km
+    const baseSpeed = type === 'RUNNING' ? 11.25 : 4.8; 
     // Add small variation (-10% to +10%)
     const variation = 0.9 + Math.random() * 0.2;
     const speed = baseSpeed * variation;

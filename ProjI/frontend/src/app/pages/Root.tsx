@@ -12,7 +12,7 @@ export default function Root() {
     // Send initial heartbeat
     userApi.sendHeartbeat(userId);
 
-    // Send heartbeat every 20 seconds while app is open
+    // Send heartbeat every 20 seconds while site is open
     const interval = setInterval(() => {
       userApi.sendHeartbeat(userId);
     }, 20000);

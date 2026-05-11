@@ -39,7 +39,7 @@ export function WorkoutSummary({ data }: { data: any }) {
   const [customName, setCustomName] = useState(data.type === 'RUNNING' ? "Afternoon Run" : "Daily Walk");
   const [isSaving, setIsSaving] = useState(false);
 
-  // Aveiro coordinates
+  // Aveiro coordinates (Aveiro default)
   const aveiroCenter: [number, number] = [40.6405, -8.6538];
   
   // Generate a realistic loop-style route with variety
@@ -66,7 +66,7 @@ export function WorkoutSummary({ data }: { data: any }) {
 
       // Parametric loop that starts and ends at (0,0) relative to center
       // Using a shape that stays mostly on one side of the origin
-      // x = lon, y = lat. We want x to be mostly positive (East)
+      // x = lon, y = lat. We want x to be mostly positive (East, because of water)
       let x = (1 - Math.cos(t)) * lonScale; 
       let y = Math.sin(t) * latScale;
 
@@ -173,7 +173,7 @@ export function WorkoutSummary({ data }: { data: any }) {
             />
             <Polyline 
               positions={visibleRoute} 
-              color="#FC5200" // Strava Orange
+              color="#FC5200" 
               weight={5} 
               opacity={0.8}
               lineJoin="round"

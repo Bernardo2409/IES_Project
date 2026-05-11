@@ -73,7 +73,7 @@ export default function Dashboard() {
         setSpo2Metrics([]);
       }
 
-      // 5. Sleep (Get latest sleep entry)
+      // 5. Sleep (Last Night)
       const sleepHistory = await readingApi.getHistory('SLEEP', userId);
       if (requestId !== loadRequestId.current) return;
 

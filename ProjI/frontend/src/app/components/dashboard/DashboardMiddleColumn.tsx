@@ -7,7 +7,7 @@ type DashboardMiddleColumnProps = {
   minSafe: number;
   maxSafe: number;
   onReadHeartRate: () => void;
-  spo2Metrics: any[]; // Propriedade nova para os dados do banco
+  spo2Metrics: any[]; // Propriedade nova para os dados da DB
 };
 
 export function DashboardMiddleColumn({
@@ -25,7 +25,7 @@ export function DashboardMiddleColumn({
         maxSafe={maxSafe}
         onRefresh={onReadHeartRate}
       />
-      <Spo2Card metrics={spo2Metrics} /> {/* Now dynamic */}
+      <Spo2Card metrics={spo2Metrics} />
     </div>
   );
 }

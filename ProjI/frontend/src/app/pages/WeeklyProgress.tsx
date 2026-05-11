@@ -75,7 +75,7 @@ export default function WeeklyProgress() {
         </div>
       </div>
 
-      {/* VIEW 1: GRAPH =======*/}
+      {/* VIEW 1: GRAPH*/}
       {isChartView ? (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
           
@@ -127,7 +127,7 @@ export default function WeeklyProgress() {
         </div>
       ) : (
 
-      /* VIEW 2: LIST========*/
+      //* VIEW 2: LIST
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
           {weeklyData.map((w, index) => (
             <WeeklyListItem key={w.id} week={w} weeklyGoal={weeklyGoal} isCurrent={index === 0} />
