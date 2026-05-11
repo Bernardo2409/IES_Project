@@ -17,7 +17,7 @@ public class ApiError {
     private String message;
     private String path;
     
-    //Para erros em campos múltiplos
+    //Erros handling
     private Map<String, String> validationErrors;
 
     public ApiError(int status, String error, String message, String path) {
