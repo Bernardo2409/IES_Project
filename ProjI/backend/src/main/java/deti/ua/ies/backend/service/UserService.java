@@ -193,25 +193,24 @@ public class UserService {
             if (e.getStatusCode().value() == 400) {
                 try {
                     String body = e.getResponseBodyAsString();
-                    Object errorObj = objectMapper.readValue(body, Object.class);
-                    Map<String, Object> errorMap = null;
-                    
-                    if (errorObj instanceof List) {
-                        List<Map<String, Object>> errorList = (List<Map<String, Object>>) errorObj;
-                        if (!errorList.isEmpty()) {
-                            errorMap = errorList.get(0);
-                        }
-                    } else if (errorObj instanceof Map) {
-                        errorMap = (Map<String, Object>) errorObj;
+                    com.fasterxml.jackson.databind.JsonNode root = objectMapper.readTree(body);
+                    com.fasterxml.jackson.databind.JsonNode node = null;
+
+                    if (root.isArray() && root.size() > 0) {
+                        node = root.get(0);
+                    } else if (root.isObject()) {
+                        node = root;
                     }
 
-                    if (errorMap != null) {
-                        String errorMessage = (String) errorMap.get("errorMessage");
+                    if (node != null) {
+                        String errorMessage = node.has("errorMessage") ? node.get("errorMessage").asText(null) : null;
                         if ("error-invalid-length".equals(errorMessage)) {
-                            String field = (String) errorMap.get("field");
-                            List<Object> params = (List<Object>) errorMap.get("params");
-                            if (params != null && params.size() >= 3) {
-                                throw new IllegalArgumentException(field + " must be between " + params.get(1) + " and " + params.get(2) + " characters.");
+                            String field = node.has("field") ? node.get("field").asText(null) : "field";
+                            com.fasterxml.jackson.databind.JsonNode paramsNode = node.get("params");
+                            if (paramsNode != null && paramsNode.isArray() && paramsNode.size() >= 3) {
+                                String min = paramsNode.get(1).asText();
+                                String max = paramsNode.get(2).asText();
+                                throw new IllegalArgumentException(field + " must be between " + min + " and " + max + " characters.");
                             }
                         } else if (errorMessage != null) {
                             throw new IllegalArgumentException("Invalid data: " + errorMessage);
