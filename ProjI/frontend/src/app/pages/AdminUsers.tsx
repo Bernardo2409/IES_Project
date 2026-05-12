@@ -120,7 +120,7 @@ export default function AdminUsers() {
                         </span>
                       </div>
                       <button 
-                        onClick={() => navigate(`/admin/users/${user.id}`)}
+                        onClick={() => navigate(`/dashboard/admin/users/${user.id}`)}
                         className="text-xs font-bold text-[#1B3A4B] flex items-center gap-1 hover:gap-2 transition-all"
                       >
                         VIEW PROFILE <ArrowRight className="w-3 h-3" />

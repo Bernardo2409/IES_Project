@@ -8,7 +8,8 @@ import {
   EyeOff, 
   User as UserIcon, 
   ShieldCheck,
-  Chrome
+  Chrome,
+  ArrowLeft
 } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Checkbox } from "../components/ui/checkbox";
@@ -44,7 +45,8 @@ export default function Auth() {
 
   // Register state
   const [regForm, setRegForm] = useState({
-    fullName: "",
+    firstName: "",
+    lastName: "",
     email: "",
     username: "",
     password: "",
@@ -79,15 +81,17 @@ export default function Auth() {
       setError("Passwords do not match.");
       return;
     }
+    if (!regForm.password.trim()) {
+      setError("Password is required.");
+      return;
+    }
     if (!termsAccepted) {
       setError("Please accept the terms of service.");
       return;
     }
 
-    // Split Full Name into First and Last Name
-    const nameParts = regForm.fullName.trim().split(/\s+/);
-    const firstName = nameParts[0] || "";
-    const lastName = nameParts.slice(1).join(" ") || "";
+    // No need to split anymore, we have separate fields
+    const { firstName, lastName } = regForm;
 
     setIsLoading(true);
     try {
@@ -103,7 +107,8 @@ export default function Auth() {
       setError("");
       // Clear form
       setRegForm({
-        fullName: "",
+        firstName: "",
+        lastName: "",
         email: "",
         username: "",
         password: "",
@@ -140,6 +145,13 @@ export default function Auth() {
         animate={{ opacity: 1, x: 0 }}
         className="absolute top-8 left-8 flex items-center gap-3 z-10"
       >
+        <button 
+          onClick={() => navigate("/")}
+          className="p-2 hover:bg-[#E9ECEF] rounded-full transition-colors mr-2"
+          aria-label="Back to landing page"
+        >
+          <ArrowLeft className="w-6 h-6 text-[#6C757D]" />
+        </button>
         <img src="/logo.png" alt="EvoBlast Logo" className="w-10 h-10 object-contain" />
         <span className="text-[24px] font-bold text-[#333333] tracking-tight">EvoBlast</span>
       </motion.div>
@@ -269,28 +281,6 @@ export default function Auth() {
                       )}
                     </Button>
                   </form>
-
-                  <div className="mt-10">
-                    <div className="relative flex items-center justify-center mb-8">
-                      <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-[#F1F3F5]"></div>
-                      </div>
-                      <span className="relative px-4 bg-white text-[12px] font-bold text-[#A0B4BE] uppercase tracking-widest">or sign in with</span>
-                    </div>
-
-                    <div className="flex gap-4">
-                      <button className="flex-1 py-3.5 border border-[#E9ECEF] rounded-2xl flex items-center justify-center gap-3 hover:bg-[#F8F9FA] transition-all font-semibold text-[#333333] text-sm">
-                        <Chrome className="w-5 h-5 text-[#EA4335]" />
-                        Google
-                      </button>
-                      <button className="flex-1 py-3.5 border border-[#E9ECEF] rounded-2xl flex items-center justify-center gap-3 hover:bg-[#F8F9FA] transition-all font-semibold text-[#333333] text-sm">
-                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.51 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.454 1.637-2.846 1.663-2.923-.038-.013-3.182-1.221-3.22-4.82-.039-3.003 2.467-4.444 2.583-4.522-1.418-2.065-3.57-2.3-4.329-2.348-1.91-.156-3.328 1.066-4.26 1.066zM15.353 2c-.933.039-1.92.585-2.584 1.34-1.012 1.144-1.233 2.181-1.078 3.234.999.078 1.947-.48 2.61-1.272.701-.844 1.143-1.896 1.052-3.302z" />
-                        </svg>
-                        Apple
-                      </button>
-                    </div>
-                  </div>
                 </motion.div>
               ) : (
                 <motion.div 
@@ -306,19 +296,36 @@ export default function Auth() {
                   </div>
 
                   <form onSubmit={handleRegister} className="space-y-4">
-                    <div className="space-y-1.5">
-                      <label className="text-[13px] font-semibold text-[#6C757D] ml-1">Full Name</label>
-                      <div className="relative group">
-                        <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A0B4BE] group-focus-within:text-[#98D17B]" />
-                        <input
-                          type="text"
-                          name="fullName"
-                          required
-                          value={regForm.fullName}
-                          onChange={handleRegChange}
-                          placeholder="John Doe"
-                          className="w-full pl-11 pr-4 py-3 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:bg-white text-sm"
-                        />
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-[13px] font-semibold text-[#6C757D] ml-1">First Name</label>
+                        <div className="relative group">
+                          <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A0B4BE] group-focus-within:text-[#98D17B]" />
+                          <input
+                            type="text"
+                            name="firstName"
+                            required
+                            value={regForm.firstName}
+                            onChange={handleRegChange}
+                            placeholder="John"
+                            className="w-full pl-11 pr-4 py-3 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:bg-white text-sm"
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-[13px] font-semibold text-[#6C757D] ml-1">Last Name</label>
+                        <div className="relative group">
+                          <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#A0B4BE] group-focus-within:text-[#98D17B]" />
+                          <input
+                            type="text"
+                            name="lastName"
+                            required
+                            value={regForm.lastName}
+                            onChange={handleRegChange}
+                            placeholder="Doe"
+                            className="w-full pl-11 pr-4 py-3 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:bg-white text-sm"
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -352,7 +359,7 @@ export default function Auth() {
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-[13px] font-semibold text-[#6C757D] ml-1">Birth Date</label>
+                        <label className="text-[13px] font-semibold text-[#6C757D] ml-1">Date of Birth</label>
                         <input
                           type="date"
                           name="birthDate"

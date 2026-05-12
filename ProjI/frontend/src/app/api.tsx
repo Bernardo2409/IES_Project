@@ -309,14 +309,34 @@ export const userApi = {
       return null;
     }
   },
-  updateUser: async (id: number, data: Partial<User>): Promise<User | null> => {
+  updateUser: async (id: number, data: any): Promise<User | null> => {
     try {
+      // Map frontend camelCase to backend snake_case
+      const payload = {
+        ...data,
+        ...(data.firstName ? { first_name: data.firstName } : {}),
+        ...(data.lastName ? { last_name: data.lastName } : {}),
+        ...(data.birthDate ? { birth_date: data.birthDate } : {}),
+      };
+      
+      // Remove camelCase versions to keep payload clean
+      delete payload.firstName;
+      delete payload.lastName;
+      delete payload.birthDate;
+
       const response = await apiFetch(`${API_USERS_URL}/${id}`, {
         method: 'PUT',
-        body: JSON.stringify(data),
+        body: JSON.stringify(payload),
       });
       if (!response.ok) throw new Error("Error updating user");
-      return await response.json();
+      const u = await response.json();
+      return {
+        ...u,
+        firstName: u.first_name || u.firstName,
+        lastName: u.last_name || u.lastName,
+        birthDate: u.birth_date || u.birthDate,
+        lastActiveAt: u.last_active_at || u.lastActiveAt
+      };
     } catch (error) {
       console.error("userApi.updateUser Error:", error);
       return null;

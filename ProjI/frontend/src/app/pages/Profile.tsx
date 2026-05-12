@@ -22,25 +22,48 @@ export default function Profile() {
 
   useEffect(() => {
     const loadUser = async () => {
-      // Determine whose profile we are viewing
+      console.log("Profile component mounted/updated. profileId from URL:", profileId);
+      
+      // Reset state on change
+      setUser(null);
+      setHasLoadError(false);
+      
+      // If we have a profileId in the URL, we ARE viewing a specific user (Admin view)
+      // If NOT, we are viewing our own profile (/dashboard/profile)
       const effectiveId = profileId ? parseInt(profileId, 10) : getAuthenticatedUser()?.id;
+      console.log("Determined Effective ID:", effectiveId);
       
       if (effectiveId) {
-        const fullProfile = await userApi.getUserById(effectiveId);
-        if (fullProfile) {
-          setUser(fullProfile);
-          setFormData({
-            firstName: fullProfile.firstName,
-            lastName: fullProfile.lastName,
-            weekly_steps_goal: fullProfile.weekly_steps_goal,
-            weekly_calories_goal: fullProfile.weekly_calories_goal,
-            weekly_active_minutes_goal: fullProfile.weekly_active_minutes_goal,
-          });
-          const userContacts = await emergencyContactApi.getContactsByUserId(effectiveId);
-          setContacts(userContacts);
-        } else {
+        setIsLoading(true);
+        try {
+          const fullProfile = await userApi.getUserById(effectiveId);
+          console.log("API Result for getUserById(" + effectiveId + "):", fullProfile);
+          
+          if (fullProfile) {
+            setUser(fullProfile);
+            setFormData({
+              firstName: fullProfile.firstName,
+              lastName: fullProfile.lastName,
+              weekly_steps_goal: fullProfile.weekly_steps_goal,
+              weekly_calories_goal: fullProfile.weekly_calories_goal,
+              weekly_active_minutes_goal: fullProfile.weekly_active_minutes_goal,
+            });
+            const userContacts = await emergencyContactApi.getContactsByUserId(effectiveId);
+            setContacts(userContacts);
+            setHasLoadError(false);
+          } else {
+            console.error("User not found or API returned null for ID:", effectiveId);
+            setHasLoadError(true);
+          }
+        } catch (err) {
+          console.error("Exception while loading user profile:", err);
           setHasLoadError(true);
+        } finally {
+          setIsLoading(false);
         }
+      } else {
+        console.warn("No ID available to load profile (no URL param and no session user)");
+        setIsLoading(false);
       }
     };
     loadUser();
@@ -91,10 +114,10 @@ export default function Profile() {
 
     try {
       const payload = {
-        first_name: formData.firstName,
-        last_name: formData.lastName,
+        firstName: formData.firstName,
+        lastName: formData.lastName,
         email: user.email,
-        birth_date: user.birthDate,
+        birthDate: user.birthDate,
         weekly_steps_goal: formData.weekly_steps_goal,
         weekly_calories_goal: formData.weekly_calories_goal,
         weekly_active_minutes_goal: formData.weekly_active_minutes_goal,

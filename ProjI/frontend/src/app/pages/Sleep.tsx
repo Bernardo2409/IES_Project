@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowLeftRight, CheckCircle2, Smartphone, Watch } from "lucide-react";
-import { ImageWithFallback } from "../components/figma/ImageWithFallback";
+import { ArrowLeftRight } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { SleepComparisonPanel } from "../components/Sleep/SleepComparisonPanel";
@@ -69,18 +68,6 @@ export default function Sleep() {
     ],
     [firstProfile, secondProfile],
   );
-
-  const readinessByNight: Record<NightProfile["id"], { restingHrDelta: number; recoveryScore: number }> = {
-    Mon: { restingHrDelta: 2, recoveryScore: 88 },
-    Tue: { restingHrDelta: 6, recoveryScore: 68 },
-    Wed: { restingHrDelta: 5, recoveryScore: 75 },
-    Thu: { restingHrDelta: 3, recoveryScore: 84 },
-    Fri: { restingHrDelta: 5, recoveryScore: 72 },
-    Sat: { restingHrDelta: 1, recoveryScore: 92 },
-    Sun: { restingHrDelta: 2, recoveryScore: 86 },
-  };
-
-  const selectedReadiness = readinessByNight[selectedNightId] ?? { restingHrDelta: 3, recoveryScore: 85 };
 
   return (
     <div className="p-8 max-w-7xl mx-auto">

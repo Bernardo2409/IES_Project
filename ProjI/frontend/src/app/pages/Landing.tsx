@@ -18,23 +18,23 @@ export default function Landing() {
   const features = [
     {
       icon: <Activity className="w-6 h-6 text-[#98D17B]" />,
-      title: "Monitorização em Tempo Real",
-      description: "Acompanhe os seus sinais vitais e atividade física instantaneamente com precisão."
+      title: "Real-Time Monitoring",
+      description: "Track your vital signs and physical activity instantly with precision."
     },
     {
       icon: <Heart className="w-6 h-6 text-[#98D17B]" />,
-      title: "Saúde Cardiovascular",
-      description: "Análise detalhada do seu ritmo cardíaco e níveis de oxigénio no sangue (SpO2)."
+      title: "Cardiovascular Health",
+      description: "Detailed analysis of your heart rate and blood oxygen levels (SpO2)."
     },
     {
       icon: <Zap className="w-6 h-6 text-[#98D17B]" />,
-      title: "Metas Diárias",
-      description: "Defina e alcance objetivos personalizados de passos, calorias e tempo de atividade."
+      title: "Daily Goals",
+      description: "Set and achieve personalised goals for steps, calories, and activity time."
     },
     {
       icon: <ShieldCheck className="w-6 h-6 text-[#98D17B]" />,
-      title: "Segurança de Dados",
-      description: "Os seus dados de saúde são encriptados e protegidos com os mais altos padrões."
+      title: "Data Security",
+      description: "Your health data is encrypted and protected with the highest standards."
     }
   ];
 
@@ -48,21 +48,21 @@ export default function Landing() {
             <span className="text-2xl font-bold text-[#333333] tracking-tight">EvoBlast</span>
           </div>
           <div className="hidden md:flex items-center gap-8">
-            <a href="#features" className="text-sm font-semibold text-[#6C757D] hover:text-[#98D17B] transition-colors">Funcionalidades</a>
-            <a href="#about" className="text-sm font-semibold text-[#6C757D] hover:text-[#98D17B] transition-colors">Sobre</a>
+            <a href="#features" className="text-sm font-semibold text-[#6C757D] hover:text-[#98D17B] transition-colors">Features</a>
+            <a href="#about" className="text-sm font-semibold text-[#6C757D] hover:text-[#98D17B] transition-colors">About</a>
             <div className="h-6 w-px bg-[#E9ECEF]" />
             <Button 
               variant="ghost" 
               className="text-[#333333] font-bold hover:text-[#98D17B]"
               onClick={() => navigate("/login")}
             >
-              Entrar
+              Sign In
             </Button>
             <Button 
               className="bg-[#98D17B] hover:bg-[#86c06a] text-white px-6 rounded-xl font-bold"
               onClick={() => navigate("/register")}
             >
-              Criar Conta
+              Create Account
             </Button>
           </div>
         </div>
@@ -82,31 +82,20 @@ export default function Landing() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8 }}
           >
-            <div className="inline-flex items-center gap-2 bg-[#98D17B]/10 px-4 py-2 rounded-full mb-6">
-              <Sparkles className="w-4 h-4 text-[#98D17B]" />
-              <span className="text-sm font-bold text-[#98D17B] uppercase tracking-wider">Inovação em Saúde Digital</span>
-            </div>
             <h1 className="text-5xl lg:text-7xl font-bold text-[#333333] leading-[1.1] mb-8">
-              A sua saúde, <br />
-              <span className="text-[#98D17B]">Evoluída.</span>
+              Your health, <br />
+              <span className="text-[#98D17B]">Evolved.</span>
             </h1>
             <p className="text-xl text-[#6C757D] leading-relaxed mb-10 max-w-xl">
-              O EvoBlast transforma os seus dados biométricos em insights poderosos. Monitorize o seu progresso, alcance as suas metas e viva uma vida mais saudável.
+              EvoBlast transforms your biometric data into powerful insights. Monitor your progress, achieve your goals, and live a healthier life.
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
               <Button 
                 className="bg-[#98D17B] hover:bg-[#86c06a] text-white h-16 px-10 rounded-2xl text-lg font-bold shadow-[0_10px_25px_rgba(152,209,123,0.3)]"
                 onClick={() => navigate("/register")}
               >
-                Começar Agora
+                Get Started
                 <ChevronRight className="ml-2 w-5 h-5" />
-              </Button>
-              <Button 
-                variant="outline" 
-                className="border-[#E9ECEF] h-16 px-10 rounded-2xl text-lg font-bold text-[#333333] hover:bg-[#F8F9FA]"
-                onClick={() => navigate("/login")}
-              >
-                Ver Demo
               </Button>
             </div>
           </motion.div>
@@ -160,32 +149,13 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Stats Section */}
-      <section className="py-20 bg-[#F8F9FA]">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-12 text-center">
-            {[
-              { val: "50K+", label: "Utilizadores" },
-              { val: "12M+", label: "Atividades" },
-              { val: "99.9%", label: "Precisão" },
-              { val: "4.9/5", label: "Avaliação" }
-            ].map((stat, i) => (
-              <div key={i}>
-                <div className="text-4xl font-bold text-[#333333] mb-2">{stat.val}</div>
-                <div className="text-sm font-bold text-[#A0B4BE] uppercase tracking-widest">{stat.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Features Section */}
       <section id="features" className="py-32 px-6">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-20">
-            <h2 className="text-4xl font-bold text-[#333333] mb-6">Tudo o que precisa para cuidar de si</h2>
+            <h2 className="text-4xl font-bold text-[#333333] mb-6">Everything you need to look after yourself</h2>
             <p className="text-[#6C757D] text-lg max-w-2xl mx-auto">
-              Desenvolvemos ferramentas integradas para que possa ter uma visão completa da sua saúde física e mental num só lugar.
+              We've developed integrated tools so you can have a complete view of your physical and mental health in one place.
             </p>
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -213,23 +183,23 @@ export default function Landing() {
           <div className="absolute bottom-0 left-0 w-96 h-96 bg-blue-500 opacity-5 rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2" />
           
           <div className="relative z-10">
-            <h2 className="text-4xl lg:text-5xl font-bold text-white mb-8">Pronto para começar a sua evolução?</h2>
+            <h2 className="text-4xl lg:text-5xl font-bold text-white mb-8">Ready to start your evolution?</h2>
             <p className="text-white/60 text-lg mb-12 max-w-2xl mx-auto">
-              Junte-se a milhares de pessoas que já transformaram as suas vidas com o EvoBlast. Registe-se hoje gratuitamente.
+              Join thousands of people who have already transformed their lives with EvoBlast. Register today for free.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Button 
                 className="bg-[#98D17B] hover:bg-[#86c06a] text-white h-16 px-12 rounded-2xl text-lg font-bold"
                 onClick={() => navigate("/register")}
               >
-                Criar Conta Grátis
+                Create Free Account
               </Button>
               <Button 
                 variant="outline" 
-                className="border-white/20 h-16 px-12 rounded-2xl text-lg font-bold text-white hover:bg-white/10"
+                className="bg-transparent border-white text-white h-16 px-12 rounded-2xl text-lg font-bold hover:bg-white hover:text-[#333333] transition-all"
                 onClick={() => navigate("/login")}
               >
-                Iniciar Sessão
+                Sign In
               </Button>
             </div>
           </div>
@@ -245,27 +215,27 @@ export default function Landing() {
               <span className="text-xl font-bold text-[#333333]">EvoBlast</span>
             </div>
             <p className="text-sm text-[#A0B4BE] leading-relaxed">
-              Plataforma digital dedicada à evolução do bem-estar e monitorização de saúde personalizada.
+              Digital platform dedicated to the evolution of well-being and personalised health monitoring.
             </p>
           </div>
           <div>
-            <h4 className="font-bold text-[#333333] mb-6">Plataforma</h4>
+            <h4 className="font-bold text-[#333333] mb-6">Platform</h4>
             <ul className="space-y-4 text-sm font-semibold text-[#6C757D]">
               <li><a href="#" className="hover:text-[#98D17B]">Dashboard</a></li>
-              <li><a href="#" className="hover:text-[#98D17B]">Atividade</a></li>
-              <li><a href="#" className="hover:text-[#98D17B]">Recapitulação</a></li>
+              <li><a href="#" className="hover:text-[#98D17B]">Activity</a></li>
+              <li><a href="#" className="hover:text-[#98D17B]">Recap</a></li>
             </ul>
           </div>
           <div>
-            <h4 className="font-bold text-[#333333] mb-6">Suporte</h4>
+            <h4 className="font-bold text-[#333333] mb-6">Support</h4>
             <ul className="space-y-4 text-sm font-semibold text-[#6C757D]">
-              <li><a href="#" className="hover:text-[#98D17B]">Centro de Ajuda</a></li>
-              <li><a href="#" className="hover:text-[#98D17B]">Contactos</a></li>
-              <li><a href="#" className="hover:text-[#98D17B]">Privacidade</a></li>
+              <li><a href="#" className="hover:text-[#98D17B]">Help Centre</a></li>
+              <li><a href="#" className="hover:text-[#98D17B]">Contacts</a></li>
+              <li><a href="#" className="hover:text-[#98D17B]">Privacy</a></li>
             </ul>
           </div>
           <div>
-            <h4 className="font-bold text-[#333333] mb-6">Acompanhe-nos</h4>
+            <h4 className="font-bold text-[#333333] mb-6">Follow us</h4>
             <div className="flex gap-4">
               <div className="w-10 h-10 rounded-full bg-[#F8F9FA] flex items-center justify-center text-[#A0B4BE] hover:bg-[#98D17B] hover:text-white transition-all cursor-pointer">
                 <Smartphone className="w-5 h-5" />
@@ -277,32 +247,9 @@ export default function Landing() {
           </div>
         </div>
         <div className="max-w-7xl mx-auto mt-20 pt-8 border-t border-[#F1F3F5] text-center text-[12px] font-bold text-[#A0B4BE] uppercase tracking-widest">
-          © 2026 EvoBlast. Todos os direitos reservados.
+          © 2026 EvoBlast. All rights reserved.
         </div>
       </footer>
     </div>
-  );
-}
-
-function Sparkles(props: any) {
-  return (
-    <svg
-      {...props}
-      xmlns="http://www.w3.org/2000/svg"
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
-      <path d="M5 3v4" />
-      <path d="M19 17v4" />
-      <path d="M3 5h4" />
-      <path d="M17 19h4" />
-    </svg>
   );
 }

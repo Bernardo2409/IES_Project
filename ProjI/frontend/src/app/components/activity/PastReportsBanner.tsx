@@ -11,7 +11,7 @@ export function PastReportsBanner() {
         </div>
         <div>
           <h3 className="text-[20px] font-bold text-[#273240]">Past Activity Reports</h3>
-          <p className="text-[#627B87] text-[14px]">Review your previous workouts and analyze your long-term progress.</p>
+          <p className="text-[#627B87] text-[14px]">Review your previous workouts and analyse your long-term progress.</p>
         </div>
       </div>
       <NavLink 

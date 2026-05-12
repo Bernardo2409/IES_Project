@@ -89,7 +89,7 @@ export default function HeartRateHistory() {
   return (
     <div className="p-8 bg-white">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-[24px] font-semibold text-[#273240]">History of heart rates</h1>
+        <h1 className="text-[24px] font-semibold text-[#273240]">Heart Rate History</h1>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" asChild>
             <NavLink to="/">
@@ -98,14 +98,14 @@ export default function HeartRateHistory() {
             </NavLink>
           </Button>
           <Button variant="outline" size="sm" onClick={clearHistory}>
-            Clean history
+            Clear history
           </Button>
         </div>
       </div>
 
       {history.length === 0 ? (
         <Card className="p-6 border border-[#E5E7EB] rounded-lg bg-white shadow-sm">
-          <p className="text-[14px] text-[#627B87]">There are currently no values registred, click on “Check Heart Rate” in the dashboard.</p>
+          <p className="text-[14px] text-[#627B87]">There are currently no values registered, click on “Check Heart Rate” in the dashboard.</p>
         </Card>
       ) : (
         <div className="space-y-4">

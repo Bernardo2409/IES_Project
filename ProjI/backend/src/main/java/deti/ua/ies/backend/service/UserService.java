@@ -4,6 +4,7 @@ import deti.ua.ies.backend.model.RegisterRequest;
 import deti.ua.ies.backend.model.User;
 import deti.ua.ies.backend.repository.UserRepository;
 import deti.ua.ies.backend.exception.ResourceNotFoundException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,7 @@ public class UserService {
     private String clientSecret;
 
     private final UserRepository userRepository;
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private final RestClient restClient = RestClient.create();
 
     public UserService(UserRepository userRepository) {
@@ -79,6 +81,10 @@ public class UserService {
     }
 
     public User registerWithKeycloak(RegisterRequest request) {
+        if (request.getPassword() == null || request.getPassword().trim().isEmpty()) {
+            throw new IllegalArgumentException("Password is required.");
+        }
+        
         String adminToken = fetchAdminToken();
         createKeycloakUser(adminToken, request);
 
@@ -183,6 +189,38 @@ public class UserService {
         } catch (HttpClientErrorException e) {
             if (e.getStatusCode().value() == 409) {
                 throw new IllegalArgumentException("Username or email already exists in the system.");
+            }
+            if (e.getStatusCode().value() == 400) {
+                try {
+                    String body = e.getResponseBodyAsString();
+                    Object errorObj = objectMapper.readValue(body, Object.class);
+                    Map<String, Object> errorMap = null;
+                    
+                    if (errorObj instanceof List) {
+                        List<Map<String, Object>> errorList = (List<Map<String, Object>>) errorObj;
+                        if (!errorList.isEmpty()) {
+                            errorMap = errorList.get(0);
+                        }
+                    } else if (errorObj instanceof Map) {
+                        errorMap = (Map<String, Object>) errorObj;
+                    }
+
+                    if (errorMap != null) {
+                        String errorMessage = (String) errorMap.get("errorMessage");
+                        if ("error-invalid-length".equals(errorMessage)) {
+                            String field = (String) errorMap.get("field");
+                            List<Object> params = (List<Object>) errorMap.get("params");
+                            if (params != null && params.size() >= 3) {
+                                throw new IllegalArgumentException(field + " must be between " + params.get(1) + " and " + params.get(2) + " characters.");
+                            }
+                        } else if (errorMessage != null) {
+                            throw new IllegalArgumentException("Invalid data: " + errorMessage);
+                        }
+                    }
+                } catch (IllegalArgumentException iae) {
+                    throw iae;
+                } catch (Exception ignored) {
+                }
             }
             throw new RuntimeException("Keycloak user creation failed: " + e.getMessage());
         }
