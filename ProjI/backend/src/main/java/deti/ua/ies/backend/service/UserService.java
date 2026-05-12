@@ -197,18 +197,22 @@ public class UserService {
                     Map<String, Object> errorMap = null;
                     
                     if (errorObj instanceof List) {
+                        @SuppressWarnings("unchecked")
                         List<Map<String, Object>> errorList = (List<Map<String, Object>>) errorObj;
                         if (!errorList.isEmpty()) {
                             errorMap = errorList.get(0);
                         }
                     } else if (errorObj instanceof Map) {
-                        errorMap = (Map<String, Object>) errorObj;
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> mapObj = (Map<String, Object>) errorObj;
+                        errorMap = mapObj;
                     }
 
                     if (errorMap != null) {
                         String errorMessage = (String) errorMap.get("errorMessage");
                         if ("error-invalid-length".equals(errorMessage)) {
                             String field = (String) errorMap.get("field");
+                            @SuppressWarnings("unchecked")
                             List<Object> params = (List<Object>) errorMap.get("params");
                             if (params != null && params.size() >= 3) {
                                 throw new IllegalArgumentException(field + " must be between " + params.get(1) + " and " + params.get(2) + " characters.");
