@@ -52,6 +52,8 @@ export default function Activity() {
       }
 
       const activities = await activityApi.getUserActivities(userId);
+      const stepsHistory = await readingApi.getHistory('STEPS', userId);
+      const distanceHistory = await readingApi.getHistory('DISTANCE', userId);
       
       // Fetch sweat data
       const sweatData = await readingApi.getHistory('SWEAT', userId);
@@ -73,32 +75,62 @@ export default function Activity() {
       startOfWeek.setHours(0, 0, 0, 0);
       startOfWeek.setDate(now.getDate() - day + 1);
 
-      let steps = 0;
+      // 1. Calculate Weekly Steps and Distance from raw readings (includes passive)
+      const processReadings = (history: any[]) => {
+        if (!history || history.length === 0) return 0;
+        
+        const weeklyData = history
+          .filter(r => new Date(r.measured_at) >= startOfWeek)
+          .sort((a, b) => new Date(a.measured_at).getTime() - new Date(b.measured_at).getTime());
+
+        let total = 0;
+        let lastValue = 0;
+
+        weeklyData.forEach(r => {
+          if (r.value < lastValue) {
+            total += r.value;
+          } else {
+            total += (r.value - lastValue);
+          }
+          lastValue = r.value;
+        });
+        return total;
+      };
+
+      const totalWeeklySteps = processReadings(stepsHistory);
+      const totalWeeklyDistance = processReadings(distanceHistory);
+
+      // 2. Calculate Calories and Minutes
       let calories = 0;
       let minutes = 0;
 
-      const todayActs = activities.filter((a: any) => {
-        if (!a.started_at) return false;
+      activities.forEach((a: any) => {
         const actDate = new Date(a.started_at);
-        
-        // Sum up metrics for the current week
         if (actDate >= startOfWeek && actDate <= now) {
-          steps += a.steps || 0;
           calories += a.calories_burned || 0;
           if (a.ended_at) {
              const diff = new Date(a.ended_at).getTime() - actDate.getTime();
              minutes += Math.floor(diff / 60000);
           }
         }
+      });
 
+      // Simple estimation for passive calories (40 calories per 1000 steps)
+      const totalStepsInActivities = activities.reduce((acc: number, a: any) => acc + (a.steps || 0), 0);
+      const passiveSteps = Math.max(0, totalWeeklySteps - totalStepsInActivities);
+      calories += Math.floor(passiveSteps * 0.04);
+
+      const todayActs = activities.filter((a: any) => {
+        if (!a.started_at) return false;
+        const actDate = new Date(a.started_at);
         return actDate.getDate() === now.getDate() && 
                actDate.getMonth() === now.getMonth() && 
                actDate.getFullYear() === now.getFullYear();
       });
       
       setTodayActivities(todayActs);
-      setCurrentSteps(steps);
-      setCurrentCalories(calories);
+      setCurrentSteps(Math.round(totalWeeklySteps));
+      setCurrentCalories(Math.round(calories));
       setCurrentMinutes(minutes);
     } catch (e) {
       console.error(e);
@@ -197,10 +229,10 @@ export default function Activity() {
             {isUnsafe && (
               <div className="mb-4 rounded-xl border border-[#DC2626] bg-[#FEF2F2] p-4 text-center shadow-lg">
                 <p className="text-[#DC2626] text-xl font-extrabold uppercase tracking-wide">
-                  WARNING: the heart rate is out of the safe values!
+                  WARNING: the heart rate is outside safe values!
                 </p>
                 <p className="mt-2 text-[#9E1B1B] text-sm font-semibold">
-                  It is recomended that you stop and rest.
+                  It is recommended that you stop and rest.
                 </p>
               </div>
             )}
@@ -219,7 +251,7 @@ export default function Activity() {
               </AlertTitle>
               <AlertDescription>
                 {isUnsafe
-                  ? "WARNING: the heart rate is out of the safe values!"
+                  ? "WARNING: the heart rate is outside safe values!"
                   : "Heart rate within safe range. Continue observing."}
               </AlertDescription>
             </Alert>
@@ -250,7 +282,7 @@ export default function Activity() {
           )}
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           {weeklyGoalsData.map((item, index) => {
             const percentage = Math.min((item.current / item.target) * 100, 100);
             return (
@@ -289,6 +321,25 @@ export default function Activity() {
               </Card>
             );
           })}
+          {!isEditingGoals && (
+            <Card className="p-6 border border-[#E5E7EB] rounded-xl bg-white shadow-sm flex flex-col items-center justify-center">
+              <div className="flex items-center gap-2">
+                <div className={`w-2 h-2 rounded-full ${activityMode !== 'idle' ? "bg-green-500 animate-pulse" : "bg-slate-300"}`}></div>
+                <p className="text-[12px] text-[#627B87] uppercase tracking-wider font-medium">Status</p>
+              </div>
+              <span className="text-[16px] font-bold text-[#273240] mt-1">
+                {activityMode !== 'idle' ? (isUnsafe ? "Risk" : activityMode === 'running' ? "Running" : "Walking") : "Standby"}
+              </span>
+              <div className="flex gap-2 mt-4">
+                <Button size="sm" variant="outline" onClick={toggleWalk} className="text-[10px] h-7 px-2">
+                  {activityMode === 'walking' ? 'Stop' : 'Walk'}
+                </Button>
+                <Button size="sm" variant="outline" onClick={toggleRun} className="text-[10px] h-7 px-2">
+                  {activityMode === 'running' ? 'Stop' : 'Run'}
+                </Button>
+              </div>
+            </Card>
+          )}
         </div>
       </div>
 

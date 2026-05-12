@@ -261,7 +261,6 @@ export default function Sleep() {
   }
 
   const selectedLabel = selectedProfile?.id === latestNightId ? "Today" : selectedProfile?.dayLabel ?? "Sleep";
-
   return (
     <div className="p-8 max-w-7xl mx-auto">
       <div className="mb-5">

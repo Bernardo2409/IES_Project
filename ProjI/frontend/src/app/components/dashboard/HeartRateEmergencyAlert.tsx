@@ -87,6 +87,22 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
             };
 
             await notificationApi.sendEmail(templateParams);
+            
+            // Save to notification history
+            const historyJson = localStorage.getItem("notification_history") || "[]";
+            const history = JSON.parse(historyJson);
+            const newNotif = {
+              id: Date.now() + Math.random(),
+              type: "EMERGENCY_EMAIL",
+              recipient: contact.email,
+              recipientName: `${contact.first_name} ${contact.last_name}`,
+              timestamp: new Date().toISOString(),
+              heartRate: currentValue
+            };
+            history.unshift(newNotif); // Add to beginning
+            localStorage.setItem("notification_history", JSON.stringify(history.slice(0, 20))); // Keep last 20
+            window.dispatchEvent(new Event("notificationsUpdated"));
+            
             console.log(`[ALERT] Email request sent to backend for ${contact.email}`);
           }
         } catch (error) {

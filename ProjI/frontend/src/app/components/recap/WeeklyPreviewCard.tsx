@@ -30,7 +30,7 @@ export function WeeklyPreviewCard() {
         </div>
       </div>
 
-      <NavLink to="/weekly" className="flex items-center justify-between w-full p-4 bg-[#707FDD]/5 border border-[#707FDD]/20 rounded-lg hover:bg-[#707FDD]/10 hover:border-[#707FDD]/40 text-[#5a6acf] transition-all group mt-auto">
+      <NavLink to="/dashboard/weekly" className="flex items-center justify-between w-full p-4 bg-[#707FDD]/5 border border-[#707FDD]/20 rounded-lg hover:bg-[#707FDD]/10 hover:border-[#707FDD]/40 text-[#5a6acf] transition-all group mt-auto">
         <span className="font-medium text-[14px]">Compare with previous weeks</span>
         <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
       </NavLink>
