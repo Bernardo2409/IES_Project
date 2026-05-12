@@ -92,7 +92,7 @@ export default function HeartRateHistory() {
         <h1 className="text-[24px] font-semibold text-[#273240]">Heart Rate History</h1>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" asChild>
-            <NavLink to="/">
+            <NavLink to="/dashboard">
               <ArrowLeft className="w-4 h-4" />
               Back
             </NavLink>

@@ -30,7 +30,7 @@ export function MonthlyPreviewCard() {
         </div>
       </div>
 
-      <NavLink to="/monthly" className="flex items-center justify-between w-full p-4 bg-[#FFB347]/5 border border-[#FFB347]/20 rounded-lg hover:bg-[#FFB347]/10 hover:border-[#FFB347]/40 text-[#e69822] transition-all group mt-auto">
+      <NavLink to="/dashboard/monthly" className="flex items-center justify-between w-full p-4 bg-[#FFB347]/5 border border-[#FFB347]/20 rounded-lg hover:bg-[#FFB347]/10 hover:border-[#FFB347]/40 text-[#e69822] transition-all group mt-auto">
         <span className="font-medium text-[14px]">View all monthly stats & evolution</span>
         <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
       </NavLink>

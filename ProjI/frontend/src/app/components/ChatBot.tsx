@@ -26,7 +26,7 @@ export default function ChatBot() {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
-      text: "Olá! Sou o assistente virtual do EvoBlast. Como posso ajudar na sua jornada de saúde hoje?",
+      text: "Hello! I am the EvoBlast virtual assistant. How can I help with your health journey today?",
       sender: "bot",
       timestamp: new Date(),
     },
@@ -72,15 +72,15 @@ export default function ChatBot() {
 
   const getBotResponse = (query: string): string => {
     const q = query.toLowerCase();
-    if (q.includes("passos") || q.includes("steps")) 
-      return "Pode ver o seu progresso de passos no Dashboard principal ou na página de Progresso Semanal. O seu objetivo atual é de 10.000 passos por dia!";
-    if (q.includes("sono") || q.includes("sleep"))
-      return "A monitorização do sono mostra que teve uma média de 7h15m na última semana. Tente manter um horário regular para melhorar a sua recuperação.";
-    if (q.includes("batimento") || q.includes("heart"))
-      return "O seu batimento cardíaco em repouso está nos 65 BPM, o que é excelente. Durante o exercício, evite ultrapassar os 160 BPM.";
-    if (q.includes("olá") || q.includes("hello") || q.includes("oi"))
-      return "Olá! Sou o seu assistente EvoBlast. Posso ajudar com informações sobre os seus treinos, sono, nutrição ou métricas de saúde.";
-    return "Interessante! Como assistente EvoBlast, recomendo que acompanhe essas métricas regularmente. Gostaria de ver o seu relatório semanal?";
+    if (q.includes("steps") || q.includes("passos")) 
+      return "You can see your step progress on the main Dashboard or the Weekly Progress page. Your current goal is 10,000 steps per day!";
+    if (q.includes("sleep") || q.includes("sono"))
+      return "Sleep tracking shows you averaged 7h15m last week. Try to keep a regular schedule to improve your recovery.";
+    if (q.includes("heart") || q.includes("batimento"))
+      return "Your resting heart rate is 65 BPM, which is excellent. During exercise, avoid exceeding 160 BPM.";
+    if (q.includes("hello") || q.includes("hi") || q.includes("olá") || q.includes("oi"))
+      return "Hello! I'm your EvoBlast assistant. I can help with information about your workouts, sleep, nutrition, or health metrics.";
+    return "Interesting! As your EvoBlast assistant, I recommend tracking these metrics regularly. Would you like to see your weekly report?";
   };
 
   return (
@@ -103,7 +103,7 @@ export default function ChatBot() {
                   <h3 className="font-bold text-sm">EvoBot</h3>
                   <div className="flex items-center gap-1.5">
                     <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
-                    <span className="text-[10px] font-medium opacity-90">Sempre Online</span>
+                    <span className="text-[10px] font-medium opacity-90">Always Online</span>
                   </div>
                 </div>
               </div>
@@ -143,7 +143,7 @@ export default function ChatBot() {
                     }`}>
                       {msg.text}
                       <div className={`text-[10px] mt-1 opacity-50 ${msg.sender === "user" ? "text-right" : "text-left"}`}>
-                        {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {msg.timestamp.toLocaleTimeString("en-GB", { hour: '2-digit', minute: '2-digit' })}
                       </div>
                     </div>
                   </div>
@@ -169,7 +169,7 @@ export default function ChatBot() {
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Escreva a sua mensagem..."
+                placeholder="Type your message..."
                 className="flex-1 bg-[#F8F9FA] border border-[#E9ECEF] rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-[#98D17B] transition-colors"
               />
               <Button 
@@ -194,7 +194,7 @@ export default function ChatBot() {
             className="bg-white border border-[#E9ECEF] px-4 py-2 rounded-full shadow-lg text-sm font-semibold text-[#333333] flex items-center gap-2 hover:bg-[#F8F9FA] transition-all"
           >
             <Maximize2 className="w-4 h-4 text-[#98D17B]" />
-            EvoBot Minimizado
+            EvoBot Minimized
           </motion.button>
         )}
         
@@ -202,7 +202,7 @@ export default function ChatBot() {
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           onClick={() => {
-            if (!isOpen) setIsOpen(true);
+            setIsOpen(!isOpen);
             setIsMinimized(false);
           }}
           className={`w-14 h-14 rounded-full shadow-[0_10px_30px_rgba(152,209,123,0.4)] flex items-center justify-center transition-all duration-300 ${
@@ -216,19 +216,6 @@ export default function ChatBot() {
             </div>
           )}
         </motion.button>
-        
-        {!isOpen && (
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="bg-white px-4 py-2 rounded-2xl shadow-xl border border-[#F1F3F5] mr-2"
-          >
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#98D17B]" />
-              <p className="text-[13px] font-bold text-[#333333]">Dúvidas sobre a sua saúde?</p>
-            </div>
-          </motion.div>
-        )}
       </div>
     </div>
   );

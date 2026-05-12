@@ -22,8 +22,6 @@ export default function Profile() {
 
   useEffect(() => {
     const loadUser = async () => {
-      console.log("Profile component mounted/updated. profileId from URL:", profileId);
-      
       // Reset state on change
       setUser(null);
       setHasLoadError(false);
@@ -31,13 +29,11 @@ export default function Profile() {
       // If we have a profileId in the URL, we ARE viewing a specific user (Admin view)
       // If NOT, we are viewing our own profile (/dashboard/profile)
       const effectiveId = profileId ? parseInt(profileId, 10) : getAuthenticatedUser()?.id;
-      console.log("Determined Effective ID:", effectiveId);
       
       if (effectiveId) {
         setIsLoading(true);
         try {
           const fullProfile = await userApi.getUserById(effectiveId);
-          console.log("API Result for getUserById(" + effectiveId + "):", fullProfile);
           
           if (fullProfile) {
             setUser(fullProfile);
@@ -52,17 +48,14 @@ export default function Profile() {
             setContacts(userContacts);
             setHasLoadError(false);
           } else {
-            console.error("User not found or API returned null for ID:", effectiveId);
             setHasLoadError(true);
           }
         } catch (err) {
-          console.error("Exception while loading user profile:", err);
           setHasLoadError(true);
         } finally {
           setIsLoading(false);
         }
       } else {
-        console.warn("No ID available to load profile (no URL param and no session user)");
         setIsLoading(false);
       }
     };

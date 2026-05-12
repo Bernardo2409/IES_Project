@@ -84,7 +84,12 @@ export default function NavigationSidebar({ isOpen, onToggle }: NavigationSideba
         <p className="text-[11px] text-[#082431] opacity-50 tracking-[1px] mb-4 font-['Poppins',sans-serif]">OTHERS</p>
         <nav className="space-y-2">
           {otherItems
-            .filter(item => item.path !== "/admin/users" || authApi.getRoles().includes("admin"))
+            .filter(item => {
+              if (item.path === "/dashboard/admin/users") {
+                return authApi.getRoles().includes("admin");
+              }
+              return true;
+            })
             .map((item) => (
             <NavLink
               key={item.path}

@@ -62,9 +62,7 @@ export default function Navbar() {
     <div className="h-16 bg-white border-b border-[#E5E7EB] flex items-center justify-between px-6 sticky top-0 z-50">
       {/* Logo */}
       <div className="flex items-center gap-2">
-        <div className="w-8 h-8 bg-[#5A67BA] rounded-full flex items-center justify-center">
-          <span className="text-white text-[14px] font-bold">E</span>
-        </div>
+        <img src="/logo.png" alt="EvoBlast Logo" className="w-8 h-8 object-contain" />
         <span className="text-[16px] font-semibold text-[#273240]">Evo Blast</span>
       </div>
 

@@ -15,7 +15,7 @@ export function PastReportsBanner() {
         </div>
       </div>
       <NavLink 
-        to="/recap" 
+        to="/dashboard/recap" 
         className="w-full md:w-auto bg-[#707FDD] hover:bg-[#5a6acf] text-white font-bold text-[14px] px-8 py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 group"
       >
         VIEW REPORTS
