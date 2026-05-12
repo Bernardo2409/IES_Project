@@ -1,8 +1,13 @@
 import { useState, useEffect } from "react";
-import { getAuthenticatedUser, userApi, emergencyContactApi, User } from "../api";
-import { Trash2, Plus, UserPlus } from "lucide-react";
+import { getAuthenticatedUser, userApi, emergencyContactApi, User, authApi } from "../api";
+import { Trash2, Plus, UserPlus, ArrowLeft } from "lucide-react";
+import { useParams, useNavigate } from "react-router-dom";
 
 export default function Profile() {
+  const { id: profileId } = useParams();
+  const navigate = useNavigate();
+  const isAdmin = authApi.getRoles().includes("admin");
+  
   const [user, setUser] = useState<User | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState<Partial<User>>({});
@@ -17,27 +22,45 @@ export default function Profile() {
 
   useEffect(() => {
     const loadUser = async () => {
-      const currentUser = getAuthenticatedUser();
-      if (currentUser) {
-        const fullProfile = await userApi.getUserById(currentUser.id);
-        if (fullProfile) {
-          setUser(fullProfile);
-          setFormData({
-            firstName: fullProfile.firstName,
-            lastName: fullProfile.lastName,
-            weekly_steps_goal: fullProfile.weekly_steps_goal,
-            weekly_calories_goal: fullProfile.weekly_calories_goal,
-            weekly_active_minutes_goal: fullProfile.weekly_active_minutes_goal,
-          });
-          const userContacts = await emergencyContactApi.getContactsByUserId(currentUser.id);
-          setContacts(userContacts);
-        } else {
+      // Reset state on change
+      setUser(null);
+      setHasLoadError(false);
+      
+      // If we have a profileId in the URL, we ARE viewing a specific user (Admin view)
+      // If NOT, we are viewing our own profile (/dashboard/profile)
+      const effectiveId = profileId ? parseInt(profileId, 10) : getAuthenticatedUser()?.id;
+      
+      if (effectiveId) {
+        setIsLoading(true);
+        try {
+          const fullProfile = await userApi.getUserById(effectiveId);
+          
+          if (fullProfile) {
+            setUser(fullProfile);
+            setFormData({
+              firstName: fullProfile.firstName,
+              lastName: fullProfile.lastName,
+              weekly_steps_goal: fullProfile.weekly_steps_goal,
+              weekly_calories_goal: fullProfile.weekly_calories_goal,
+              weekly_active_minutes_goal: fullProfile.weekly_active_minutes_goal,
+            });
+            const userContacts = await emergencyContactApi.getContactsByUserId(effectiveId);
+            setContacts(userContacts);
+            setHasLoadError(false);
+          } else {
+            setHasLoadError(true);
+          }
+        } catch (err) {
           setHasLoadError(true);
+        } finally {
+          setIsLoading(false);
         }
+      } else {
+        setIsLoading(false);
       }
     };
     loadUser();
-  }, []);
+  }, [profileId]);
 
   const handleAddContact = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,10 +107,10 @@ export default function Profile() {
 
     try {
       const payload = {
-        first_name: formData.firstName,
-        last_name: formData.lastName,
+        firstName: formData.firstName,
+        lastName: formData.lastName,
         email: user.email,
-        birth_date: user.birthDate,
+        birthDate: user.birthDate,
         weekly_steps_goal: formData.weekly_steps_goal,
         weekly_calories_goal: formData.weekly_calories_goal,
         weekly_active_minutes_goal: formData.weekly_active_minutes_goal,
@@ -146,9 +169,23 @@ export default function Profile() {
 
   return (
     <div className="max-w-4xl mx-auto p-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-[#1B3A4B]">My Profile</h1>
-        <p className="text-[#627B87] mt-2">Manage your personal information and health goals.</p>
+      <div className="mb-8 flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-[#1B3A4B]">
+            {profileId ? `User Profile: ${user.firstName} ${user.lastName}` : "My Profile"}
+          </h1>
+          <p className="text-[#627B87] mt-2">
+            {profileId ? "Administrate user personal information and health goals." : "Manage your personal information and health goals."}
+          </p>
+        </div>
+        {profileId && (
+          <button 
+            onClick={() => navigate('/admin/users')}
+            className="flex items-center gap-2 px-4 py-2 bg-[#F0F5F7] text-[#1B3A4B] rounded-xl hover:bg-[#E0E9ED] transition-colors font-medium"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Admin
+          </button>
+        )}
       </div>
 
       {message.text && (

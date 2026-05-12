@@ -2,12 +2,19 @@ import { Outlet } from "react-router-dom";
 import { useState, useEffect } from "react";
 import NavigationSidebar from "../components/NavigationSidebar";
 import Navbar from "../components/Navbar";
-import { userApi, getCurrentUserId } from "../api";
+import ChatBot from "../components/ChatBot";
+import { userApi, getCurrentUserId, authApi } from "../api";
 
 export default function Root() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   useEffect(() => {
+    // Validate session on mount
+    const validate = async () => {
+      await authApi.validateSession();
+    };
+    validate();
+
     const userId = getCurrentUserId();
     // Send initial heartbeat
     userApi.sendHeartbeat(userId);
@@ -27,11 +34,12 @@ export default function Root() {
       >
         <NavigationSidebar isOpen={sidebarOpen} onToggle={() => setSidebarOpen(!sidebarOpen)} />
       </div>
-      <div className="flex-1 overflow-auto bg-white flex flex-col">
+      <div className="flex-1 overflow-auto bg-white flex flex-col relative">
         <Navbar />
         <div className="flex-1 overflow-auto">
           <Outlet />
         </div>
+        <ChatBot />
       </div>
     </div>
   );

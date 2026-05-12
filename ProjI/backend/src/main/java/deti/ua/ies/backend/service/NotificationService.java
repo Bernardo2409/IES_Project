@@ -9,6 +9,7 @@ import org.springframework.web.client.RestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 import java.util.HashMap;
 import java.util.List;
@@ -29,6 +30,9 @@ public class NotificationService {
     @Value("${emailjs.public_key}")
     private String publicKey;
 
+    @Value("${emailjs.private_key}")
+    private String privateKey;
+
     public NotificationService(NotificationRepository notificationRepository) {
         this.notificationRepository = notificationRepository;
         this.restTemplate = new RestTemplate();
@@ -41,6 +45,7 @@ public class NotificationService {
         payload.put("service_id", serviceId);
         payload.put("template_id", templateId);
         payload.put("user_id", publicKey);
+        payload.put("accessToken", privateKey);
         payload.put("template_params", templateParams);
 
         HttpHeaders headers = new HttpHeaders();
@@ -49,9 +54,16 @@ public class NotificationService {
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(payload, headers);
 
         try {
-            restTemplate.postForObject(url, entity, String.class);
+            System.out.println("[EmailJS] Attempting to send email to: " + templateParams.get("to_email"));
+            ResponseEntity<String> response = restTemplate.postForEntity(url, entity, String.class);
+            System.out.println("[EmailJS] Status: " + response.getStatusCode());
+            System.out.println("[EmailJS] Body: " + response.getBody());
+        } catch (org.springframework.web.client.HttpClientErrorException | org.springframework.web.client.HttpServerErrorException e) {
+            System.err.println("[EmailJS] HTTP Error: " + e.getStatusCode());
+            System.err.println("[EmailJS] Response Body: " + e.getResponseBodyAsString());
         } catch (Exception e) {
-            System.err.println("Error sending email via EmailJS: " + e.getMessage());
+            System.err.println("[EmailJS] Unexpected Error: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 

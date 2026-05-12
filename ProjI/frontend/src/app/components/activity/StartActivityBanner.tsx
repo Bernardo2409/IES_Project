@@ -15,7 +15,7 @@ export function StartActivityBanner() {
         </div>
       </div>
       <NavLink 
-        to="/live-tracker" 
+        to="/dashboard/live-tracker" 
         className="w-full md:w-auto bg-[#4ECDC4] hover:bg-[#3ab5ac] text-white font-bold text-[14px] px-8 py-3 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 group"
       >
         <Play className="w-5 h-5 fill-current group-hover:scale-110 transition-transform" />

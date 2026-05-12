@@ -30,13 +30,13 @@ export function PreviousNightSleepCard({ sleepData }: PreviousNightSleepCardProp
   return (
     <Card
       className="p-4 border border-[#E5E7EB] rounded-lg bg-white shadow-sm h-[240px] flex flex-col cursor-pointer hover:border-[#C7D2FE] hover:shadow-md transition-all"
-      onClick={() => navigate("/sleep")}
+      onClick={() => navigate("/dashboard/sleep")}
       role="button"
       tabIndex={0}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
-          navigate("/sleep");
+          navigate("/dashboard/sleep");
         }
       }}
       aria-label="Open sleep details"

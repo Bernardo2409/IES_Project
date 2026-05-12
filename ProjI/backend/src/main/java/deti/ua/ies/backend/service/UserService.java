@@ -4,6 +4,8 @@ import deti.ua.ies.backend.model.RegisterRequest;
 import deti.ua.ies.backend.model.User;
 import deti.ua.ies.backend.repository.UserRepository;
 import deti.ua.ies.backend.exception.ResourceNotFoundException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -22,7 +24,14 @@ public class UserService {
     private static final String KEYCLOAK_ADMIN_USER = "admin";
     private static final String KEYCLOAK_ADMIN_PASS = "admin";
 
+    @Value("${keycloak.client-id}")
+    private String clientId;
+
+    @Value("${keycloak.client-secret}")
+    private String clientSecret;
+
     private final UserRepository userRepository;
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private final RestClient restClient = RestClient.create();
 
     public UserService(UserRepository userRepository) {
@@ -72,6 +81,10 @@ public class UserService {
     }
 
     public User registerWithKeycloak(RegisterRequest request) {
+        if (request.getPassword() == null || request.getPassword().trim().isEmpty()) {
+            throw new IllegalArgumentException("Password is required.");
+        }
+        
         String adminToken = fetchAdminToken();
         createKeycloakUser(adminToken, request);
 
@@ -82,6 +95,50 @@ public class UserService {
         user.setBirthDate(LocalDate.parse(request.getBirthDate()));
 
         return registerUser(user);
+    }
+
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> loginProxy(String username, String password) {
+        String formBody = "grant_type=password"
+                + "&client_id=" + clientId
+                + "&client_secret=" + clientSecret
+                + "&username=" + username
+                + "&password=" + password;
+
+        return restClient.post()
+                .uri(KEYCLOAK_BASE + "/realms/" + KEYCLOAK_REALM + "/protocol/openid-connect/token")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(formBody)
+                .retrieve()
+                .body(Map.class);
+    }
+
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> refreshProxy(String refreshToken) {
+        String formBody = "grant_type=refresh_token"
+                + "&client_id=" + clientId
+                + "&client_secret=" + clientSecret
+                + "&refresh_token=" + refreshToken;
+
+        return restClient.post()
+                .uri(KEYCLOAK_BASE + "/realms/" + KEYCLOAK_REALM + "/protocol/openid-connect/token")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(formBody)
+                .retrieve()
+                .body(Map.class);
+    }
+
+    public void logoutProxy(String refreshToken) {
+        String formBody = "client_id=" + clientId
+                + "&client_secret=" + clientSecret
+                + "&refresh_token=" + refreshToken;
+
+        restClient.post()
+                .uri(KEYCLOAK_BASE + "/realms/" + KEYCLOAK_REALM + "/protocol/openid-connect/logout")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(formBody)
+                .retrieve()
+                .toBodilessEntity();
     }
 
     @SuppressWarnings("unchecked")
@@ -132,6 +189,38 @@ public class UserService {
         } catch (HttpClientErrorException e) {
             if (e.getStatusCode().value() == 409) {
                 throw new IllegalArgumentException("Username or email already exists in the system.");
+            }
+            if (e.getStatusCode().value() == 400) {
+                try {
+                    String body = e.getResponseBodyAsString();
+                    Object errorObj = objectMapper.readValue(body, Object.class);
+                    Map<String, Object> errorMap = null;
+                    
+                    if (errorObj instanceof List) {
+                        List<Map<String, Object>> errorList = (List<Map<String, Object>>) errorObj;
+                        if (!errorList.isEmpty()) {
+                            errorMap = errorList.get(0);
+                        }
+                    } else if (errorObj instanceof Map) {
+                        errorMap = (Map<String, Object>) errorObj;
+                    }
+
+                    if (errorMap != null) {
+                        String errorMessage = (String) errorMap.get("errorMessage");
+                        if ("error-invalid-length".equals(errorMessage)) {
+                            String field = (String) errorMap.get("field");
+                            List<Object> params = (List<Object>) errorMap.get("params");
+                            if (params != null && params.size() >= 3) {
+                                throw new IllegalArgumentException(field + " must be between " + params.get(1) + " and " + params.get(2) + " characters.");
+                            }
+                        } else if (errorMessage != null) {
+                            throw new IllegalArgumentException("Invalid data: " + errorMessage);
+                        }
+                    }
+                } catch (IllegalArgumentException iae) {
+                    throw iae;
+                } catch (Exception ignored) {
+                }
             }
             throw new RuntimeException("Keycloak user creation failed: " + e.getMessage());
         }
