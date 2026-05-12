@@ -5,8 +5,8 @@ import Activity from "./pages/Activity";
 import Recap from "./pages/Recap";
 import Sleep from "./pages/Sleep";
 import Help from "./pages/Help";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
+import Auth from "./pages/Auth";
+import Landing from "./pages/Landing";
 import WeeklyProgress from "./pages/WeeklyProgress";
 import MonthlyRecap from "./pages/MonthlyRecap";
 import LiveTracker from "./pages/LiveTracker";
@@ -48,17 +48,25 @@ function RoleProtectedRoute({
 
 function GuestRoute({ children }: { children: React.ReactNode }) {
   if (authApi.isAuthenticated()) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/dashboard" replace />;
   }
   return <>{children}</>;
 }
 
 export const router = createBrowserRouter([
   {
+    path: "/",
+    element: (
+      <GuestRoute>
+        <Landing />
+      </GuestRoute>
+    ),
+  },
+  {
     path: "/login",
     element: (
       <GuestRoute>
-        <Login />
+        <Auth />
       </GuestRoute>
     ),
   },
@@ -66,12 +74,12 @@ export const router = createBrowserRouter([
     path: "/register",
     element: (
       <GuestRoute>
-        <Register />
+        <Auth />
       </GuestRoute>
     ),
   },
   {
-    path: "/",
+    path: "/dashboard",
     element: (
       <ProtectedRoute>
         <Root />
@@ -106,4 +114,9 @@ export const router = createBrowserRouter([
       },
     ],
   },
+  // Fallback redirect
+  {
+    path: "*",
+    element: <Navigate to="/" replace />,
+  }
 ]);

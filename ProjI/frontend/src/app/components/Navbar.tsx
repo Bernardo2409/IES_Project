@@ -188,7 +188,7 @@ export default function Navbar() {
 
               {/* Menu items */}
               <div className="py-1">
-                <Link to="/profile" onClick={() => setShowDropdown(false)} className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-[#273240] hover:bg-[#F1F2F7] transition-colors">
+                <Link to="/dashboard/profile" onClick={() => setShowDropdown(false)} className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-[#273240] hover:bg-[#F1F2F7] transition-colors">
                   <UserIcon className="w-4 h-4 text-[#627B87]" />
                   My Profile
                 </Link>

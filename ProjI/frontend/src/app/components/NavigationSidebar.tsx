@@ -3,15 +3,15 @@ import { BarChart3, Activity, FileText, Moon, HelpCircle, Settings, Menu, Shield
 import { authApi } from "../api";
 
 const menuItems = [
-  { path: "/", label: "Dashboard", icon: BarChart3 },
-  { path: "/activity", label: "Activity", icon: Activity },
-  { path: "/recap", label: "Recap", icon: FileText },
-  { path: "/sleep", label: "Sleep", icon: Moon },
+  { path: "/dashboard", label: "Dashboard", icon: BarChart3 },
+  { path: "/dashboard/activity", label: "Activity", icon: Activity },
+  { path: "/dashboard/recap", label: "Recap", icon: FileText },
+  { path: "/dashboard/sleep", label: "Sleep", icon: Moon },
 ];
 
 const otherItems = [
-  { path: "/help", label: "Help", icon: HelpCircle },
-  { path: "/admin/users", label: "Admin Users", icon: ShieldCheck },
+  { path: "/dashboard/help", label: "Help", icon: HelpCircle },
+  { path: "/dashboard/admin/users", label: "Admin Users", icon: ShieldCheck },
 ];
 
 interface NavigationSidebarProps {
