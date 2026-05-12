@@ -49,7 +49,7 @@ export function HeartRateCard({ heartRate, minSafe, maxSafe, onRefresh }: HeartR
         </Button>
 
         <Button variant="outline" size="sm" className="w-full text-[13px] font-semibold" asChild>
-          <NavLink to="/history">View History</NavLink>
+          <NavLink to="/dashboard/history">View History</NavLink>
         </Button>
       </div>
     </Card>
