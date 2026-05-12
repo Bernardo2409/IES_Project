@@ -12,6 +12,7 @@ import MonthlyRecap from "./pages/MonthlyRecap";
 import LiveTracker from "./pages/LiveTracker";
 import HeartRateHistory from "./pages/HeartRateHistory";
 import Profile from "./pages/Profile";
+import AdminUsers from "./pages/AdminUsers";
 import { authApi } from "./api";
 
 /**
@@ -22,6 +23,26 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   if (!authApi.isAuthenticated()) {
     return <Navigate to="/login" replace />;
   }
+  return <>{children}</>;
+}
+
+function RoleProtectedRoute({ 
+  children, 
+  requiredRole 
+}: { 
+  children: React.ReactNode, 
+  requiredRole: string 
+}) {
+  if (!authApi.isAuthenticated()) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  const roles = authApi.getRoles();
+  if (!roles.includes(requiredRole)) {
+    // If not admin, redirect to dashboard or show an error
+    return <Navigate to="/dashboard" replace />;
+  }
+  
   return <>{children}</>;
 }
 
@@ -67,6 +88,22 @@ export const router = createBrowserRouter([
       { path: "help", Component: Help },
       { path: "history", Component: HeartRateHistory },
       { path: "profile", Component: Profile },
+      { 
+        path: "admin/users", 
+        element: (
+          <RoleProtectedRoute requiredRole="admin">
+            <AdminUsers />
+          </RoleProtectedRoute>
+        ) 
+      },
+      { 
+        path: "admin/users/:id", 
+        element: (
+          <RoleProtectedRoute requiredRole="admin">
+            <Profile />
+          </RoleProtectedRoute>
+        ) 
+      },
     ],
   },
 ]);

@@ -1,4 +1,4 @@
-import { Bell, ChevronDown, Settings as SettingsIcon, LogOut, User as UserIcon } from "lucide-react";
+import { Bell, ChevronDown, LogOut, User as UserIcon, Mail, Heart, Clock } from "lucide-react";
 import { Button } from "./ui/button";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -7,27 +7,42 @@ import { authApi, getAuthenticatedUser, User } from "../api";
 export default function Navbar() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const notificationsRef = useRef<HTMLDivElement>(null);
 
-  // Load the authenticated user from localStorage (set during login)
+  // Load the authenticated user from localStorage
   const loadUser = () => {
     const user = getAuthenticatedUser();
     setCurrentUser(user);
   };
 
+  const loadNotifications = () => {
+    const history = JSON.parse(localStorage.getItem("notification_history") || "[]");
+    setNotifications(history);
+  };
+
   useEffect(() => {
     loadUser();
+    loadNotifications();
 
-    // Re-load when the user changes (e.g. after login)
     window.addEventListener("userChanged", loadUser);
-    return () => window.removeEventListener("userChanged", loadUser);
+    window.addEventListener("notificationsUpdated", loadNotifications);
+    return () => {
+      window.removeEventListener("userChanged", loadUser);
+      window.removeEventListener("notificationsUpdated", loadNotifications);
+    };
   }, []);
 
-  // Close dropdown when clicking outside
+  // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
         setShowDropdown(false);
+      }
+      if (notificationsRef.current && !notificationsRef.current.contains(e.target as Node)) {
+        setShowNotifications(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -37,6 +52,11 @@ export default function Navbar() {
   const initials = currentUser
     ? `${currentUser.firstName?.charAt(0) || ""}${currentUser.lastName?.charAt(0) || ""}`.toUpperCase() || "?"
     : "?";
+
+  const formatTime = (isoString: string) => {
+    const date = new Date(isoString);
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
 
   return (
     <div className="h-16 bg-white border-b border-[#E5E7EB] flex items-center justify-between px-6 sticky top-0 z-50">
@@ -51,15 +71,75 @@ export default function Navbar() {
       {/* Right section */}
       <div className="flex items-center gap-3">
         {/* Notifications */}
-        <Button variant="ghost" size="icon" className="relative hover:bg-[#F1F2F7]">
-          <Bell className="w-5 h-5 text-[#627B87]" />
-          <span className="absolute top-2 right-2 w-2 h-2 bg-[#FF6B6B] rounded-full"></span>
-        </Button>
+        <div className="relative" ref={notificationsRef}>
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            className="relative hover:bg-[#F1F2F7]"
+            onClick={() => setShowNotifications(!showNotifications)}
+          >
+            <Bell className="w-5 h-5 text-[#627B87]" />
+            {notifications.length > 0 && (
+              <span className="absolute top-2 right-2 w-2 h-2 bg-[#FF6B6B] rounded-full"></span>
+            )}
+          </Button>
 
-        {/* Settings */}
-        <Button variant="ghost" size="icon" className="hover:bg-[#F1F2F7]">
-          <SettingsIcon className="w-5 h-5 text-[#627B87]" />
-        </Button>
+          {showNotifications && (
+            <div className="absolute right-0 mt-2 w-80 bg-white border border-[#E5E7EB] rounded-xl shadow-xl py-2 z-[70] overflow-hidden">
+              <div className="px-4 py-2 border-b border-[#F1F2F7] flex justify-between items-center bg-[#F8FAFB]">
+                <span className="text-sm font-bold text-[#1B3A4B]">System Alerts</span>
+                <span className="text-[10px] text-[#627B87] uppercase font-semibold tracking-wider">Email History</span>
+              </div>
+
+              <div className="max-h-[400px] overflow-y-auto">
+                {notifications.length === 0 ? (
+                  <div className="px-4 py-8 text-center text-[#627B87] text-sm italic">
+                    No emergency alerts sent yet.
+                  </div>
+                ) : (
+                  notifications.map((notif) => (
+                    <div key={notif.id} className="px-4 py-4 border-b border-[#F1F5F7] last:border-0 hover:bg-[#F8FAFB] transition-colors">
+                      <div className="flex items-start gap-3">
+                        <div className="p-2 bg-red-50 rounded-full">
+                          <Mail className="w-4 h-4 text-red-500" />
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-[13px] font-bold text-[#1B3A4B] leading-tight">
+                            Emergency Email Sent
+                          </p>
+                          <p className="text-[12px] text-[#627B87] mt-1">
+                            To: <span className="text-[#1B3A4B] font-medium">{notif.recipientName}</span>
+                          </p>
+                          <div className="flex items-center gap-4 mt-2">
+                            <div className="flex items-center gap-1 text-[11px] text-red-500 font-semibold">
+                              <Heart className="w-3 h-3" />
+                              {notif.heartRate} BPM
+                            </div>
+                            <div className="flex items-center gap-1 text-[11px] text-[#A0B4BE]">
+                              <Clock className="w-3 h-3" />
+                              {formatTime(notif.timestamp)}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {notifications.length > 0 && (
+                <div className="px-4 py-2 bg-[#F8FAFB] border-t border-[#F1F2F7]">
+                  <button 
+                    onClick={() => { localStorage.removeItem("notification_history"); loadNotifications(); }}
+                    className="text-[11px] text-[#627B87] hover:text-red-500 font-medium transition-colors"
+                  >
+                    Clear history
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* User avatar + dropdown */}
         <div className="relative ml-2 pl-3 border-l border-[#F1F2F7]" ref={dropdownRef}>
@@ -108,14 +188,10 @@ export default function Navbar() {
 
               {/* Menu items */}
               <div className="py-1">
-                <Link to="/profile" onClick={() => setIsProfileOpen(false)} className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-[#273240] hover:bg-[#F1F2F7] transition-colors">
+                <Link to="/profile" onClick={() => setShowDropdown(false)} className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-[#273240] hover:bg-[#F1F2F7] transition-colors">
                   <UserIcon className="w-4 h-4 text-[#627B87]" />
                   My Profile
                 </Link>
-                <button className="w-full flex items-center gap-3 px-4 py-2.5 text-[14px] text-[#273240] hover:bg-[#F1F2F7] transition-colors">
-                  <SettingsIcon className="w-4 h-4 text-[#627B87]" />
-                  Settings
-                </button>
               </div>
 
               {/* Logout */}

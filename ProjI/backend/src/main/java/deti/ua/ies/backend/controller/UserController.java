@@ -112,8 +112,9 @@ public class UserController {
 
     @GetMapping("/active")
     public List<User> getActiveUsers() {
-        // Increased to 70 minutes to account for GMT/WEST timezone differences
-        java.time.OffsetDateTime threshold = java.time.OffsetDateTime.now().minusMinutes(70);
+        // Reduced to 2 minutes for real-time accuracy. 
+        // The frontend sends heartbeats every 30 seconds.
+        java.time.OffsetDateTime threshold = java.time.OffsetDateTime.now().minusMinutes(2);
         return userService.getAllUsers().stream()
                 .filter(u -> u.getLastActiveAt() != null && u.getLastActiveAt().isAfter(threshold))
                 .toList();

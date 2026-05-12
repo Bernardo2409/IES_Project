@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
-import { BarChart3, Activity, FileText, Moon, HelpCircle, Settings, Menu } from "lucide-react";
+import { BarChart3, Activity, FileText, Moon, HelpCircle, Settings, Menu, ShieldCheck } from "lucide-react";
+import { authApi } from "../api";
 
 const menuItems = [
   { path: "/", label: "Dashboard", icon: BarChart3 },
@@ -10,6 +11,7 @@ const menuItems = [
 
 const otherItems = [
   { path: "/help", label: "Help", icon: HelpCircle },
+  { path: "/admin/users", label: "Admin Users", icon: ShieldCheck },
 ];
 
 interface NavigationSidebarProps {
@@ -81,7 +83,9 @@ export default function NavigationSidebar({ isOpen, onToggle }: NavigationSideba
       <div className="px-6 mt-8">
         <p className="text-[11px] text-[#082431] opacity-50 tracking-[1px] mb-4 font-['Poppins',sans-serif]">OTHERS</p>
         <nav className="space-y-2">
-          {otherItems.map((item) => (
+          {otherItems
+            .filter(item => item.path !== "/admin/users" || authApi.getRoles().includes("admin"))
+            .map((item) => (
             <NavLink
               key={item.path}
               to={item.path}

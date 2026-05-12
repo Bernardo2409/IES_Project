@@ -29,6 +29,9 @@ public class NotificationService {
     @Value("${emailjs.public_key}")
     private String publicKey;
 
+    @Value("${emailjs.private_key}")
+    private String privateKey;
+
     public NotificationService(NotificationRepository notificationRepository) {
         this.notificationRepository = notificationRepository;
         this.restTemplate = new RestTemplate();
@@ -41,6 +44,7 @@ public class NotificationService {
         payload.put("service_id", serviceId);
         payload.put("template_id", templateId);
         payload.put("user_id", publicKey);
+        payload.put("accessToken", privateKey); // EmailJS Private Key requirement
         payload.put("template_params", templateParams);
 
         HttpHeaders headers = new HttpHeaders();

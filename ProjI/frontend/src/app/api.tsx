@@ -172,6 +172,17 @@ export const authApi = {
     return !!localStorage.getItem("access_token");
   },
 
+  getRoles: (): string[] => {
+    const token = getAccessToken();
+    if (!token) return [];
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return payload.realm_access?.roles || [];
+    } catch {
+      return [];
+    }
+  },
+
   validateSession: async (): Promise<boolean> => {
     if (!authApi.isAuthenticated()) return false;
     try {
