@@ -3,11 +3,11 @@ const API_READINGS_URL = "http://localhost:8080/api/readings";
 const API_USERS_URL = "http://localhost:8080/api/users";
 const BASE_URL = 'http://localhost:8080/api';
 /**
- * Gets the current user ID from localStorage or returns the default 3.
+ * Gets the current user ID from localStorage or returns the default 1.
  */
 export const getCurrentUserId = (): number => {
   const savedId = localStorage.getItem("currentUserId");
-  return savedId ? parseInt(savedId, 10) : 3;
+  return savedId ? parseInt(savedId, 10) : 1;
 };
 
 /**
@@ -207,6 +207,45 @@ export const readingApi = {
     }
   }
   };
+
+export const sleepApi = {
+  getSleepByUserId: async (userId: number, limit: number = 100) => {
+    try {
+      const response = await fetch(`${BASE_URL}/sleep?userId=${userId}&limit=${limit}`);
+      if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+      return await response.json();
+    } catch (error) {
+      console.error("Error loading sleep for user:", error);
+      return [];
+    }
+  },
+
+  getSleepByUserAndDate: async (userId: number, date: string) => {
+    try {
+      const response = await fetch(`${BASE_URL}/sleep/user/${userId}/date/${date}`);
+      if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+      return await response.json();
+    } catch (error) {
+      console.error("Error loading sleep by date:", error);
+      return null;
+    }
+  },
+
+  createSleep: async (sleepObj: any) => {
+    try {
+      const response = await fetch(`${BASE_URL}/sleep`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sleepObj)
+      });
+      if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+      return await response.json();
+    } catch (error) {
+      console.error("Error creating sleep entry:", error);
+      throw error;
+    }
+  }
+};
 
   export const emergencyContactApi = {
   getContactsByUserId: async (userId: number): Promise<any[]> => {

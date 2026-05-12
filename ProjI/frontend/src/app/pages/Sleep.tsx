@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeftRight, CheckCircle2, Smartphone, Watch } from "lucide-react";
-import { ImageWithFallback } from "../components/figma/ImageWithFallback";
+import { ArrowLeftRight } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { SleepComparisonPanel } from "../components/Sleep/SleepComparisonPanel";
-import { nightProfiles as defaultNightProfiles, weeklyData as defaultWeeklyData } from "../components/Sleep/sleepData";
 import { SleepRecoveryCorrelationChart } from "../components/Sleep/SleepRecoveryCorrelationChart";
 import { SleepStageChart } from "../components/Sleep/SleepStageChart";
 import { SleepStatsGrid } from "../components/Sleep/SleepStatsGrid";
 import { SleepScheduleAdvisor } from "../components/Sleep/SleepScheduleAdvisor";
-import { readingApi, getCurrentUserId } from "../api";
+import { getCurrentUserId, sleepApi } from "../api";
 
 import {
   Dialog,
@@ -19,15 +17,130 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../components/ui/dialog";
-import type { ComparisonBarPoint, NightProfile } from "../components/Sleep/types";
+import type { ComparisonBarPoint, NightProfile, StagePoint, WeeklyDataPoint } from "../components/Sleep/types";
 import { WeeklySleepChart } from "../components/Sleep/WeeklySleepChart";
 
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+const calculateRecoveryScore = (totalHours: number, deepHours: number, remHours: number) => {
+  const baseHours = Math.min((totalHours / 8) * 40, 40);
+  const physicalRepair = Math.min((deepHours / 1.5) * 30, 30);
+  const mentalRepair = Math.min((remHours / 1.5) * 30, 30);
+
+  return Math.round(clamp(baseHours + physicalRepair + mentalRepair, 0, 100));
+};
+
+const formatClock = (value?: string | null) => {
+  if (!value) return "--";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "--";
+
+  return date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+};
+
+const formatWeekday = (value?: string | null) => {
+  if (!value) return "--";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "--";
+
+  return date.toLocaleDateString("en-US", { weekday: "short" });
+};
+
+const formatLongDate = (value?: string | null) => {
+  if (!value) return "--";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "--";
+
+  return date.toLocaleDateString("en-US", { day: "2-digit", month: "short" });
+};
+
+const buildStageTimeline = (durationMinutes: number, quality: number): StagePoint[] => {
+  const sampleCount = 16;
+  const basePattern = [1, 2, 2, 3, 4, 3, 2, 4];
+  const offset = quality % basePattern.length;
+
+  return Array.from({ length: sampleCount }, (_, index) => {
+    const minutesFromStart = Math.round((durationMinutes / Math.max(sampleCount - 1, 1)) * index);
+    const totalMinutes = 23 * 60 + minutesFromStart;
+    const hours = Math.floor((totalMinutes / 60) % 24);
+    const minutes = totalMinutes % 60;
+
+    return {
+      time: `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`,
+      value: basePattern[(index + offset) % basePattern.length],
+    };
+  });
+};
+
+const buildRecoverySignals = (spo2Avg: number, stressAvg: number) =>
+  Array.from({ length: 14 }, (_, index) => {
+    const totalMinutes = 23 * 60 + index * 30;
+    const hours = Math.floor((totalMinutes / 60) % 24);
+    const minutes = totalMinutes % 60;
+    const wave = Math.sin((index / 13) * Math.PI * 2);
+
+    return {
+      time: `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`,
+      spo2: clamp(Math.round(spo2Avg + wave * 1.5 + (index % 3 === 0 ? 1 : 0)), 88, 100),
+      stress: clamp(Math.round(stressAvg + wave * 8 + (index % 2 === 0 ? -2 : 3)), 0, 100),
+    };
+  });
+
+const buildNightProfile = (entry: any, isLatest: boolean): NightProfile => {
+  const durationMinutes = Number(entry.duration_minutes ?? 0);
+  const deepMinutes = Number(entry.deep_minutes ?? 0);
+  const remMinutes = Number(entry.rem_minutes ?? 0);
+  const awakeMinutes = Number(entry.awake_minutes ?? 0);
+  const totalHours = durationMinutes > 0 ? Math.round((durationMinutes / 60) * 10) / 10 : 0;
+  const deepHours = deepMinutes > 0 ? Math.round((deepMinutes / 60) * 10) / 10 : 0;
+  const remHours = remMinutes > 0 ? Math.round((remMinutes / 60) * 10) / 10 : 0;
+  const quality = calculateRecoveryScore(totalHours, deepHours, remHours);
+  const deepPercent = durationMinutes > 0 ? Math.round((deepMinutes / durationMinutes) * 100) : 0;
+  const spo2Avg = clamp(92 + Math.round(quality / 10), 90, 99);
+  const stressAvg = clamp(100 - quality + Math.round(awakeMinutes / 4), 0, 100);
+
+  return {
+    id: String(entry.id ?? entry.sleep_date ?? entry.created_at),
+    dayLabel: isLatest ? "Today" : formatWeekday(entry.sleep_date ?? entry.created_at ?? entry.fell_asleep_at),
+    badge: `${formatLongDate(entry.sleep_date ?? entry.created_at ?? entry.fell_asleep_at)} sleep`,
+    bedtime: formatClock(entry.fell_asleep_at),
+    wake: formatClock(entry.woke_up_at),
+    totalHours,
+    quality,
+    deepHours,
+    deepPercent,
+    remHours,
+    awakenings: Math.max(0, Math.round(awakeMinutes / 30)),
+    focusRisk: quality >= 80 ? "Low" : "High",
+    spo2Avg,
+    stressAvg,
+    syncStatus: "Synced",
+    syncLatencySec: 1.4,
+    stages: buildStageTimeline(durationMinutes || 420, quality || 70),
+    recoverySignals: buildRecoverySignals(spo2Avg, stressAvg),
+  };
+};
+
+const buildWeeklyData = (entries: any[]): WeeklyDataPoint[] =>
+  entries.slice(0, 7).reverse().map((entry, index) => ({
+    id: index + 1,
+    day: formatWeekday(entry.sleep_date ?? entry.created_at ?? entry.fell_asleep_at),
+    hours: Math.round((Number(entry.duration_minutes ?? 0) / 60) * 10) / 10,
+    quality: Number(entry.sleep_score ?? 0),
+  }));
+
 export default function Sleep() {
-  const [selectedNightId, setSelectedNightId] = useState<NightProfile["id"]>("Wed");
-  const [firstNightId, setFirstNightId] = useState<NightProfile["id"]>("Tue");
-  const [secondNightId, setSecondNightId] = useState<NightProfile["id"]>("Sun");
-  const [nightProfiles, setNightProfiles] = useState<NightProfile[]>(defaultNightProfiles);
-  const [weeklyData, setWeeklyData] = useState(defaultWeeklyData);
+  const [selectedNightId, setSelectedNightId] = useState<NightProfile["id"]>("");
+  const [firstNightId, setFirstNightId] = useState<NightProfile["id"]>("");
+  const [secondNightId, setSecondNightId] = useState<NightProfile["id"]>("");
+  const [nightProfiles, setNightProfiles] = useState<NightProfile[]>([]);
+  const [weeklyData, setWeeklyData] = useState<WeeklyDataPoint[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const userId = getCurrentUserId();
@@ -37,55 +150,36 @@ export default function Sleep() {
     async function loadSleepData() {
       setIsLoading(true);
       try {
-        const sleepHistory = await readingApi.getHistory('SLEEP', userId);
-        
-        if (sleepHistory && sleepHistory.length > 0) {
-          // Group sleep data by date
-          const dataByDate: Record<string, any[]> = {};
-          sleepHistory.forEach((reading: any) => {
-            const date = new Date(reading.measured_at);
-            const dateKey = date.toLocaleDateString('en-US', { weekday: 'short' });
-            if (!dataByDate[dateKey]) {
-              dataByDate[dateKey] = [];
-            }
-            dataByDate[dateKey].push(reading);
-          });
+        const sleepHistory = await sleepApi.getSleepByUserId(userId, 14);
+        const normalizedHistory = [...sleepHistory].sort(
+          (left, right) =>
+            new Date(right.sleep_date ?? right.created_at ?? right.fell_asleep_at).getTime() -
+            new Date(left.sleep_date ?? left.created_at ?? left.fell_asleep_at).getTime(),
+        );
 
-          // Transform API data into nightProfiles format
-          const apiProfiles = Object.entries(dataByDate).map(([day, readings]) => ({
-            ...defaultNightProfiles.find(p => p.dayLabel === day) || defaultNightProfiles[0],
-            dayLabel: day,
-            id: day as any,
-            totalHours: readings.length > 0 ? readings[0].value : 0,
-            quality: Math.round(readings.length > 0 ? 70 + Math.random() * 25 : 0),
-          }));
+        const apiProfiles = normalizedHistory.map((entry: any, index: number) => buildNightProfile(entry, index === 0));
+        const latestNightId = apiProfiles[0]?.id ?? "";
 
-          setNightProfiles(apiProfiles.length > 0 ? apiProfiles : defaultNightProfiles);
+        setNightProfiles(apiProfiles);
+        setWeeklyData(buildWeeklyData(normalizedHistory));
 
-          // Generate weekly data from sleep history
-          const weeklyMap: Record<string, { totalHours: number; count: number }> = {};
-          sleepHistory.forEach((reading: any) => {
-            const date = new Date(reading.measured_at);
-            const day = date.toLocaleDateString('en-US', { weekday: 'short' });
-            if (!weeklyMap[day]) {
-              weeklyMap[day] = { totalHours: 0, count: 0 };
-            }
-            weeklyMap[day].totalHours += reading.value;
-            weeklyMap[day].count += 1;
-          });
-
-          const apiWeeklyData = defaultWeeklyData.map(d => ({
-            ...d,
-            hours: weeklyMap[d.day]?.totalHours / (weeklyMap[d.day]?.count || 1) || d.hours,
-          }));
-
-          setWeeklyData(apiWeeklyData);
+        if (apiProfiles.length > 0) {
+          setSelectedNightId((current) => (apiProfiles.some((profile) => profile.id === current) ? current : latestNightId));
+          setFirstNightId((current) => (apiProfiles.some((profile) => profile.id === current) ? current : apiProfiles[0].id));
+          setSecondNightId((current) =>
+            apiProfiles.some((profile) => profile.id === current)
+              ? current
+              : (apiProfiles[1]?.id ?? apiProfiles[0].id),
+          );
+        } else {
+          setSelectedNightId("");
+          setFirstNightId("");
+          setSecondNightId("");
         }
       } catch (error) {
         console.error("Error loading sleep data:", error);
-        // Fall back to default data on error
-        setNightProfiles(defaultNightProfiles);
-        setWeeklyData(defaultWeeklyData);
+        setNightProfiles([]);
+        setWeeklyData([]);
       } finally {
         setIsLoading(false);
       }
@@ -96,59 +190,49 @@ export default function Sleep() {
 
   const selectedProfile = useMemo(
     () => nightProfiles.find((profile) => profile.id === selectedNightId) ?? nightProfiles[0],
-    [selectedNightId],
+    [selectedNightId, nightProfiles],
   );
 
   const firstProfile = useMemo(
     () => nightProfiles.find((profile) => profile.id === firstNightId) ?? nightProfiles[0],
-    [firstNightId],
+    [firstNightId, nightProfiles],
   );
 
   const secondProfile = useMemo(
     () => nightProfiles.find((profile) => profile.id === secondNightId) ?? nightProfiles[1],
-    [secondNightId],
+    [secondNightId, nightProfiles],
   );
 
-  const deepSleepDelta = firstProfile.deepPercent - secondProfile.deepPercent;
-  const qualityDelta = firstProfile.quality - secondProfile.quality;
+  const latestNightId = nightProfiles[0]?.id;
+
+  const deepSleepDelta = (firstProfile?.deepPercent ?? 0) - (secondProfile?.deepPercent ?? 0);
+  const qualityDelta = (firstProfile?.quality ?? 0) - (secondProfile?.quality ?? 0);
 
   const comparisonBars = useMemo<ComparisonBarPoint[]>(
     () => [
       {
         metric: "Total Sleep (h)",
-        nightA: firstProfile.totalHours,
-        nightB: secondProfile.totalHours,
+        nightA: firstProfile?.totalHours ?? 0,
+        nightB: secondProfile?.totalHours ?? 0,
       },
       {
         metric: "Deep Sleep (%)",
-        nightA: firstProfile.deepPercent,
-        nightB: secondProfile.deepPercent,
+        nightA: firstProfile?.deepPercent ?? 0,
+        nightB: secondProfile?.deepPercent ?? 0,
       },
       {
         metric: "Sleep Quality",
-        nightA: firstProfile.quality,
-        nightB: secondProfile.quality,
+        nightA: firstProfile?.quality ?? 0,
+        nightB: secondProfile?.quality ?? 0,
       },
       {
         metric: "Awakenings",
-        nightA: firstProfile.awakenings,
-        nightB: secondProfile.awakenings,
+        nightA: firstProfile?.awakenings ?? 0,
+        nightB: secondProfile?.awakenings ?? 0,
       },
     ],
     [firstProfile, secondProfile],
   );
-
-  const readinessByNight: Record<NightProfile["id"], { restingHrDelta: number; recoveryScore: number }> = {
-    Mon: { restingHrDelta: 2, recoveryScore: 88 },
-    Tue: { restingHrDelta: 6, recoveryScore: 68 },
-    Wed: { restingHrDelta: 5, recoveryScore: 75 },
-    Thu: { restingHrDelta: 3, recoveryScore: 84 },
-    Fri: { restingHrDelta: 5, recoveryScore: 72 },
-    Sat: { restingHrDelta: 1, recoveryScore: 92 },
-    Sun: { restingHrDelta: 2, recoveryScore: 86 },
-  };
-
-  const selectedReadiness = readinessByNight[selectedNightId] ?? { restingHrDelta: 3, recoveryScore: 85 };
 
   if (isLoading) {
     return (
@@ -162,6 +246,21 @@ export default function Sleep() {
       </div>
     );
   }
+
+  if (nightProfiles.length === 0) {
+    return (
+      <div className="p-8 max-w-7xl mx-auto">
+        <div className="mb-5">
+          <h1 className="text-[28px] font-bold text-[#273240] mb-1">Sleep Tracking</h1>
+        </div>
+        <Card className="p-8 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
+          <p className="text-[#627B87]">No sleep data available yet for user {userId}.</p>
+        </Card>
+      </div>
+    );
+  }
+
+  const selectedLabel = selectedProfile?.id === latestNightId ? "Today" : selectedProfile?.dayLabel ?? "Sleep";
 
   return (
     <div className="p-8 max-w-7xl mx-auto">
@@ -181,12 +280,12 @@ export default function Sleep() {
               >
                 {nightProfiles.map((profile) => (
                   <option key={profile.id} value={profile.id}>
-                    {profile.dayLabel}
+                    {profile.id === latestNightId ? "Today" : profile.dayLabel}
                   </option>
                 ))}
               </select>
             </label>
-            <p className="text-[12px] text-[#627B87]">Showing insights for {selectedProfile.dayLabel}</p>
+            <p className="text-[12px] text-[#627B87]">Showing insights for {selectedLabel}</p>
           </div>
 
           <Dialog>
@@ -208,8 +307,8 @@ export default function Sleep() {
                 nightProfiles={nightProfiles}
                 firstNightId={firstNightId}
                 secondNightId={secondNightId}
-                firstProfile={firstProfile}
-                secondProfile={secondProfile}
+                firstProfile={firstProfile ?? nightProfiles[0]}
+                secondProfile={secondProfile ?? nightProfiles[0]}
                 deepSleepDelta={deepSleepDelta}
                 qualityDelta={qualityDelta}
                 comparisonBars={comparisonBars}

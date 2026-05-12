@@ -61,8 +61,14 @@ public class Sleep {
     @JsonProperty("sleep_score")
     private Integer sleepScore;
 
-    @Column(name = "created_at", nullable = false, updatable = false,
-            insertable = false)
+    @Column(name = "created_at", nullable = false, updatable = false)
     @JsonProperty("created_at")
     private OffsetDateTime createdAt;
+
+    @PrePersist
+    public void prePersist() {
+        if (createdAt == null) {
+            createdAt = OffsetDateTime.now();
+        }
+    }
 }
