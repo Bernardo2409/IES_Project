@@ -1,5 +1,6 @@
 package deti.ua.ies.backend.controller;
 
+import deti.ua.ies.backend.model.LoginRequest;
 import deti.ua.ies.backend.model.RegisterRequest;
 import deti.ua.ies.backend.model.User;
 import deti.ua.ies.backend.service.UserService;
@@ -20,6 +21,38 @@ public class UserController {
 
     public UserController(UserService userService) {
         this.userService = userService;
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+        try {
+            return ResponseEntity.ok(userService.loginProxy(request.getUsername(), request.getPassword()));
+        } catch (org.springframework.web.client.HttpClientErrorException e) {
+            System.err.println("Keycloak Login Error: " + e.getResponseBodyAsString());
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", "Authentication failed: " + e.getStatusText()));
+        } catch (Exception e) {
+            e.printStackTrace();
+            return ResponseEntity.status(500).body(Map.of("message", "Internal server error during login"));
+        }
+    }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<?> refresh(@RequestBody Map<String, String> body) {
+        try {
+            return ResponseEntity.ok(userService.refreshProxy(body.get("refresh_token")));
+        } catch (Exception e) {
+            return ResponseEntity.status(401).body(Map.of("message", "Invalid refresh token"));
+        }
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(@RequestBody Map<String, String> body) {
+        try {
+            userService.logoutProxy(body.get("refresh_token"));
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().build();
+        }
     }
 
     @GetMapping

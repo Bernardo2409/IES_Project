@@ -15,7 +15,7 @@ import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Card } from "../components/ui/card";
 import { Progress } from "../components/ui/progress";
-import { userApi, activityApi, getCurrentUserId, User } from "../api";
+import { userApi, activityApi, readingApi, getCurrentUserId, User } from "../api";
 import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
 
@@ -50,6 +50,8 @@ export default function Activity() {
       }
 
       const activities = await activityApi.getUserActivities(userId);
+      const stepsHistory = await readingApi.getHistory('STEPS', userId);
+      const distanceHistory = await readingApi.getHistory('DISTANCE', userId);
       
       const now = new Date();
       // Calculate start of current week (Monday)
@@ -58,32 +60,62 @@ export default function Activity() {
       startOfWeek.setHours(0, 0, 0, 0);
       startOfWeek.setDate(now.getDate() - day + 1);
 
-      let steps = 0;
+      // 1. Calculate Weekly Steps and Distance from raw readings (includes passive)
+      const processReadings = (history: any[]) => {
+        if (!history || history.length === 0) return 0;
+        
+        const weeklyData = history
+          .filter(r => new Date(r.measured_at) >= startOfWeek)
+          .sort((a, b) => new Date(a.measured_at).getTime() - new Date(b.measured_at).getTime());
+
+        let total = 0;
+        let lastValue = 0;
+
+        weeklyData.forEach(r => {
+          if (r.value < lastValue) {
+            total += r.value;
+          } else {
+            total += (r.value - lastValue);
+          }
+          lastValue = r.value;
+        });
+        return total;
+      };
+
+      const totalWeeklySteps = processReadings(stepsHistory);
+      const totalWeeklyDistance = processReadings(distanceHistory);
+
+      // 2. Calculate Calories and Minutes
       let calories = 0;
       let minutes = 0;
 
-      const todayActs = activities.filter((a: any) => {
-        if (!a.started_at) return false;
+      activities.forEach((a: any) => {
         const actDate = new Date(a.started_at);
-        
-        // Sum up metrics for the current week
         if (actDate >= startOfWeek && actDate <= now) {
-          steps += a.steps || 0;
           calories += a.calories_burned || 0;
           if (a.ended_at) {
              const diff = new Date(a.ended_at).getTime() - actDate.getTime();
              minutes += Math.floor(diff / 60000);
           }
         }
+      });
 
+      // Simple estimation for passive calories (40 calories per 1000 steps)
+      const totalStepsInActivities = activities.reduce((acc: number, a: any) => acc + (a.steps || 0), 0);
+      const passiveSteps = Math.max(0, totalWeeklySteps - totalStepsInActivities);
+      calories += Math.floor(passiveSteps * 0.04);
+
+      const todayActs = activities.filter((a: any) => {
+        if (!a.started_at) return false;
+        const actDate = new Date(a.started_at);
         return actDate.getDate() === now.getDate() && 
                actDate.getMonth() === now.getMonth() && 
                actDate.getFullYear() === now.getFullYear();
       });
       
       setTodayActivities(todayActs);
-      setCurrentSteps(steps);
-      setCurrentCalories(calories);
+      setCurrentSteps(Math.round(totalWeeklySteps));
+      setCurrentCalories(Math.round(calories));
       setCurrentMinutes(minutes);
     } catch (e) {
       console.error(e);

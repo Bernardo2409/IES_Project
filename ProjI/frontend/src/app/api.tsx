@@ -1,9 +1,6 @@
 // Base URL for endpoints
 const API_READINGS_URL = "http://localhost:8080/api/readings";
 const API_USERS_URL = "http://localhost:8080/api/users";
-const KEYCLOAK_URL = "http://localhost:8081/realms/ies-evoblast/protocol/openid-connect";
-const KEYCLOAK_CLIENT_ID = "ies-backend";
-const KEYCLOAK_CLIENT_SECRET = import.meta.env.VITE_KEYCLOAK_CLIENT_SECRET || "";
 const BASE_URL = 'http://localhost:8080/api';
 
 export const getAccessToken = (): string | null => {
@@ -45,6 +42,26 @@ const authHeaders = () => {
   };
 };
 
+/**
+ * Centralized fetch wrapper that injects auth headers and handles 401 Unauthorized.
+ */
+const apiFetch = async (url: string, options: RequestInit = {}) => {
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      ...authHeaders(),
+      ...(options.headers || {}),
+    },
+  });
+
+  if (response.status === 401) {
+    await authApi.logout();
+    return response; // Still return the response for the caller to handle if needed
+  }
+
+  return response;
+};
+
 export type ReadingType = "HEART_RATE" | "SPO2" | "STEPS" | "SWEAT" | "SLEEP" | "DISTANCE";
 
 export interface User {
@@ -60,26 +77,28 @@ export interface User {
   lastActiveAt?: string;
 }
 
+export interface EmergencyContact {
+  id: number;
+  user_id: number;
+  first_name: string;
+  last_name: string;
+  relationship?: string;
+  email: string;
+}
+
 // ─── Auth API ────────────────────────────────────────────────────────────────
 
 export const authApi = {
   login: async (username: string, password: string) => {
-    const params = new URLSearchParams();
-    params.append("grant_type", "password");
-    params.append("client_id", KEYCLOAK_CLIENT_ID);
-    params.append("client_secret", KEYCLOAK_CLIENT_SECRET);
-    params.append("username", username);
-    params.append("password", password);
-
-    const response = await fetch(`${KEYCLOAK_URL}/token`, {
+    const response = await fetch(`${API_USERS_URL}/login`, {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: params,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
     });
 
     if (!response.ok) {
       const err = await response.json();
-      throw new Error(err.error_description || "Login failed");
+      throw new Error(err.message || "Login failed");
     }
 
     const data = await response.json();
@@ -102,25 +121,26 @@ export const authApi = {
 
   logout: async () => {
     const refreshToken = localStorage.getItem("refresh_token");
-    if (refreshToken) {
-      const params = new URLSearchParams();
-      params.append("client_id", KEYCLOAK_CLIENT_ID);
-      params.append("client_secret", KEYCLOAK_CLIENT_SECRET);
-      params.append("refresh_token", refreshToken);
-      try {
-        await fetch(`${KEYCLOAK_URL}/logout`, {
-          method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
-          body: params,
-        });
-      } catch (e) {
-        console.error("Failed to logout from Keycloak", e);
-      }
-    }
+    
+    // Clear local session data immediately
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     localStorage.removeItem("current_user");
     localStorage.removeItem("currentUserId");
+    
+    if (refreshToken) {
+      try {
+        await fetch(`${API_USERS_URL}/logout`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh_token: refreshToken }),
+        });
+      } catch (e) {
+        console.error("Failed to logout from backend", e);
+      }
+    }
+    
+    // Force redirect to login
     window.location.href = "/login";
   },
 
@@ -128,17 +148,11 @@ export const authApi = {
     const refreshToken = localStorage.getItem("refresh_token");
     if (!refreshToken) return null;
     
-    const params = new URLSearchParams();
-    params.append("grant_type", "refresh_token");
-    params.append("client_id", KEYCLOAK_CLIENT_ID);
-    params.append("client_secret", KEYCLOAK_CLIENT_SECRET);
-    params.append("refresh_token", refreshToken);
-    
     try {
-      const response = await fetch(`${KEYCLOAK_URL}/token`, {
+      const response = await fetch(`${API_USERS_URL}/refresh`, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: params,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refreshToken }),
       });
       if (!response.ok) {
         authApi.logout();
@@ -158,6 +172,21 @@ export const authApi = {
     return !!localStorage.getItem("access_token");
   },
 
+  validateSession: async (): Promise<boolean> => {
+    if (!authApi.isAuthenticated()) return false;
+    try {
+      const response = await fetch(`${API_USERS_URL}/me`, {
+        headers: authHeaders(),
+      });
+      if (response.status === 401) {
+        await authApi.logout();
+        return false;
+      }
+      return response.ok;
+    } catch {
+      return false;
+    }
+  },
 
   getMe: async (token?: string): Promise<User | null> => {
     const bearerToken = token ?? getAccessToken();
@@ -168,7 +197,7 @@ export const authApi = {
       },
     });
     if (response.status === 401) {
-      authApi.logout();
+      await authApi.logout();
       return null;
     }
     if (!response.ok) {
@@ -217,20 +246,36 @@ export const authApi = {
 
 // ─── User API ─────────────────────────────────────────────────────────────────
 
+interface BackendUser {
+  id: number;
+  first_name?: string;
+  firstName?: string;
+  last_name?: string;
+  lastName?: string;
+  email: string;
+  birth_date?: string;
+  birthDate?: string;
+  last_active_at?: string;
+  lastActiveAt?: string;
+  weekly_steps_goal?: number;
+  weekly_calories_goal?: number;
+  weekly_active_minutes_goal?: number;
+}
+
 export const userApi = {
   getAllUsers: async (): Promise<User[]> => {
     try {
-      const response = await fetch(API_USERS_URL, { headers: authHeaders() });
+      const response = await apiFetch(API_USERS_URL);
       if (!response.ok) throw new Error("Error fetching users");
-      const data = await response.json();
+      const data = await response.json() as BackendUser[];
       // Map snake_case to camelCase
-      return data.map((u: any) => ({
+      return data.map((u) => ({
         ...u,
-        firstName: u.first_name || u.firstName,
-        lastName: u.last_name || u.lastName,
+        firstName: u.first_name || u.firstName || "",
+        lastName: u.last_name || u.lastName || "",
         birthDate: u.birth_date || u.birthDate,
         lastActiveAt: u.last_active_at || u.lastActiveAt
-      }));
+      } as User));
     } catch (error) {
       console.error("userApi.getAllUsers Error:", error);
       return [];
@@ -238,11 +283,7 @@ export const userApi = {
   },
   getUserById: async (id: number): Promise<User | null> => {
     try {
-      const response = await fetch(`${API_USERS_URL}/${id}`, { headers: authHeaders() });
-      if (response.status === 401) {
-        authApi.logout();
-        return null;
-      }
+      const response = await apiFetch(`${API_USERS_URL}/${id}`);
       if (!response.ok) throw new Error("Error fetching user");
       const u = await response.json();
       return {
@@ -259,9 +300,8 @@ export const userApi = {
   },
   updateUser: async (id: number, data: Partial<User>): Promise<User | null> => {
     try {
-      const response = await fetch(`${API_USERS_URL}/${id}`, {
+      const response = await apiFetch(`${API_USERS_URL}/${id}`, {
         method: 'PUT',
-        headers: authHeaders(),
         body: JSON.stringify(data),
       });
       if (!response.ok) throw new Error("Error updating user");
@@ -273,7 +313,7 @@ export const userApi = {
   },
   sendHeartbeat: async (id: number): Promise<void> => {
     try {
-      await fetch(`${API_USERS_URL}/${id}/heartbeat`, { method: 'PUT', headers: authHeaders() });
+      await apiFetch(`${API_USERS_URL}/${id}/heartbeat`, { method: 'PUT' });
     } catch (error) {
       console.error("Error sending heartbeat:", error);
     }
@@ -284,9 +324,8 @@ export const userApi = {
 export const activityApi = {
   // Cria uma nova atividade
   startActivity: async (userId: number, type: string) => {
-    const response = await fetch(`${BASE_URL}/activities`, {
+    const response = await apiFetch(`${BASE_URL}/activities`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         user_id: userId,
         activity_type: type,
@@ -298,9 +337,8 @@ export const activityApi = {
 
   // Finaliza a atividade
   endActivity: async (activityId: number, metrics?: { distanceKm?: number, caloriesBurned?: number, steps?: number, avgHeartRate?: number, customName?: string }) => {
-    const response = await fetch(`${BASE_URL}/activities/${activityId}`, {
+    const response = await apiFetch(`${BASE_URL}/activities/${activityId}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ended_at: new Date().toISOString(),
         distance_km: metrics?.distanceKm,
@@ -316,7 +354,7 @@ export const activityApi = {
   // Obter atividades de um utilizador
   getUserActivities: async (userId: number) => {
     try {
-      const response = await fetch(`${BASE_URL}/activities/user/${userId}`);
+      const response = await apiFetch(`${BASE_URL}/activities/user/${userId}`);
       if (!response.ok) return [];
       return await response.json();
     } catch (error) {
@@ -331,9 +369,8 @@ export const activityApi = {
 export const readingApi = {
   postReading: async (value: number, type: ReadingType, activityId?: number) => {
     try {
-      const response = await fetch(API_READINGS_URL, {
+      const response = await apiFetch(API_READINGS_URL, {
         method: "POST",
-        headers: authHeaders(),
         body: JSON.stringify({
           user_id: getCurrentUserId(),
           reading_type: type,
@@ -357,9 +394,8 @@ export const readingApi = {
 
   getHistory: async (type: ReadingType, userId: number = getCurrentUserId()) => {
     try {
-      const response = await fetch(
-        `${API_READINGS_URL}?userId=${userId}&type=${type}`,
-        { headers: authHeaders() }
+      const response = await apiFetch(
+        `${API_READINGS_URL}?userId=${userId}&type=${type}`
       );
 
       if (!response.ok) {
@@ -375,7 +411,7 @@ export const readingApi = {
 
   getActivityReadings: async (activityId: number) => {
     try {
-      const response = await fetch(`${API_READINGS_URL}?activityId=${activityId}`, { headers: authHeaders() });
+      const response = await apiFetch(`${API_READINGS_URL}?activityId=${activityId}`);
       if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
       return await response.json();
     } catch (error) {
@@ -386,9 +422,8 @@ export const readingApi = {
 
   deleteReading: async (id: number) => {
     try {
-      const response = await fetch(`${API_READINGS_URL}/${id}`, {
-        method: "DELETE",
-        headers: authHeaders(),
+      const response = await apiFetch(`${API_READINGS_URL}/${id}`, {
+        method: "DELETE"
       });
 
       if (!response.ok) {
@@ -404,9 +439,9 @@ export const readingApi = {
 };
 
 export const emergencyContactApi = {
-  getContactsByUserId: async (userId: number): Promise<any[]> => {
+  getContactsByUserId: async (userId: number): Promise<EmergencyContact[]> => {
     try {
-      const response = await fetch(`${BASE_URL}/emergency-contacts/user/${userId}`, { headers: authHeaders() });
+      const response = await apiFetch(`${BASE_URL}/emergency-contacts/user/${userId}`);
       if (!response.ok) throw new Error("Error fetching emergency contacts");
       return await response.json();
     } catch (error) {
@@ -415,11 +450,10 @@ export const emergencyContactApi = {
     }
   },
   
-  addContact: async (contact: any): Promise<any> => {
+  addContact: async (contact: Omit<EmergencyContact, 'id'> & { user_id: number }): Promise<EmergencyContact | null> => {
     try {
-      const response = await fetch(`${BASE_URL}/emergency-contacts`, {
+      const response = await apiFetch(`${BASE_URL}/emergency-contacts`, {
         method: "POST",
-        headers: { ...authHeaders(), "Content-Type": "application/json" },
         body: JSON.stringify(contact),
       });
       if (!response.ok) throw new Error("Error adding emergency contact");
@@ -432,9 +466,8 @@ export const emergencyContactApi = {
 
   deleteContact: async (id: number): Promise<boolean> => {
     try {
-      const response = await fetch(`${BASE_URL}/emergency-contacts/${id}`, {
-        method: "DELETE",
-        headers: authHeaders(),
+      const response = await apiFetch(`${BASE_URL}/emergency-contacts/${id}`, {
+        method: "DELETE"
       });
       if (!response.ok) throw new Error("Error deleting emergency contact");
       return true;
@@ -445,12 +478,18 @@ export const emergencyContactApi = {
   }
 };
 
+export interface EmailTemplateParams {
+  to_email: string;
+  subject: string;
+  body: string;
+  [key: string]: unknown;
+}
+
 export const notificationApi = {
-  sendEmail: async (templateParams: any): Promise<void> => {
+  sendEmail: async (templateParams: EmailTemplateParams): Promise<void> => {
     try {
-      const response = await fetch(`${BASE_URL}/notifications/send-email`, {
+      const response = await apiFetch(`${BASE_URL}/notifications/send-email`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(templateParams),
       });
       if (!response.ok) throw new Error("Error sending email");

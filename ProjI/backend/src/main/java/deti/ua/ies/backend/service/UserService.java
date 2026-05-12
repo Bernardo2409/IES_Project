@@ -4,6 +4,7 @@ import deti.ua.ies.backend.model.RegisterRequest;
 import deti.ua.ies.backend.model.User;
 import deti.ua.ies.backend.repository.UserRepository;
 import deti.ua.ies.backend.exception.ResourceNotFoundException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -21,6 +22,12 @@ public class UserService {
     private static final String KEYCLOAK_REALM      = "ies-evoblast";
     private static final String KEYCLOAK_ADMIN_USER = "admin";
     private static final String KEYCLOAK_ADMIN_PASS = "admin";
+
+    @Value("${keycloak.client-id}")
+    private String clientId;
+
+    @Value("${keycloak.client-secret}")
+    private String clientSecret;
 
     private final UserRepository userRepository;
     private final RestClient restClient = RestClient.create();
@@ -82,6 +89,50 @@ public class UserService {
         user.setBirthDate(LocalDate.parse(request.getBirthDate()));
 
         return registerUser(user);
+    }
+
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> loginProxy(String username, String password) {
+        String formBody = "grant_type=password"
+                + "&client_id=" + clientId
+                + "&client_secret=" + clientSecret
+                + "&username=" + username
+                + "&password=" + password;
+
+        return restClient.post()
+                .uri(KEYCLOAK_BASE + "/realms/" + KEYCLOAK_REALM + "/protocol/openid-connect/token")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(formBody)
+                .retrieve()
+                .body(Map.class);
+    }
+
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> refreshProxy(String refreshToken) {
+        String formBody = "grant_type=refresh_token"
+                + "&client_id=" + clientId
+                + "&client_secret=" + clientSecret
+                + "&refresh_token=" + refreshToken;
+
+        return restClient.post()
+                .uri(KEYCLOAK_BASE + "/realms/" + KEYCLOAK_REALM + "/protocol/openid-connect/token")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(formBody)
+                .retrieve()
+                .body(Map.class);
+    }
+
+    public void logoutProxy(String refreshToken) {
+        String formBody = "client_id=" + clientId
+                + "&client_secret=" + clientSecret
+                + "&refresh_token=" + refreshToken;
+
+        restClient.post()
+                .uri(KEYCLOAK_BASE + "/realms/" + KEYCLOAK_REALM + "/protocol/openid-connect/logout")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .body(formBody)
+                .retrieve()
+                .toBodilessEntity();
     }
 
     @SuppressWarnings("unchecked")
