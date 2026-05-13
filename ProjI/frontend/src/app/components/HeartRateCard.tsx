@@ -17,10 +17,10 @@ export function HeartRateCard({ heartRate, minSafe, maxSafe }: HeartRateCardProp
 
   return (
     <Card
-      className={`p-6 rounded-[32px] border transition-all duration-500 h-[320px] flex flex-col justify-between group overflow-hidden relative ${
+      className={`p-6 border rounded-xl transition-all duration-500 h-[320px] flex flex-col justify-between group overflow-hidden relative ${
         isUnsafe 
-          ? "border-red-200 bg-red-50/50" 
-          : "border-[#E0E9ED] bg-white/80 backdrop-blur-md shadow-[0_8px_30px_rgb(0,0,0,0.04)]"
+          ? "border-[#DC2626] bg-[#FEF2F2] shadow-sm" 
+          : "border-[#E5E7EB] bg-white shadow-sm"
       }`}
     >
       {/* Decorative pulse background if unsafe */}
@@ -34,13 +34,10 @@ export function HeartRateCard({ heartRate, minSafe, maxSafe }: HeartRateCardProp
         </div>
       )}
 
-      <div className="flex justify-between items-start relative z-10">
-        <div>
-          <p className="text-sm font-bold text-[#627B87] uppercase tracking-wider mb-1">Heart Rate</p>
-          <div className={`h-1 w-12 rounded-full ${isUnsafe ? "bg-red-500" : "bg-[#4CAF82]"}`} />
-        </div>
-        <div className={`w-10 h-10 rounded-2xl flex items-center justify-center transition-transform group-hover:scale-110 ${
-          isUnsafe ? "bg-red-100 text-red-600" : "bg-[#E8F5E9] text-[#4CAF82]"
+      <div className="flex justify-between items-center relative z-10">
+        <p className="text-[14px] font-semibold text-[#273240]">Heart Rate</p>
+        <div className={`p-3 rounded-lg transition-transform group-hover:scale-110 ${
+          isUnsafe ? "bg-red-100 text-red-600" : "bg-[#4CAF82]/10 text-[#4CAF82]"
         }`}>
           {isUnsafe ? (
             <AlertTriangle className="w-6 h-6 animate-pulse" />
@@ -61,7 +58,7 @@ export function HeartRateCard({ heartRate, minSafe, maxSafe }: HeartRateCardProp
 
       <div className="flex flex-col items-center justify-center flex-1 py-4 relative z-10">
         <div className="flex items-baseline gap-2">
-          <span className={`text-7xl font-black transition-colors duration-500 ${isUnsafe ? "text-red-600" : "text-[#1B3A4B]"}`}>
+          <span className={`text-[48px] font-bold transition-colors duration-500 ${isUnsafe ? "text-red-600" : "text-[#707FDD]"}`}>
             {heartRate > 0 ? heartRate : "--"}
           </span>
           <span className="text-lg font-bold text-[#627B87]">BPM</span>

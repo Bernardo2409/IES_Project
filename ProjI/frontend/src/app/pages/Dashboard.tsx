@@ -112,30 +112,12 @@ export default function Dashboard() {
   }, [userId]);
 
   return (
-    <div className="min-h-screen p-8 bg-[#F8FAFB] relative overflow-hidden">
-      {/* Subtle Background Waves */}
-      <div className="absolute inset-0 pointer-events-none opacity-[0.05]">
-        <svg className="w-full h-full" viewBox="0 0 1000 1000" preserveAspectRatio="none">
-          <motion.path
-            d="M0,1000 L0,800 Q250,700 500,800 T1000,800 L1000,1000 Z"
-            fill="#4CAF82"
-            animate={{
-              d: [
-                "M0,1000 L0,800 Q250,700 500,800 T1000,800 L1000,1000 Z",
-                "M0,1000 L0,800 Q250,900 500,800 T1000,800 L1000,1000 Z",
-                "M0,1000 L0,800 Q250,700 500,800 T1000,800 L1000,1000 Z"
-              ]
-            }}
-            transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
-          />
-        </svg>
-      </div>
-
-      <div className="relative z-10 max-w-[1600px] mx-auto">
+    <div className="p-8">
+      <div className="max-w-[1600px] mx-auto">
         <motion.div 
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="flex justify-between items-center mb-8"
+          className="mb-8"
         >
           <DashboardHeader />
         </motion.div>
