@@ -10,7 +10,7 @@ type HeartRateEmergencyAlertProps = {
 };
 
 export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: HeartRateEmergencyAlertProps) {
-  // Use localStorage to persist lastNotificationTime across refreshes
+  // ... (previous logic stays similar)
   const getStoredNotificationTime = () => {
     const stored = localStorage.getItem("lastEmergencyNotificationTime");
     return stored ? parseInt(stored, 10) : 0;
@@ -21,6 +21,7 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
   const isProcessing = useRef(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [shouldShowAlert, setShouldShowAlert] = useState(false);
+  const [isDismissed, setIsDismissed] = useState(false);
   
   const COOLDOWN_MS = 10 * 60 * 1000;
 
@@ -32,6 +33,7 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
       consecutiveUnsafeCount.current += 1;
     } else {
       consecutiveUnsafeCount.current = 0;
+      setIsDismissed(false); // Reset dismissal when safety is restored
     }
 
     const processEmergencyAlert = async () => {
@@ -41,12 +43,7 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
         const now = Date.now();
         const timeSinceLast = now - lastNotificationTime.current;
 
-        // Check Cooldown -> 10 minutes
         if (lastNotificationTime.current !== 0 && timeSinceLast < COOLDOWN_MS) {
-          const timeLeftMs = COOLDOWN_MS - timeSinceLast;
-          const minutes = Math.floor(timeLeftMs / 60000);
-          const seconds = Math.floor((timeLeftMs % 60000) / 1000);
-          console.log(`[ALERT] Cooldown active . Next notification available in: ${minutes}m ${seconds}s`);
           return;
         }
 
@@ -54,9 +51,6 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
         
         try {
           isProcessing.current = true;
-          console.log("[ALERT] Sending emergency notification...");
-          
-          // Update ref AND localStorage immediately
           lastNotificationTime.current = now;
           localStorage.setItem("lastEmergencyNotificationTime", now.toString());
 
@@ -66,7 +60,6 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
           const contacts = await emergencyContactApi.getContactsByUserId(userId);
           
           if (contacts.length === 0) {
-            console.error("[ALERT] No emergency contacts found.");
             isProcessing.current = false;
             return;
           }
@@ -88,7 +81,6 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
 
             await notificationApi.sendEmail(templateParams);
             
-            // Save to notification history
             const historyJson = localStorage.getItem("notification_history") || "[]";
             const history = JSON.parse(historyJson);
             const newNotif = {
@@ -99,15 +91,11 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
               timestamp: new Date().toISOString(),
               heartRate: currentValue
             };
-            history.unshift(newNotif); // Add to beginning
-            localStorage.setItem("notification_history", JSON.stringify(history.slice(0, 20))); // Keep last 20
+            history.unshift(newNotif);
+            localStorage.setItem("notification_history", JSON.stringify(history.slice(0, 20)));
             window.dispatchEvent(new Event("notificationsUpdated"));
-            
-            console.log(`[ALERT] Email request sent to backend for ${contact.email}`);
           }
         } catch (error) {
-          console.error("[ALERT] Error:", error);
-          // On error -> clear the time
           lastNotificationTime.current = 0;
           localStorage.removeItem("lastEmergencyNotificationTime");
         } finally {
@@ -121,16 +109,43 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
     processEmergencyAlert();
   }, [currentValue, minSafe, maxSafe]);
 
-  if (!shouldShowAlert) return null;
+  if (!shouldShowAlert || isDismissed) return null;
 
   return (
-    <Alert variant="destructive" className="mb-6 border-red-600 bg-red-50">
-      <AlertTriangle className="h-4 w-4 text-red-600" />
-      <AlertTitle className="text-red-800 font-bold">Emergency Alert</AlertTitle>
-      <AlertDescription className="text-red-700">
-        Attention: {currentUser?.firstName || "User"}'s heart rate has been outside safe limits for multiple readings ({currentValue} BPM). 
-        Emergency contacts have been notified.
-      </AlertDescription>
-    </Alert>
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-red-950/40 backdrop-blur-sm animate-in fade-in duration-300">
+      <div className="bg-white rounded-[32px] shadow-[0_32px_128px_rgba(220,38,38,0.3)] border-4 border-red-500 max-w-lg w-full overflow-hidden animate-in zoom-in-95 duration-300">
+        <div className="bg-red-500 p-8 flex flex-col items-center text-white">
+          <div className="bg-white/20 p-4 rounded-full mb-4 animate-bounce">
+            <AlertTriangle className="h-12 w-12 text-white" />
+          </div>
+          <h2 className="text-3xl font-black tracking-tight uppercase">Emergency Alert</h2>
+          <div className="mt-2 text-red-100 font-medium">CRITICAL CONDITION DETECTED</div>
+        </div>
+        
+        <div className="p-8 text-center">
+          <div className="text-5xl font-black text-red-600 mb-4 tabular-nums">
+            {currentValue} <span className="text-xl font-bold">BPM</span>
+          </div>
+          
+          <p className="text-[#1B3A4B] text-lg leading-relaxed mb-8">
+            Attention: <strong>{currentUser?.firstName || "User"}</strong>, your heart rate is currently outside the safe range ({minSafe}-{maxSafe} BPM). 
+            <br /><br />
+            <span className="text-red-600 font-bold uppercase tracking-wide">Emergency contacts have been notified.</span>
+          </p>
+          
+          <div className="flex flex-col gap-3">
+            <button 
+              onClick={() => setIsDismissed(true)}
+              className="w-full py-4 bg-red-600 hover:bg-red-700 text-white rounded-2xl font-bold text-lg transition-all active:scale-[0.98] shadow-lg shadow-red-200"
+            >
+              I am OK - Dismiss Alert
+            </button>
+            <p className="text-xs text-[#627B87] uppercase tracking-widest font-bold mt-2">
+              If this is an error, please adjust your device.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

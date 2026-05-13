@@ -5,6 +5,7 @@ import { DashboardMiddleColumn } from "../components/dashboard/DashboardMiddleCo
 import { DashboardRightColumn } from "../components/dashboard/DashboardRightColumn";
 import { HeartRateEmergencyAlert } from "../components/dashboard/HeartRateEmergencyAlert";
 import { readingApi, getCurrentUserId } from "../api";
+import { motion } from "motion/react";
 
 export default function Dashboard() {
   const [heartRate, setHeartRate] = useState<number>(0);
@@ -110,56 +111,66 @@ export default function Dashboard() {
     return () => clearInterval(interval);
   }, [userId]);
 
-  const handleReadHeartRate = async () => {
-    const newValue = Math.floor(Math.random() * (140 - 40 + 1)) + 40;
-    setHeartRate(newValue);
-    try {
-      await readingApi.postReading(newValue, 'HEART_RATE');
-      loadDashboardData(false);
-    } catch (error) {
-      console.error("Error persisting reading:", error);
-    }
-  };
-
   return (
-    <div className="p-8 bg-white">
-      <div className="flex justify-between items-center mb-4">
-        <DashboardHeader />
+    <div className="min-h-screen p-8 bg-[#F8FAFB] relative overflow-hidden">
+      {/* Subtle Background Waves */}
+      <div className="absolute inset-0 pointer-events-none opacity-[0.05]">
+        <svg className="w-full h-full" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+          <motion.path
+            d="M0,1000 L0,800 Q250,700 500,800 T1000,800 L1000,1000 Z"
+            fill="#4CAF82"
+            animate={{
+              d: [
+                "M0,1000 L0,800 Q250,700 500,800 T1000,800 L1000,1000 Z",
+                "M0,1000 L0,800 Q250,900 500,800 T1000,800 L1000,1000 Z",
+                "M0,1000 L0,800 Q250,700 500,800 T1000,800 L1000,1000 Z"
+              ]
+            }}
+            transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
+          />
+        </svg>
       </div>
-      
-      {isUnsafe && (
-        <HeartRateEmergencyAlert 
-          minSafe={MIN_SAFE_HR} 
-          maxSafe={MAX_SAFE_HR} 
-          currentValue={heartRate}
-        />
-      )}
 
-      {isLoading ? (
-        <div className="flex items-center justify-center h-64">
-          <p className="text-[#627B87] animate-pulse">Updating data for user {userId}...</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[200px_1fr_1fr] gap-4">
-          <DashboardLeftColumn 
-            steps={steps} 
-            distance={distance} 
-          />
+      <div className="relative z-10 max-w-[1600px] mx-auto">
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex justify-between items-center mb-8"
+        >
+          <DashboardHeader />
+        </motion.div>
+        
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center h-[60vh]">
+            <div className="w-12 h-12 border-4 border-[#4CAF82]/20 border-t-[#4CAF82] rounded-full animate-spin mb-4" />
+            <p className="text-[#627B87] font-medium">Syncing your health data...</p>
+          </div>
+        ) : (
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="grid grid-cols-1 lg:grid-cols-[240px_1fr_1fr] gap-8"
+          >
+            <DashboardLeftColumn 
+              steps={steps} 
+              distance={distance} 
+            />
 
-          <DashboardMiddleColumn
-            heartRate={heartRate}
-            minSafe={MIN_SAFE_HR}
-            maxSafe={MAX_SAFE_HR}
-            onReadHeartRate={handleReadHeartRate}
-            spo2Metrics={spo2Metrics}
-          />
+            <DashboardMiddleColumn
+              heartRate={heartRate}
+              minSafe={MIN_SAFE_HR}
+              maxSafe={MAX_SAFE_HR}
+              spo2Metrics={spo2Metrics}
+            />
 
-          <DashboardRightColumn 
-            sleep={sleepData} 
-            sweatHistory={sweatData} 
-          />
-        </div>
-      )}
+            <DashboardRightColumn 
+              sleep={sleepData} 
+              sweatHistory={sweatData} 
+            />
+          </motion.div>
+        )}
+      </div>
     </div>
   );
 }

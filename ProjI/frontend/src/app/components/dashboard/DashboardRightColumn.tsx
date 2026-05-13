@@ -8,7 +8,7 @@ type DashboardRightColumnProps = {
 
 export function DashboardRightColumn({ sleep, sweatHistory }: DashboardRightColumnProps) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-8">
       <PreviousNightSleepCard sleepData={sleep} />
       <SweatCard history={sweatHistory} />
     </div>
