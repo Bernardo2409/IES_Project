@@ -38,7 +38,7 @@ export default function LiveTracker() {
       setActiveActivity(newActivity);
       setAppState('running');
     } catch (error) {
-      console.error("Erro ao iniciar treino no backend:", error);
+      console.error("Error starting workout in the backend:", error);
     }
   };
 
@@ -67,7 +67,7 @@ export default function LiveTracker() {
         const max = selectedType === 'RUNNING' ? 160 : 120;
         const simulatedHR = Math.floor(Math.random() * (max - min + 1)) + min;
         readingApi.postReading(simulatedHR, 'HEART_RATE', activeActivity.id)
-          .catch(err => console.error("Erro a enviar batimento cardíaco:", err));
+          .catch(err => console.error("Error sending heart rate:", err));
       }, 5000); 
     }
     return () => clearInterval(hrInterval);
@@ -109,7 +109,7 @@ export default function LiveTracker() {
         if (current) setActiveActivity(current);
 
       } catch (error) {
-        console.error("Erro ao finalizar treino no backend:", error);
+        console.error("Error finishing workout in the backend:", error);
       }
     }
     
@@ -176,3 +176,4 @@ export default function LiveTracker() {
     </div>
   );
 }
+

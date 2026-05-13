@@ -32,8 +32,7 @@ public class Reading {
 
     @Column(name = "reading_type", nullable = false)
     @JsonProperty("reading_type")
-    private String readingType; // Ou usar um Enum para maior segurança
-
+    private String readingType; // Or use an Enum for better security
     @Column(name = "measured_at", nullable = false)
     @JsonProperty("measured_at")
     private OffsetDateTime measuredAt;

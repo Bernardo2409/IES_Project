@@ -1,6 +1,5 @@
 import emailjs from "@emailjs/browser";
 
-// Base URL for endpoints
 const API_READINGS_URL = "http://localhost:8080/api/readings";
 const API_USERS_URL = "http://localhost:8080/api/users";
 const BASE_URL = 'http://localhost:8080/api';
@@ -19,9 +18,6 @@ export const getAuthenticatedUser = (): User | null => {
   }
 };
 
-/**
- * Gets the current user ID from localStorage or returns the default 1.
- */
 export const getCurrentUserId = (): number => {
   const user = getAuthenticatedUser();
   if (user) return user.id;
@@ -44,9 +40,6 @@ const authHeaders = () => {
   };
 };
 
-/**
- * Centralized fetch wrapper that injects auth headers and handles 401 Unauthorized.
- */
 const apiFetch = async (url: string, options: RequestInit = {}) => {
   const response = await fetch(url, {
     ...options,
@@ -58,7 +51,7 @@ const apiFetch = async (url: string, options: RequestInit = {}) => {
 
   if (response.status === 401) {
     await authApi.logout();
-    return response; // Still return the response for the caller to handle if needed
+    return response;
   }
 
   return response;
@@ -87,8 +80,6 @@ export interface EmergencyContact {
   relationship?: string;
   email: string;
 }
-
-// ─── Auth API ────────────────────────────────────────────────────────────────
 
 export const authApi = {
   login: async (username: string, password: string) => {
@@ -124,7 +115,6 @@ export const authApi = {
   logout: async () => {
     const refreshToken = localStorage.getItem("refresh_token");
     
-    // Clear local session data immediately
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
     localStorage.removeItem("current_user");
@@ -142,7 +132,6 @@ export const authApi = {
       }
     }
     
-    // Force redirect to login
     window.location.href = "/login";
   },
 
@@ -257,8 +246,6 @@ export const authApi = {
   },
 };
 
-// ─── User API ─────────────────────────────────────────────────────────────────
-
 interface BackendUser {
   id: number;
   first_name?: string;
@@ -281,7 +268,6 @@ export const userApi = {
       const response = await apiFetch(API_USERS_URL);
       if (!response.ok) throw new Error("Error fetching users");
       const data = await response.json() as BackendUser[];
-      // Map snake_case to camelCase
       return data.map((u) => ({
         ...u,
         firstName: u.first_name || u.firstName || "",
@@ -313,7 +299,6 @@ export const userApi = {
   },
   updateUser: async (id: number, data: any): Promise<User | null> => {
     try {
-      // Map frontend camelCase to backend snake_case
       const payload = {
         ...data,
         ...(data.firstName ? { first_name: data.firstName } : {}),
@@ -321,7 +306,6 @@ export const userApi = {
         ...(data.birthDate ? { birth_date: data.birthDate } : {}),
       };
       
-      // Remove camelCase versions to keep payload clean
       delete payload.firstName;
       delete payload.lastName;
       delete payload.birthDate;
@@ -353,9 +337,8 @@ export const userApi = {
   }
 };
 
-// Adicione estas funções ao seu api.tsx
 export const activityApi = {
-  // Cria uma nova atividade
+  // Add these functions to your api.tsx
   startActivity: async (userId: number, type: string) => {
     const response = await apiFetch(`${BASE_URL}/activities`, {
       method: 'POST',
@@ -368,7 +351,6 @@ export const activityApi = {
     return response.json();
   },
 
-  // Finaliza a atividade
   endActivity: async (activityId: number, metrics?: { distanceKm?: number, caloriesBurned?: number, steps?: number, avgHeartRate?: number, customName?: string }) => {
     const response = await apiFetch(`${BASE_URL}/activities/${activityId}`, {
       method: 'PUT',
@@ -384,7 +366,6 @@ export const activityApi = {
     return response.json();
   },
 
-  // Obter atividades de um utilizador
   getUserActivities: async (userId: number) => {
     try {
       const response = await apiFetch(`${BASE_URL}/activities/user/${userId}`);
@@ -396,8 +377,6 @@ export const activityApi = {
     }
   }
 };
-
-// ─── Reading API ──────────────────────────────────────────────────────────────
 
 export const readingApi = {
   postReading: async (value: number, type: ReadingType, activityId?: number) => {
