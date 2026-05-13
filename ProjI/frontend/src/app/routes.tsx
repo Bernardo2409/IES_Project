@@ -11,7 +11,6 @@ import WeeklyProgress from "./pages/WeeklyProgress";
 import MonthlyRecap from "./pages/MonthlyRecap";
 import LiveTracker from "./pages/LiveTracker";
 import HeartRateHistory from "./pages/HeartRateHistory";
-import Spo2History from "./pages/Spo2History";
 import Profile from "./pages/Profile";
 import AdminUsers from "./pages/AdminUsers";
 import { authApi } from "./api";
@@ -96,7 +95,6 @@ export const router = createBrowserRouter([
       { path: "sleep", Component: Sleep },
       { path: "help", Component: Help },
       { path: "history", Component: HeartRateHistory },
-      { path: "spo2-history", Component: Spo2History },
       { path: "profile", Component: Profile },
       { 
         path: "admin/users", 
@@ -114,7 +112,6 @@ export const router = createBrowserRouter([
           </RoleProtectedRoute>
         ) 
       },
-      { path: "spo2-history", Component: Spo2History },
     ],
   },
   // Fallback redirect

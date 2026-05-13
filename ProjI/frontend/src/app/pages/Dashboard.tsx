@@ -112,12 +112,10 @@ export default function Dashboard() {
       const sweatHistory = await readingApi.getHistory('SWEAT', userId);
 
       if (sweatHistory && sweatHistory.length > 0) {
-        const mappedSweat = sweatHistory.slice(0, 7).map((s: any) => ({
-          day: new Date(s.measured_at).toLocaleDateString('en-GB', { weekday: 'short' }),
-          currentWeekMl: s.value,
-          lastWeekMl: s.value * 0.9
-        })).reverse();
-        setSweatData(mappedSweat);
+        const today = new Date().toISOString().split('T')[0];
+        const todayReadings = sweatHistory.filter((s: any) => s.measured_at.startsWith(today));
+        const todayTotal = todayReadings.reduce((sum: number, s: any) => sum + (s.value || 0), 0);
+        setSweatData([{ day: 'Today', total: todayTotal, readings: todayReadings.length }]);
       } else {
         setSweatData([]);
       }

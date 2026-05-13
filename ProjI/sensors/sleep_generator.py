@@ -2,6 +2,8 @@ import requests
 import datetime
 import os
 import random
+import math
+import json
 
 # Configuration
 BACKEND_BASE = os.getenv("BACKEND_BASE", "http://backend:8080/api")
@@ -56,7 +58,8 @@ def create_sleep_entry(user_id, date, fell_asleep, woke_up, duration_minutes, li
         "deep_minutes": deep_minutes,
         "rem_minutes": rem_minutes,
         "awake_minutes": awake_minutes,
-        "sleep_score": sleep_score
+        "sleep_score": sleep_score,
+        "recovery_signals": json.dumps(build_recovery_signals(sleep_score, awake_minutes))
     }
     try:
         resp = requests.post(f"{BACKEND_BASE}/sleep", json=payload, timeout=3)
@@ -69,6 +72,66 @@ def create_sleep_entry(user_id, date, fell_asleep, woke_up, duration_minutes, li
         print("Error creating sleep entry:", e)
     return False
 
+
+def update_sleep_entry(sleep_id, payload):
+    try:
+        resp = requests.put(f"{BACKEND_BASE}/sleep/{sleep_id}", json=payload, timeout=3)
+        if resp.status_code == 200:
+            print(f"Updated sleep {sleep_id}")
+            return True
+        print(f"Failed to update sleep {sleep_id}: {resp.status_code} {resp.text}")
+    except Exception as e:
+        print("Error updating sleep entry:", e)
+    return False
+
+
+def fetch_sleep_entries(user_id):
+    try:
+        resp = requests.get(f"{BACKEND_BASE}/sleep?userId={user_id}&limit=1000", timeout=3)
+        if resp.status_code == 200:
+            return resp.json()
+    except Exception as e:
+        print("Error fetching sleep entries:", e)
+    return []
+
+
+def build_recovery_signals(sleep_score, awake_minutes):
+    spo2_avg = max(90, min(99, 92 + round(sleep_score / 10)))
+    stress_avg = max(0, min(100, 100 - sleep_score + round(awake_minutes / 4)))
+    points = []
+
+    for index in range(14):
+        total_minutes = 23 * 60 + index * 30
+        hours = (total_minutes // 60) % 24
+        minutes = total_minutes % 60
+        wave = math.sin((index / 13) * math.pi * 2)
+        spo2 = max(88, min(100, round(spo2_avg + wave * 1.5 + (1 if index % 3 == 0 else 0))))
+        stress = max(0, min(100, round(stress_avg + wave * 8 + (-2 if index % 2 == 0 else 3))))
+
+        points.append({
+            "time": f"{hours:02d}:{minutes:02d}",
+            "spo2": spo2,
+            "stress": stress,
+        })
+
+    return points
+
+
+def make_sleep_payload(entry, recovery_signals):
+    return {
+        "user_id": entry["user_id"],
+        "sleep_date": entry["sleep_date"],
+        "fell_asleep_at": entry["fell_asleep_at"],
+        "woke_up_at": entry["woke_up_at"],
+        "duration_minutes": entry["duration_minutes"],
+        "light_minutes": entry.get("light_minutes"),
+        "deep_minutes": entry.get("deep_minutes"),
+        "rem_minutes": entry.get("rem_minutes"),
+        "awake_minutes": entry.get("awake_minutes"),
+        "sleep_score": entry.get("sleep_score"),
+        "recovery_signals": json.dumps(recovery_signals),
+    }
+
 def main():
     # Generate a small stable sleep history for each active user if missing.
     users = get_all_user_ids()
@@ -79,6 +142,7 @@ def main():
         return
 
     for uid in users:
+        existing_entries = fetch_sleep_entries(uid)
         for days_ago in range(6, -1, -1):
             sleep_date = datetime.date.today() - datetime.timedelta(days=days_ago)
             sleep_date_str = sleep_date.isoformat()
@@ -109,6 +173,14 @@ def main():
             score = int(max(55, min(98, 60 + (deep / max(duration, 1)) * 120 + rng.randint(0, 12))))
 
             create_sleep_entry(uid, sleep_date_str, fell, woke, duration, light, deep, rem, awake, score)
+
+        for entry in existing_entries:
+            recovery_signals = entry.get("recovery_signals")
+            if recovery_signals:
+                continue
+
+            recovery_points = build_recovery_signals(int(entry.get("sleep_score") or 0), int(entry.get("awake_minutes") or 0))
+            update_sleep_entry(entry["id"], make_sleep_payload(entry, recovery_points))
 
 if __name__ == '__main__':
     main()

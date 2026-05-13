@@ -60,6 +60,25 @@ const formatLongDate = (value?: string | null) => {
   return date.toLocaleDateString("en-US", { day: "2-digit", month: "short" });
 };
 
+const parseRecoverySignals = (value: unknown): Array<{ time: string; spo2: number; stress: number }> => {
+  if (!value) return [];
+
+  try {
+    const parsed = typeof value === "string" ? JSON.parse(value) : value;
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed
+      .map((point) => ({
+        time: String(point?.time ?? ""),
+        spo2: Number(point?.spo2 ?? 0),
+        stress: Number(point?.stress ?? 0),
+      }))
+      .filter((point) => point.time.length > 0);
+  } catch {
+    return [];
+  }
+};
+
 const buildStageTimeline = (durationMinutes: number, quality: number): StagePoint[] => {
   const sampleCount = 16;
   const basePattern = [1, 2, 2, 3, 4, 3, 2, 4];
@@ -78,20 +97,6 @@ const buildStageTimeline = (durationMinutes: number, quality: number): StagePoin
   });
 };
 
-const buildRecoverySignals = (spo2Avg: number, stressAvg: number) =>
-  Array.from({ length: 14 }, (_, index) => {
-    const totalMinutes = 23 * 60 + index * 30;
-    const hours = Math.floor((totalMinutes / 60) % 24);
-    const minutes = totalMinutes % 60;
-    const wave = Math.sin((index / 13) * Math.PI * 2);
-
-    return {
-      time: `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`,
-      spo2: clamp(Math.round(spo2Avg + wave * 1.5 + (index % 3 === 0 ? 1 : 0)), 88, 100),
-      stress: clamp(Math.round(stressAvg + wave * 8 + (index % 2 === 0 ? -2 : 3)), 0, 100),
-    };
-  });
-
 const buildNightProfile = (entry: any, isLatest: boolean): NightProfile => {
   const durationMinutes = Number(entry.duration_minutes ?? 0);
   const deepMinutes = Number(entry.deep_minutes ?? 0);
@@ -103,7 +108,11 @@ const buildNightProfile = (entry: any, isLatest: boolean): NightProfile => {
   const quality = calculateRecoveryScore(totalHours, deepHours, remHours);
   const deepPercent = durationMinutes > 0 ? Math.round((deepMinutes / durationMinutes) * 100) : 0;
   const spo2Avg = clamp(92 + Math.round(quality / 10), 90, 99);
-  const stressAvg = clamp(100 - quality + Math.round(awakeMinutes / 4), 0, 100);
+  const recoverySignals = parseRecoverySignals(entry.recovery_signals ?? entry.recoverySignals);
+  const stressAvg =
+    recoverySignals.length > 0
+      ? Math.round(recoverySignals.reduce((sum, point) => sum + point.stress, 0) / recoverySignals.length)
+      : clamp(100 - quality + Math.round(awakeMinutes / 4), 0, 100);
 
   return {
     id: String(entry.id ?? entry.sleep_date ?? entry.created_at),
@@ -123,7 +132,7 @@ const buildNightProfile = (entry: any, isLatest: boolean): NightProfile => {
     syncStatus: "Synced",
     syncLatencySec: 1.4,
     stages: buildStageTimeline(durationMinutes || 420, quality || 70),
-    recoverySignals: buildRecoverySignals(spo2Avg, stressAvg),
+    recoverySignals,
   };
 };
 
