@@ -57,6 +57,32 @@ const apiFetch = async (url: string, options: RequestInit = {}) => {
   return response;
 };
 
+const fetchJson = async (url: string, options: RequestInit = {}) => {
+  try {
+    const response = await apiFetch(url, options);
+    const text = await response.text();
+    const data = text ? JSON.parse(text) : null;
+
+    if (!response.ok) {
+      const serverMessage = data?.message || data?.error;
+      if (response.status === 401) {
+        throw new Error(serverMessage || "You are not signed in anymore.");
+      }
+      if (response.status >= 500) {
+        throw new Error(serverMessage || "Server error. Please try again later.");
+      }
+      throw new Error(serverMessage || "Something went wrong. Please try again.");
+    }
+
+    return data;
+  } catch (error: any) {
+    if (error?.name === "TypeError") {
+      throw new Error("Network error. Please check your connection.");
+    }
+    throw error;
+  }
+};
+
 export type ReadingType = "HEART_RATE" | "SPO2" | "STEPS" | "SWEAT" | "SLEEP" | "DISTANCE";
 
 export interface User {
@@ -406,18 +432,12 @@ export const readingApi = {
 
   getHistory: async (type: ReadingType, userId: number = getCurrentUserId(), limit: number = 100) => {
     try {
-      const response = await apiFetch(
+      return await fetchJson(
         `${API_READINGS_URL}?userId=${userId}&type=${type}&limit=${limit}`
       );
-
-      if (!response.ok) {
-        throw new Error(`HTTP Error: ${response.status}`);
-      }
-
-      return await response.json();
     } catch (error) {
       console.error(`Error loading ${type} history:`, error);
-      return [];
+      throw error;
     }
   },
 
@@ -453,12 +473,10 @@ export const readingApi = {
 export const sleepApi = {
   getSleepByUserId: async (userId: number, limit: number = 100) => {
     try {
-      const response = await apiFetch(`${BASE_URL}/sleep?userId=${userId}&limit=${limit}`);
-      if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
-      return await response.json();
+      return await fetchJson(`${BASE_URL}/sleep?userId=${userId}&limit=${limit}`);
     } catch (error) {
       console.error("Error loading sleep for user:", error);
-      return [];
+      throw error;
     }
   },
 

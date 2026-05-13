@@ -8,6 +8,8 @@ import { SleepStageChart } from "../components/Sleep/SleepStageChart";
 import { SleepStatsGrid } from "../components/Sleep/SleepStatsGrid";
 import { SleepScheduleAdvisor } from "../components/Sleep/SleepScheduleAdvisor";
 import { getCurrentUserId, sleepApi } from "../api";
+import Spinner from "../components/ui/Spinner";
+import ErrorBanner from "../components/ui/ErrorBanner";
 
 import {
   Dialog,
@@ -151,49 +153,52 @@ export default function Sleep() {
   const [nightProfiles, setNightProfiles] = useState<NightProfile[]>([]);
   const [weeklyData, setWeeklyData] = useState<WeeklyDataPoint[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const userId = getCurrentUserId();
 
   // Load sleep data from API
-  useEffect(() => {
-    async function loadSleepData() {
-      setIsLoading(true);
-      try {
-        const sleepHistory = await sleepApi.getSleepByUserId(userId, 14);
-        const normalizedHistory = [...sleepHistory].sort(
-          (left, right) =>
-            new Date(right.sleep_date ?? right.created_at ?? right.fell_asleep_at).getTime() -
-            new Date(left.sleep_date ?? left.created_at ?? left.fell_asleep_at).getTime(),
+  const loadSleepData = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const sleepHistory = await sleepApi.getSleepByUserId(userId, 14);
+      const normalizedHistory = [...sleepHistory].sort(
+        (left, right) =>
+          new Date(right.sleep_date ?? right.created_at ?? right.fell_asleep_at).getTime() -
+          new Date(left.sleep_date ?? left.created_at ?? left.fell_asleep_at).getTime(),
+      );
+
+      const apiProfiles = normalizedHistory.map((entry: any, index: number) => buildNightProfile(entry, index === 0));
+      const latestNightId = apiProfiles[0]?.id ?? "";
+
+      setNightProfiles(apiProfiles);
+      setWeeklyData(buildWeeklyData(normalizedHistory));
+
+      if (apiProfiles.length > 0) {
+        setSelectedNightId((current) => (apiProfiles.some((profile) => profile.id === current) ? current : latestNightId));
+        setFirstNightId((current) => (apiProfiles.some((profile) => profile.id === current) ? current : apiProfiles[0].id));
+        setSecondNightId((current) =>
+          apiProfiles.some((profile) => profile.id === current)
+            ? current
+            : (apiProfiles[1]?.id ?? apiProfiles[0].id),
         );
-
-        const apiProfiles = normalizedHistory.map((entry: any, index: number) => buildNightProfile(entry, index === 0));
-        const latestNightId = apiProfiles[0]?.id ?? "";
-
-        setNightProfiles(apiProfiles);
-        setWeeklyData(buildWeeklyData(normalizedHistory));
-
-        if (apiProfiles.length > 0) {
-          setSelectedNightId((current) => (apiProfiles.some((profile) => profile.id === current) ? current : latestNightId));
-          setFirstNightId((current) => (apiProfiles.some((profile) => profile.id === current) ? current : apiProfiles[0].id));
-          setSecondNightId((current) =>
-            apiProfiles.some((profile) => profile.id === current)
-              ? current
-              : (apiProfiles[1]?.id ?? apiProfiles[0].id),
-          );
-        } else {
-          setSelectedNightId("");
-          setFirstNightId("");
-          setSecondNightId("");
-        }
-      } catch (error) {
-        console.error("Error loading sleep data:", error);
-        setNightProfiles([]);
-        setWeeklyData([]);
-      } finally {
-        setIsLoading(false);
+      } else {
+        setSelectedNightId("");
+        setFirstNightId("");
+        setSecondNightId("");
       }
+    } catch (error) {
+      console.error("Error loading sleep data:", error);
+      setNightProfiles([]);
+      setWeeklyData([]);
+      setError((error as Error).message || "Failed to load sleep data.");
+    } finally {
+      setIsLoading(false);
     }
+  };
 
+  useEffect(() => {
     loadSleepData();
   }, [userId]);
 
@@ -250,8 +255,19 @@ export default function Sleep() {
           <h1 className="text-[28px] font-bold text-[#273240] mb-1">Sleep Tracking</h1>
         </div>
         <Card className="p-8 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
-          <p className="text-[#627B87]">Loading sleep data...</p>
+          <Spinner message="Loading sleep data..." />
         </Card>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 max-w-7xl mx-auto">
+        <div className="mb-5">
+          <h1 className="text-[28px] font-bold text-[#273240] mb-1">Sleep Tracking</h1>
+        </div>
+        <ErrorBanner message={error} onRetry={loadSleepData} />
       </div>
     );
   }

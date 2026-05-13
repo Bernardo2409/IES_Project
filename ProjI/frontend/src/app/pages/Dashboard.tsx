@@ -6,6 +6,8 @@ import { DashboardRightColumn } from "../components/dashboard/DashboardRightColu
 import { HeartRateEmergencyAlert } from "../components/dashboard/HeartRateEmergencyAlert";
 import { readingApi, getCurrentUserId, sleepApi } from "../api";
 import { motion } from "motion/react";
+import Spinner from "../components/ui/Spinner";
+import ErrorBanner from "../components/ui/ErrorBanner";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -26,6 +28,7 @@ export default function Dashboard() {
   const [sweatData, setSweatData] = useState<any[]>([]);
   const [spo2Metrics, setSpo2Metrics] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const userId = getCurrentUserId();
 
@@ -35,6 +38,7 @@ export default function Dashboard() {
 
   async function loadDashboardData(showLoading = false) {
     if (showLoading) setIsLoading(true);
+    setError(null);
     try {
       // 1. Heart Rate
       const hrData = await readingApi.getHistory('HEART_RATE', userId);
@@ -132,6 +136,7 @@ export default function Dashboard() {
 
     } catch (error) {
       console.error("Error loading Dashboard data:", error);
+      setError((error as Error).message || "Failed to load dashboard data.");
     } finally {
       setIsLoading(false);
     }
@@ -178,8 +183,11 @@ export default function Dashboard() {
         
         {isLoading ? (
           <div className="flex flex-col items-center justify-center h-[60vh]">
-            <div className="w-12 h-12 border-4 border-[#4CAF82]/20 border-t-[#4CAF82] rounded-full animate-spin mb-4" />
-            <p className="text-[#627B87] font-medium">Syncing your health data...</p>
+            <Spinner message="Syncing your health data..." />
+          </div>
+        ) : error ? (
+          <div className="mb-6">
+            <ErrorBanner message={error} onRetry={() => loadDashboardData(true)} />
           </div>
         ) : (
           <motion.div 
