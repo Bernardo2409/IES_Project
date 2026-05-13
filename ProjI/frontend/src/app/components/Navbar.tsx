@@ -12,7 +12,6 @@ export default function Navbar() {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
 
-  // Load the authenticated user from localStorage
   const loadUser = () => {
     const user = getAuthenticatedUser();
     setCurrentUser(user);

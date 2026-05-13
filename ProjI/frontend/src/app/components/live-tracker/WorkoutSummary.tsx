@@ -21,7 +21,6 @@ function MapBounds({ positions }: { positions: [number, number][] }) {
   return null;
 }
 
-// Fix for default marker icons in Leaflet with Webpack/Vite
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
 

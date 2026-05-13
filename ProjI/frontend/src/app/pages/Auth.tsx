@@ -40,11 +40,9 @@ export default function Auth() {
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  // Login state
   const [loginUsername, setLoginUsername] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
 
-  // Register state
   const [regForm, setRegForm] = useState({
     firstName: "",
     lastName: "",

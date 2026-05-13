@@ -16,8 +16,8 @@ public class ApiError {
     private String error;
     private String message;
     private String path;
-    
-    //Erros handling
+
+    // Error handling
     private Map<String, String> validationErrors;
 
     public ApiError(int status, String error, String message, String path) {

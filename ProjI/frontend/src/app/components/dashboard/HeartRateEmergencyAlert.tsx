@@ -22,12 +22,10 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
 
   const COOLDOWN_MS = 10 * 60 * 1000;
 
-  // Keep refs in sync with latest props so event listeners always see current values
   useEffect(() => { minSafeRef.current = minSafe; }, [minSafe]);
   useEffect(() => { maxSafeRef.current = maxSafe; }, [maxSafe]);
   useEffect(() => { currentValueRef.current = currentValue; }, [currentValue]);
 
-  // Core alert logic — uses refs so it's always up-to-date inside event listeners
   const sendEmergencyNotification = useRef(async (heartRate: number) => {
     if (isProcessing.current) return;
 
@@ -58,7 +56,7 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
       const contacts = await emergencyContactApi.getContactsByUserId(userId);
 
       if (contacts.length === 0) {
-        console.warn("⚠️ Nenhum contacto de emergência encontrado — email não enviado.");
+        console.warn("⚠️ No emergency contact found — email not sent.");
         return;
       }
 
@@ -77,7 +75,7 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
 
         console.log(`[EmergencyAlert] Sending email to ${contact.email}...`);
         await notificationApi.sendEmail(templateParams);
-        console.log(`📧 Email enviado a ${contact.email}`);
+        console.log(`📧 Email sent to ${contact.email}`);
 
         const historyJson = localStorage.getItem("notification_history") || "[]";
         const history = JSON.parse(historyJson);
@@ -93,14 +91,13 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
         window.dispatchEvent(new Event("notificationsUpdated"));
       }
     } catch (error) {
-      console.error("❌ Erro ao enviar email de emergência:", error);
+      console.error("❌ Error sending emergency email:", error);
       localStorage.removeItem("lastEmergencyNotificationTime");
     } finally {
       isProcessing.current = false;
     }
   });
 
-  // ── Real sensor data: count consecutive unsafe readings from props ──
   useEffect(() => {
     if (currentValue <= 0) return;
 
@@ -119,8 +116,6 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
     }
   }, [currentValue, minSafe, maxSafe]);
 
-  // ── Test button: 'heartRateReading' event fires 3 times with 700ms delay ──
-  // Each event increments the counter independently of React renders
   useEffect(() => {
     const onHeartRateReading = (e: Event) => {
       const value: number = (e as CustomEvent).detail?.value;
@@ -143,47 +138,37 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
 
     window.addEventListener('heartRateReading', onHeartRateReading as EventListener);
     return () => window.removeEventListener('heartRateReading', onHeartRateReading as EventListener);
-  }, []); // empty deps — uses refs for minSafe/maxSafe so always up-to-date
+  }, []);
 
   if (!shouldShowAlert || isDismissed) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-red-950/40 backdrop-blur-sm animate-in fade-in duration-300">
-      <div className="bg-white rounded-[32px] shadow-[0_32px_128px_rgba(220,38,38,0.3)] border-4 border-red-500 max-w-lg w-full overflow-hidden animate-in zoom-in-95 duration-300">
-        <div className="bg-red-500 p-8 flex flex-col items-center text-white">
-          <div className="bg-white/20 p-4 rounded-full mb-4 animate-bounce">
-            <AlertTriangle className="h-12 w-12 text-white" />
-          </div>
-          <h2 className="text-3xl font-black tracking-tight uppercase">Emergency Alert</h2>
-          <div className="mt-2 text-red-100 font-medium">CRITICAL CONDITION DETECTED</div>
+    <div className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] w-full max-w-md px-4 animate-in fade-in slide-in-from-top-4 duration-300">
+      <div className="bg-red-50 border-2 border-red-500 rounded-3xl p-6 shadow-2xl flex flex-col items-center text-center gap-4">
+        <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center animate-pulse">
+          <AlertTriangle className="w-8 h-8 text-red-600" />
+        </div>
+        
+        <div>
+          <h2 className="text-[24px] font-bold text-red-700">Heart Rate Emergency</h2>
+          <p className="text-red-600 font-medium">Critical heart rate detected: {alertHeartRate} BPM</p>
         </div>
 
-        <div className="p-8 text-center">
-          <div className="text-5xl font-black text-red-600 mb-4 tabular-nums">
-            {alertHeartRate || currentValue} <span className="text-xl font-bold">BPM</span>
-          </div>
-
-          <p className="text-[#1B3A4B] text-lg leading-relaxed mb-8">
-            Attention: <strong>{currentUser?.firstName || "User"}</strong>, your heart rate is currently outside the safe range ({minSafe}-{maxSafe} BPM).
-            <br /><br />
-            <span className="text-red-600 font-bold uppercase tracking-wide">Emergency contacts have been notified.</span>
+        <div className="bg-white/50 rounded-2xl p-4 w-full">
+          <p className="text-sm text-red-800">
+            {currentUser 
+              ? `Emergency contacts for ${currentUser.firstName} have been notified via email.`
+              : "Emergency contacts have been notified via email."
+            }
           </p>
-
-          <div className="flex flex-col gap-3">
-            <button
-              onClick={() => {
-                setIsDismissed(true);
-                consecutiveUnsafeCount.current = 0;
-              }}
-              className="w-full py-4 bg-red-600 hover:bg-red-700 text-white rounded-2xl font-bold text-lg transition-all active:scale-[0.98] shadow-lg shadow-red-200"
-            >
-              I am OK - Dismiss Alert
-            </button>
-            <p className="text-xs text-[#627B87] uppercase tracking-widest font-bold mt-2">
-              If this is an error, please adjust your device.
-            </p>
-          </div>
         </div>
+
+        <button 
+          onClick={() => setIsDismissed(true)}
+          className="w-full py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-2xl transition-colors shadow-lg"
+        >
+          Dismiss Alert
+        </button>
       </div>
     </div>
   );

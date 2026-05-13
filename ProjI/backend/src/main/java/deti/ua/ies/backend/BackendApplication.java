@@ -25,13 +25,10 @@ public class BackendApplication {
                 registry.addMapping("/api/**")
                         .allowedOrigins("http://localhost:5173")
                         .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-                        .allowedHeaders("*")
-                        .allowCredentials(true);
+                        .allowedHeaders("*");
             }
         };
-    }
-
-	// Apenas para teste, pode se remover depois quando houver sistema de login
+	}
 
 	@Bean
     public CommandLineRunner initDatabase(UserRepository userRepository) {
@@ -39,16 +36,16 @@ public class BackendApplication {
             if (userRepository.count() == 0) {
                 User testUser = new User();
                 
-                testUser.setFirstName("Utilizador");
-                testUser.setLastName("Teste");
-                testUser.setEmail("teste@ua.pt");
+                testUser.setFirstName("User");
+                testUser.setLastName("Test");
+                testUser.setEmail("test@ua.pt");
                 testUser.setBirthDate(LocalDate.of(2000, 1, 1)); 
                 
                 userRepository.save(testUser);
                 
-                System.out.println("Utilizador de teste (ID 1) criado com sucesso!");
+                System.out.println("Test user (ID 1) created successfully!");
             } else {
-                System.out.println("O utilizador de teste já existe na base de dados.");
+                System.out.println("The test user already exists in the database.");
             }
         };
 	}

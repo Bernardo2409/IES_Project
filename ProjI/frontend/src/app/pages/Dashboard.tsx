@@ -157,7 +157,6 @@ export default function Dashboard() {
           setHeartRate(detail.value);
         }
       } catch (err) {
-        // ignore
       }
       loadDashboardData(false);
     };

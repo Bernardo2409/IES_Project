@@ -58,7 +58,6 @@ export default function Activity() {
       // Fetch sweat data
       const sweatData = await readingApi.getHistory('SWEAT', userId);
       if (sweatData && sweatData.length > 0) {
-        // Map last 7 days or available data
         const mappedSweat = sweatData.slice(0, 7).map((s: any) => ({
           day: new Date(s.measured_at).toLocaleDateString('en-GB', { weekday: 'short' }),
           value: s.value

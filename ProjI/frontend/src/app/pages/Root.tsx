@@ -15,7 +15,6 @@ export default function Root() {
   const MAX_SAFE_HR = 120;
 
   useEffect(() => {
-    // Validate session on mount
     const validate = async () => {
       await authApi.validateSession();
     };

@@ -57,7 +57,6 @@ export default function ChatBot() {
     setInput("");
     setIsTyping(true);
 
-    // Simulate bot response
     setTimeout(() => {
       const botMsg: Message = {
         id: (Date.now() + 1).toString(),
@@ -72,13 +71,13 @@ export default function ChatBot() {
 
   const getBotResponse = (query: string): string => {
     const q = query.toLowerCase();
-    if (q.includes("steps") || q.includes("passos")) 
+    if (q.includes("steps")) 
       return "You can see your step progress on the main Dashboard or the Weekly Progress page. Your current goal is 10,000 steps per day!";
-    if (q.includes("sleep") || q.includes("sono"))
+    if (q.includes("sleep"))
       return "Sleep tracking shows you averaged 7h15m last week. Try to keep a regular schedule to improve your recovery.";
-    if (q.includes("heart") || q.includes("batimento"))
+    if (q.includes("heart") || q.includes("bpm"))
       return "Your resting heart rate is 65 BPM, which is excellent. During exercise, avoid exceeding 160 BPM.";
-    if (q.includes("hello") || q.includes("hi") || q.includes("olá") || q.includes("oi"))
+    if (q.includes("hello") || q.includes("hi") || q.includes("hey") || q.includes("hello there"))
       return "Hello! I'm your EvoBlast assistant. I can help with information about your workouts, sleep, nutrition, or health metrics.";
     return "Interesting! As your EvoBlast assistant, I recommend tracking these metrics regularly. Would you like to see your weekly report?";
   };
