@@ -1,7 +1,6 @@
 import { AlertTriangle } from "lucide-react";
-import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { useEffect, useRef, useState } from "react";
-import { emergencyContactApi, getCurrentUserId, userApi, User, notificationApi } from "../../api";
+import { emergencyContactApi, getCurrentUserId, notificationApi, userApi, User } from "../../api";
 
 type HeartRateEmergencyAlertProps = {
   minSafe: number;
@@ -10,104 +9,141 @@ type HeartRateEmergencyAlertProps = {
 };
 
 export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: HeartRateEmergencyAlertProps) {
-  // ... (previous logic stays similar)
-  const getStoredNotificationTime = () => {
-    const stored = localStorage.getItem("lastEmergencyNotificationTime");
-    return stored ? parseInt(stored, 10) : 0;
-  };
-
-  const lastNotificationTime = useRef<number>(getStoredNotificationTime());
   const consecutiveUnsafeCount = useRef(0);
   const isProcessing = useRef(false);
+  const minSafeRef = useRef(minSafe);
+  const maxSafeRef = useRef(maxSafe);
+  const currentValueRef = useRef(currentValue);
+
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [alertHeartRate, setAlertHeartRate] = useState(0);
   const [shouldShowAlert, setShouldShowAlert] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
-  
+
   const COOLDOWN_MS = 10 * 60 * 1000;
 
+  // Keep refs in sync with latest props so event listeners always see current values
+  useEffect(() => { minSafeRef.current = minSafe; }, [minSafe]);
+  useEffect(() => { maxSafeRef.current = maxSafe; }, [maxSafe]);
+  useEffect(() => { currentValueRef.current = currentValue; }, [currentValue]);
+
+  // Core alert logic — uses refs so it's always up-to-date inside event listeners
+  const sendEmergencyNotification = useRef(async (heartRate: number) => {
+    if (isProcessing.current) return;
+
+    const now = Date.now();
+    const storedTime = localStorage.getItem("lastEmergencyNotificationTime");
+    const lastNotificationTime = storedTime ? parseInt(storedTime, 10) : 0;
+
+    if (lastNotificationTime !== 0 && now - lastNotificationTime < COOLDOWN_MS) {
+      const remainingMs = COOLDOWN_MS - (now - lastNotificationTime);
+      const remainingMin = Math.floor(remainingMs / 60000);
+      const remainingSec = Math.floor((remainingMs % 60000) / 1000);
+      console.log(`📵 Email em cooldown — faltam ${remainingMin}m ${remainingSec}s para poder enviar novamente.`);
+      return;
+    }
+
+    try {
+      isProcessing.current = true;
+      setShouldShowAlert(true);
+      setAlertHeartRate(heartRate);
+      localStorage.setItem("lastEmergencyNotificationTime", now.toString());
+
+      console.log(`[EmergencyAlert] Sending alert for heart rate: ${heartRate} BPM`);
+
+      const userId = getCurrentUserId();
+      const user = await userApi.getUserById(userId);
+      setCurrentUser(user);
+
+      const contacts = await emergencyContactApi.getContactsByUserId(userId);
+
+      if (contacts.length === 0) {
+        console.warn("⚠️ Nenhum contacto de emergência encontrado — email não enviado.");
+        return;
+      }
+
+      for (const contact of contacts) {
+        if (!contact.email) continue;
+
+        const templateParams = {
+          to_name: `${contact.first_name} ${contact.last_name}`,
+          user_name: user ? `${user.firstName} ${user.lastName}` : "User",
+          heart_rate: heartRate,
+          min_safe: minSafeRef.current,
+          max_safe: maxSafeRef.current,
+          to_email: contact.email,
+          time: new Date().toLocaleTimeString(),
+        };
+
+        console.log(`[EmergencyAlert] Sending email to ${contact.email}...`);
+        await notificationApi.sendEmail(templateParams);
+        console.log(`📧 Email enviado a ${contact.email}`);
+
+        const historyJson = localStorage.getItem("notification_history") || "[]";
+        const history = JSON.parse(historyJson);
+        history.unshift({
+          id: Date.now() + Math.random(),
+          type: "EMERGENCY_EMAIL",
+          recipient: contact.email,
+          recipientName: `${contact.first_name} ${contact.last_name}`,
+          timestamp: new Date().toISOString(),
+          heartRate,
+        });
+        localStorage.setItem("notification_history", JSON.stringify(history.slice(0, 20)));
+        window.dispatchEvent(new Event("notificationsUpdated"));
+      }
+    } catch (error) {
+      console.error("❌ Erro ao enviar email de emergência:", error);
+      localStorage.removeItem("lastEmergencyNotificationTime");
+    } finally {
+      isProcessing.current = false;
+    }
+  });
+
+  // ── Real sensor data: count consecutive unsafe readings from props ──
   useEffect(() => {
-    const userId = getCurrentUserId();
+    if (currentValue <= 0) return;
+
     const isUnsafe = currentValue < minSafe || currentValue > maxSafe;
 
     if (isUnsafe) {
       consecutiveUnsafeCount.current += 1;
+
+      if (consecutiveUnsafeCount.current >= 3) {
+        sendEmergencyNotification.current(currentValue);
+      }
     } else {
       consecutiveUnsafeCount.current = 0;
-      setIsDismissed(false); // Reset dismissal when safety is restored
+      setShouldShowAlert(false);
+      setIsDismissed(false);
     }
+  }, [currentValue, minSafe, maxSafe]);
 
-    const processEmergencyAlert = async () => {
-      if (consecutiveUnsafeCount.current >= 3) {
-        setShouldShowAlert(true);
+  // ── Test button: 'heartRateReading' event fires 3 times with 700ms delay ──
+  // Each event increments the counter independently of React renders
+  useEffect(() => {
+    const onHeartRateReading = (e: Event) => {
+      const value: number = (e as CustomEvent).detail?.value;
+      if (typeof value !== 'number') return;
 
-        const now = Date.now();
-        const timeSinceLast = now - lastNotificationTime.current;
+      const isUnsafe = value < minSafeRef.current || value > maxSafeRef.current;
 
-        if (lastNotificationTime.current !== 0 && timeSinceLast < COOLDOWN_MS) {
-          return;
-        }
+      if (isUnsafe) {
+        consecutiveUnsafeCount.current += 1;
 
-        if (isProcessing.current) return;
-        
-        try {
-          isProcessing.current = true;
-          lastNotificationTime.current = now;
-          localStorage.setItem("lastEmergencyNotificationTime", now.toString());
-
-          const user = await userApi.getUserById(userId);
-          setCurrentUser(user);
-
-          const contacts = await emergencyContactApi.getContactsByUserId(userId);
-          
-          if (contacts.length === 0) {
-            isProcessing.current = false;
-            return;
-          }
-
-          for (const contact of contacts) {
-            if (!contact.email) continue;
-
-            const templateParams = {
-              from_name: "EvoBlast",
-              to_name: `${contact.first_name} ${contact.last_name}`,
-              user_name: user ? `${user.firstName} ${user.lastName}` : "User",
-              name: user ? user.firstName : "User",
-              heart_rate: currentValue,
-              min_safe: minSafe,
-              max_safe: maxSafe,
-              to_email: contact.email,
-              time: new Date().toLocaleTimeString(),
-            };
-
-            await notificationApi.sendEmail(templateParams);
-            
-            const historyJson = localStorage.getItem("notification_history") || "[]";
-            const history = JSON.parse(historyJson);
-            const newNotif = {
-              id: Date.now() + Math.random(),
-              type: "EMERGENCY_EMAIL",
-              recipient: contact.email,
-              recipientName: `${contact.first_name} ${contact.last_name}`,
-              timestamp: new Date().toISOString(),
-              heartRate: currentValue
-            };
-            history.unshift(newNotif);
-            localStorage.setItem("notification_history", JSON.stringify(history.slice(0, 20)));
-            window.dispatchEvent(new Event("notificationsUpdated"));
-          }
-        } catch (error) {
-          lastNotificationTime.current = 0;
-          localStorage.removeItem("lastEmergencyNotificationTime");
-        } finally {
-          isProcessing.current = false;
+        if (consecutiveUnsafeCount.current >= 3) {
+          sendEmergencyNotification.current(value);
         }
       } else {
+        consecutiveUnsafeCount.current = 0;
         setShouldShowAlert(false);
+        setIsDismissed(false);
       }
     };
 
-    processEmergencyAlert();
-  }, [currentValue, minSafe, maxSafe]);
+    window.addEventListener('heartRateReading', onHeartRateReading as EventListener);
+    return () => window.removeEventListener('heartRateReading', onHeartRateReading as EventListener);
+  }, []); // empty deps — uses refs for minSafe/maxSafe so always up-to-date
 
   if (!shouldShowAlert || isDismissed) return null;
 
@@ -121,21 +157,24 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
           <h2 className="text-3xl font-black tracking-tight uppercase">Emergency Alert</h2>
           <div className="mt-2 text-red-100 font-medium">CRITICAL CONDITION DETECTED</div>
         </div>
-        
+
         <div className="p-8 text-center">
           <div className="text-5xl font-black text-red-600 mb-4 tabular-nums">
-            {currentValue} <span className="text-xl font-bold">BPM</span>
+            {alertHeartRate || currentValue} <span className="text-xl font-bold">BPM</span>
           </div>
-          
+
           <p className="text-[#1B3A4B] text-lg leading-relaxed mb-8">
-            Attention: <strong>{currentUser?.firstName || "User"}</strong>, your heart rate is currently outside the safe range ({minSafe}-{maxSafe} BPM). 
+            Attention: <strong>{currentUser?.firstName || "User"}</strong>, your heart rate is currently outside the safe range ({minSafe}-{maxSafe} BPM).
             <br /><br />
             <span className="text-red-600 font-bold uppercase tracking-wide">Emergency contacts have been notified.</span>
           </p>
-          
+
           <div className="flex flex-col gap-3">
-            <button 
-              onClick={() => setIsDismissed(true)}
+            <button
+              onClick={() => {
+                setIsDismissed(true);
+                consecutiveUnsafeCount.current = 0;
+              }}
               className="w-full py-4 bg-red-600 hover:bg-red-700 text-white rounded-2xl font-bold text-lg transition-all active:scale-[0.98] shadow-lg shadow-red-200"
             >
               I am OK - Dismiss Alert

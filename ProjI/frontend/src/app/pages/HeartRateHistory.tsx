@@ -204,20 +204,23 @@ export default function HeartRateHistory() {
             </div>
           </div>
 
-          <div className="flex items-center bg-[#F1F3F5] p-1.5 rounded-2xl h-fit">
-            {(['1min', '15min', '1h', '1D', '1W'] as TimeRange[]).map((range) => (
-              <button
-                key={range}
-                onClick={() => setTimeRange(range)}
-                className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 ${
-                  timeRange === range 
-                    ? "bg-white text-[#707FDD] shadow-md scale-[1.02]" 
-                    : "text-[#627B87] hover:text-[#273240] hover:bg-white/50"
-                }`}
-              >
-                {range.toUpperCase()}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-4">
+
+            <div className="flex items-center bg-[#F1F3F5] p-1.5 rounded-2xl h-fit">
+              {(['1min', '15min', '1h', '1D', '1W'] as TimeRange[]).map((range) => (
+                <button
+                  key={range}
+                  onClick={() => setTimeRange(range)}
+                  className={`px-5 py-2.5 rounded-xl text-xs font-bold transition-all duration-300 ${
+                    timeRange === range 
+                      ? "bg-white text-[#707FDD] shadow-md scale-[1.02]" 
+                      : "text-[#627B87] hover:text-[#273240] hover:bg-white/50"
+                  }`}
+                >
+                  {range.toUpperCase()}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

@@ -257,15 +257,15 @@ export default function Auth() {
 
                   <form onSubmit={handleLogin} className="space-y-5">
                     <div className="space-y-1.5">
-                      <label className="text-[13px] font-semibold text-[#6C757D] ml-1">Email Address</label>
+                      <label className="text-[13px] font-semibold text-[#6C757D] ml-1">Username</label>
                       <div className="relative group">
-                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#A0B4BE] group-focus-within:text-[#98D17B] transition-colors" />
+                        <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#A0B4BE] group-focus-within:text-[#98D17B] transition-colors" />
                         <input
                           type="text"
                           required
                           value={loginUsername}
                           onChange={(e) => setLoginUsername(e.target.value)}
-                          placeholder="your@email.com"
+                          placeholder="Username"
                           className="w-full pl-12 pr-4 py-4 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:ring-4 focus:ring-[#98D17B]/10 focus:bg-white transition-all text-[#333333]"
                         />
                       </div>

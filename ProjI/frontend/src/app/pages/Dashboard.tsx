@@ -27,9 +27,14 @@ export default function Dashboard() {
     try {
       // 1. Heart Rate
       const hrData = await readingApi.getHistory('HEART_RATE', userId);
-
+      
+      // If we are currently in an emergency override (set via event), don't let background polling overwrite it immediately
       if (hrData && hrData.length > 0) {
-        setHeartRate(hrData[0].value);
+        setHeartRate(prev => {
+          // If previous value was unsafe and we just got a new one, we might want to keep the unsafe one for a bit 
+          // to ensure the 3-consecutive-count works. But for now, just update if not null.
+          return hrData[0].value;
+        });
       } else {
         setHeartRate(0);
       }
@@ -109,6 +114,25 @@ export default function Dashboard() {
     }, 2000);
 
     return () => clearInterval(interval);
+  }, [userId]);
+
+  // Listen for optimistic reading events and refresh dashboard display
+  useEffect(() => {
+    const onReadingAdded = (e: Event) => {
+      try {
+        const ce = e as CustomEvent;
+        const detail = ce?.detail;
+        if (detail?.type === 'HEART_RATE' && typeof detail.value === 'number') {
+          setHeartRate(detail.value);
+        }
+      } catch (err) {
+        // ignore
+      }
+      loadDashboardData(false);
+    };
+
+    window.addEventListener('readingAdded', onReadingAdded as EventListener);
+    return () => window.removeEventListener('readingAdded', onReadingAdded as EventListener);
   }, [userId]);
 
   return (
