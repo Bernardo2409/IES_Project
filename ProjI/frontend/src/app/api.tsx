@@ -423,10 +423,10 @@ export const readingApi = {
     }
   },
 
-  getHistory: async (type: ReadingType, userId: number = getCurrentUserId()) => {
+  getHistory: async (type: ReadingType, userId: number = getCurrentUserId(), limit: number = 100) => {
     try {
       const response = await apiFetch(
-        `${API_READINGS_URL}?userId=${userId}&type=${type}`
+        `${API_READINGS_URL}?userId=${userId}&type=${type}&limit=${limit}`
       );
 
       if (!response.ok) {
