@@ -38,6 +38,7 @@ export default function Auth() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   // Login state
   const [loginUsername, setLoginUsername] = useState("");
@@ -76,19 +77,46 @@ export default function Auth() {
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setFieldErrors({});
+
+    const newFieldErrors: Record<string, string> = {};
 
     if (regForm.password !== regForm.confirmPassword) {
-      setError("Passwords do not match.");
-      return;
+      newFieldErrors.confirmPassword = "Passwords do not match.";
+    }
+    if (regForm.password.length < 6) {
+      newFieldErrors.password = "Password must be at least 6 characters long.";
     }
     if (!regForm.password.trim()) {
-      setError("Password is required.");
-      return;
+      newFieldErrors.password = "Password is required.";
     }
     if (!termsAccepted) {
       setError("Please accept the terms of service.");
+    }
+
+    // Validation for birth date (minimum 9 years old)
+    const birthDateObj = new Date(regForm.birthDate);
+    const today = new Date();
+    let age = today.getFullYear() - birthDateObj.getFullYear();
+    const monthDiff = today.getMonth() - birthDateObj.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDateObj.getDate())) {
+      age--;
+    }
+
+    if (age < 9) {
+      newFieldErrors.birthDate = "You must be at least 9 years old.";
+    }
+
+    if (birthDateObj > today) {
+      newFieldErrors.birthDate = "Birth date cannot be in the future.";
+    }
+
+    if (Object.keys(newFieldErrors).length > 0) {
+      setFieldErrors(newFieldErrors);
       return;
     }
+
+    if (!termsAccepted) return;
 
     // No need to split anymore, we have separate fields
     const { firstName, lastName } = regForm;
@@ -143,17 +171,19 @@ export default function Auth() {
       <motion.div 
         initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}
-        className="absolute top-8 left-8 flex items-center gap-3 z-10"
+        className="absolute top-8 left-8 flex items-center z-10"
       >
         <button 
           onClick={() => navigate("/")}
-          className="p-2 hover:bg-[#E9ECEF] rounded-full transition-colors mr-2"
+          className="flex items-center gap-3 p-2 hover:bg-[#E9ECEF]/50 rounded-2xl transition-all group"
           aria-label="Back to landing page"
         >
-          <ArrowLeft className="w-6 h-6 text-[#6C757D]" />
+          <div className="p-2 bg-[#F8F9FA] group-hover:bg-[#E9ECEF] rounded-full transition-colors">
+            <ArrowLeft className="w-6 h-6 text-[#6C757D]" />
+          </div>
+          <img src="/logo.png" alt="EvoBlast Logo" className="w-10 h-10 object-contain" />
+          <span className="text-[24px] font-bold text-[#333333] tracking-tight">EvoBlast</span>
         </button>
-        <img src="/logo.png" alt="EvoBlast Logo" className="w-10 h-10 object-contain" />
-        <span className="text-[24px] font-bold text-[#333333] tracking-tight">EvoBlast</span>
       </motion.div>
 
       {/* Central Card Container */}
@@ -227,16 +257,16 @@ export default function Auth() {
 
                   <form onSubmit={handleLogin} className="space-y-5">
                     <div className="space-y-1.5">
-                      <label className="text-[13px] font-semibold text-[#6C757D] ml-1">Email Address</label>
+                      <label className="text-[13px] font-semibold text-[#6C757D] ml-1">Username</label>
                       <div className="relative group">
-                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#A0B4BE] group-focus-within:text-[#98D17B] transition-colors" />
+                        <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#A0B4BE] group-focus-within:text-[#98D17B] transition-colors" />
                         <input
                           type="text"
                           required
                           value={loginUsername}
                           onChange={(e) => setLoginUsername(e.target.value)}
-                          placeholder="your@email.com"
-                          className="w-full pl-12 pr-4 py-4 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:bg-white transition-all text-[#333333]"
+                          placeholder="Username"
+                          className="w-full pl-12 pr-4 py-4 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:ring-4 focus:ring-[#98D17B]/10 focus:bg-white transition-all text-[#333333]"
                         />
                       </div>
                     </div>
@@ -244,7 +274,7 @@ export default function Auth() {
                     <div className="space-y-1.5">
                       <div className="flex justify-between items-center ml-1">
                         <label className="text-[13px] font-semibold text-[#6C757D]">Password</label>
-                        <button type="button" className="text-[12px] font-bold text-[#98D17B] hover:underline">Forgot password?</button>
+                        <button type="button" className="text-[12px] font-bold text-[#98D17B] hover:underline focus:outline-none focus:ring-2 focus:ring-[#98D17B]/20 rounded-lg px-1">Forgot password?</button>
                       </div>
                       <div className="relative group">
                         <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#A0B4BE] group-focus-within:text-[#98D17B] transition-colors" />
@@ -254,12 +284,12 @@ export default function Auth() {
                           value={loginPassword}
                           onChange={(e) => setLoginPassword(e.target.value)}
                           placeholder="••••••••"
-                          className="w-full pl-12 pr-12 py-4 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:bg-white transition-all text-[#333333]"
+                          className="w-full pl-12 pr-12 py-4 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:ring-4 focus:ring-[#98D17B]/10 focus:bg-white transition-all text-[#333333]"
                         />
                         <button
                           type="button"
                           onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-4 top-1/2 -translate-y-1/2 text-[#A0B4BE] hover:text-[#6C757D]"
+                          className="absolute right-4 top-1/2 -translate-y-1/2 text-[#A0B4BE] hover:text-[#6C757D] focus:outline-none focus:text-[#98D17B]"
                         >
                           {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                         </button>
@@ -269,7 +299,7 @@ export default function Auth() {
                     <Button
                       type="submit"
                       disabled={isLoading}
-                      className="w-full py-7 bg-[#98D17B] hover:bg-[#86c06a] text-white rounded-2xl font-bold text-base shadow-[0_10px_25px_rgba(152,209,123,0.3)] transition-all active:scale-[0.98] mt-4"
+                      className="w-full py-7 bg-[#98D17B] hover:bg-[#86c06a] text-white rounded-2xl font-bold text-base shadow-[0_10px_25px_rgba(152,209,123,0.3)] transition-all active:scale-[0.97] focus:ring-4 focus:ring-[#98D17B]/30 mt-4"
                     >
                       {isLoading ? (
                         <div className="flex items-center gap-2">
@@ -308,9 +338,10 @@ export default function Auth() {
                             value={regForm.firstName}
                             onChange={handleRegChange}
                             placeholder="John"
-                            className="w-full pl-11 pr-4 py-3 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:bg-white text-sm"
+                            className={`w-full pl-11 pr-4 py-3 bg-[#F8F9FA] border ${fieldErrors.firstName ? 'border-red-400' : 'border-[#E9ECEF]'} rounded-2xl focus:outline-none focus:border-[#98D17B] focus:ring-4 focus:ring-[#98D17B]/10 focus:bg-white transition-all text-sm`}
                           />
                         </div>
+                        {fieldErrors.firstName && <p className="text-[11px] text-red-500 ml-1">{fieldErrors.firstName}</p>}
                       </div>
                       <div className="space-y-1.5">
                         <label className="text-[13px] font-semibold text-[#6C757D] ml-1">Last Name</label>
@@ -323,9 +354,10 @@ export default function Auth() {
                             value={regForm.lastName}
                             onChange={handleRegChange}
                             placeholder="Doe"
-                            className="w-full pl-11 pr-4 py-3 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:bg-white text-sm"
+                            className={`w-full pl-11 pr-4 py-3 bg-[#F8F9FA] border ${fieldErrors.lastName ? 'border-red-400' : 'border-[#E9ECEF]'} rounded-2xl focus:outline-none focus:border-[#98D17B] focus:ring-4 focus:ring-[#98D17B]/10 focus:bg-white transition-all text-sm`}
                           />
                         </div>
+                        {fieldErrors.lastName && <p className="text-[11px] text-red-500 ml-1">{fieldErrors.lastName}</p>}
                       </div>
                     </div>
 
@@ -340,9 +372,10 @@ export default function Auth() {
                           value={regForm.email}
                           onChange={handleRegChange}
                           placeholder="john@example.com"
-                          className="w-full pl-11 pr-4 py-3 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:bg-white text-sm"
+                          className={`w-full pl-11 pr-4 py-3 bg-[#F8F9FA] border ${fieldErrors.email ? 'border-red-400' : 'border-[#E9ECEF]'} rounded-2xl focus:outline-none focus:border-[#98D17B] focus:ring-4 focus:ring-[#98D17B]/10 focus:bg-white transition-all text-sm`}
                         />
                       </div>
+                      {fieldErrors.email && <p className="text-[11px] text-red-500 ml-1">{fieldErrors.email}</p>}
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
@@ -355,8 +388,9 @@ export default function Auth() {
                           value={regForm.username}
                           onChange={handleRegChange}
                           placeholder="johndoe"
-                          className="w-full px-4 py-3 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:bg-white text-sm"
+                          className={`w-full px-4 py-3 bg-[#F8F9FA] border ${fieldErrors.username ? 'border-red-400' : 'border-[#E9ECEF]'} rounded-2xl focus:outline-none focus:border-[#98D17B] focus:ring-4 focus:ring-[#98D17B]/10 focus:bg-white transition-all text-sm`}
                         />
+                        {fieldErrors.username && <p className="text-[11px] text-red-500 ml-1">{fieldErrors.username}</p>}
                       </div>
                       <div className="space-y-1.5">
                         <label className="text-[13px] font-semibold text-[#6C757D] ml-1">Date of Birth</label>
@@ -364,10 +398,12 @@ export default function Auth() {
                           type="date"
                           name="birthDate"
                           required
+                          max={new Date(new Date().getFullYear() - 9, new Date().getMonth(), new Date().getDate()).toISOString().split('T')[0]}
                           value={regForm.birthDate}
                           onChange={handleRegChange}
-                          className="w-full px-4 py-3 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:bg-white text-sm"
+                          className={`w-full px-4 py-3 bg-[#F8F9FA] border ${fieldErrors.birthDate ? 'border-red-400' : 'border-[#E9ECEF]'} rounded-2xl focus:outline-none focus:border-[#98D17B] focus:ring-4 focus:ring-[#98D17B]/10 focus:bg-white transition-all text-sm`}
                         />
+                        {fieldErrors.birthDate && <p className="text-[11px] text-red-500 ml-1">{fieldErrors.birthDate}</p>}
                       </div>
                     </div>
 
@@ -378,11 +414,13 @@ export default function Auth() {
                           type="password"
                           name="password"
                           required
+                          minLength={6}
                           value={regForm.password}
                           onChange={handleRegChange}
                           placeholder="••••••••"
-                          className="w-full px-4 py-3 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:bg-white text-sm"
+                          className={`w-full px-4 py-3 bg-[#F8F9FA] border ${fieldErrors.password ? 'border-red-400' : 'border-[#E9ECEF]'} rounded-2xl focus:outline-none focus:border-[#98D17B] focus:ring-4 focus:ring-[#98D17B]/10 focus:bg-white transition-all text-sm`}
                         />
+                        {fieldErrors.password && <p className="text-[11px] text-red-500 ml-1">{fieldErrors.password}</p>}
                       </div>
                       <div className="space-y-1.5">
                         <label className="text-[13px] font-semibold text-[#6C757D] ml-1">Confirm Password</label>
@@ -390,11 +428,13 @@ export default function Auth() {
                           type="password"
                           name="confirmPassword"
                           required
+                          minLength={6}
                           value={regForm.confirmPassword}
                           onChange={handleRegChange}
                           placeholder="••••••••"
-                          className="w-full px-4 py-3 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:bg-white text-sm"
+                          className={`w-full px-4 py-3 bg-[#F8F9FA] border ${fieldErrors.confirmPassword ? 'border-red-400' : 'border-[#E9ECEF]'} rounded-2xl focus:outline-none focus:border-[#98D17B] focus:ring-4 focus:ring-[#98D17B]/10 focus:bg-white transition-all text-sm`}
                         />
+                        {fieldErrors.confirmPassword && <p className="text-[11px] text-red-500 ml-1">{fieldErrors.confirmPassword}</p>}
                       </div>
                     </div>
 
@@ -403,17 +443,17 @@ export default function Auth() {
                         id="terms" 
                         checked={termsAccepted} 
                         onCheckedChange={(checked) => setRegTermsAccepted(checked as boolean)}
-                        className="mt-1 border-[#E9ECEF] data-[state=checked]:bg-[#98D17B] data-[state=checked]:border-[#98D17B]"
+                        className="mt-1 border-[#E9ECEF] data-[state=checked]:bg-[#98D17B] data-[state=checked]:border-[#98D17B] focus:ring-4 focus:ring-[#98D17B]/20 transition-all"
                       />
                       <label htmlFor="terms" className="text-[13px] text-[#6C757D] leading-snug cursor-pointer">
                         I accept the{" "}
                         <Dialog>
                           <DialogTrigger asChild>
-                            <button type="button" className="text-[#98D17B] font-bold hover:underline">Terms and Conditions</button>
+                            <button type="button" className="text-[#98D17B] font-bold hover:underline focus:outline-none focus:ring-2 focus:ring-[#98D17B]/20 rounded px-1">Terms & Conditions</button>
                           </DialogTrigger>
                           <DialogContent className="max-w-[600px] max-h-[80vh] overflow-y-auto rounded-[24px]">
                             <DialogHeader>
-                              <DialogTitle className="text-2xl font-bold text-[#333333] mb-4">Terms and Conditions</DialogTitle>
+                              <DialogTitle className="text-2xl font-bold text-[#333333] mb-4">Terms & Conditions</DialogTitle>
                             </DialogHeader>
                             <div className="space-y-4 text-[#6C757D] text-sm leading-relaxed">
                               <p className="font-bold text-[#333333]">Last Updated: May 12, 2026</p>
@@ -447,7 +487,7 @@ export default function Auth() {
                     <Button
                       type="submit"
                       disabled={isLoading}
-                      className="w-full py-7 bg-[#98D17B] hover:bg-[#86c06a] text-white rounded-2xl font-bold text-base shadow-[0_10px_25px_rgba(152,209,123,0.3)] transition-all active:scale-[0.98] mt-6"
+                      className="w-full py-7 bg-[#98D17B] hover:bg-[#86c06a] text-white rounded-2xl font-bold text-base shadow-[0_10px_25px_rgba(152,209,123,0.3)] transition-all active:scale-[0.97] focus:ring-4 focus:ring-[#98D17B]/30 mt-6"
                     >
                       {isLoading ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}
                     </Button>

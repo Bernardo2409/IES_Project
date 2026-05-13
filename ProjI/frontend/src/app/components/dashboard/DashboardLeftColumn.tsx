@@ -10,7 +10,7 @@ type DashboardLeftColumnProps = {
 
 export function DashboardLeftColumn({ steps, distance }: DashboardLeftColumnProps) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-8">
       <StepsCard steps={steps} />
       <DistanceCard distance={distance} />
       <StatusCard />

@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Moon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "../ui/card";
 
@@ -29,7 +29,7 @@ export function PreviousNightSleepCard({ sleepData }: PreviousNightSleepCardProp
 
   return (
     <Card
-      className="p-4 border border-[#E5E7EB] rounded-lg bg-white shadow-sm h-[240px] flex flex-col cursor-pointer hover:border-[#C7D2FE] hover:shadow-md transition-all"
+      className="p-6 border border-[#E5E7EB] rounded-xl bg-white shadow-sm h-[280px] flex flex-col justify-between group transition-all hover:shadow-md cursor-pointer"
       onClick={() => navigate("/dashboard/sleep")}
       role="button"
       tabIndex={0}
@@ -41,23 +41,27 @@ export function PreviousNightSleepCard({ sleepData }: PreviousNightSleepCardProp
       }}
       aria-label="Open sleep details"
     >
-      <div className="mb-4">
-        <p className="text-[18px] font-bold text-[#273240]">Sleep</p>
-        <p className="text-[12px] text-[#627B87] font-medium mt-1">Last Recorded • {yesterdayLabel}</p>
+      <div className="flex justify-between items-center">
+        <p className="text-[14px] font-semibold text-[#273240]">Sleep</p>
+        <div className="p-3 bg-[#707FDD]/10 rounded-lg text-[#707FDD] group-hover:scale-110 transition-transform">
+          <Moon className="w-6 h-6" />
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-y-3 text-[14px] mb-4">
-        <p className="text-[#627B87] font-medium">Duration</p>
-        <p className="text-right text-[#273240] font-bold">{sleep.totalHours}h</p>
-
-        <p className="text-[#627B87] font-medium">Quality</p>
-        <p className="text-right text-[#273240] font-bold">{sleep.quality}% ({sleepQualityLabel})</p>
-
-        <p className="text-[#627B87] font-medium">Deep Sleep</p>
-        <p className="text-right text-[#273240] font-bold">{sleep.deepPercent}%</p>
+      <div className="space-y-3 mt-4">
+        <div className="flex justify-between items-baseline">
+          <p className="text-[14px] font-semibold text-[#627B87]">Duration</p>
+          <p className="text-[24px] font-bold text-[#1B3A4B]">{sleep.totalHours}h</p>
+        </div>
+        <div className="flex justify-between items-baseline">
+          <p className="text-[14px] font-semibold text-[#627B87]">Quality</p>
+          <p className="text-[16px] font-bold text-[#1B3A4B]">
+            {sleep.quality}% ({sleepQualityLabel})
+          </p>
+        </div>
       </div>
 
-      <div className="pt-3 border-t border-[#F1F2F7] flex items-center justify-between text-[12px] text-[#5a6acf] font-bold mt-2 mb-10">
+      <div className="pt-4 border-t border-[#E5E7EB] flex items-center justify-between text-[12px] font-bold text-[#627B87] uppercase tracking-widest group-hover:translate-x-1 transition-transform">
         <span>Detailed Analysis</span>
         <ChevronRight className="w-4 h-4" />
       </div>

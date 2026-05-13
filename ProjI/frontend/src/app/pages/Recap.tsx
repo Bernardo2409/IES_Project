@@ -230,26 +230,6 @@ export default function Recap() {
         )}
       </section>
 
-      {/*GOALS*/}
-      <section>
-        <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-gradient-to-r from-[#4ECDC4]/10 to-transparent shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 whitespace-nowrap">
-            <Target className="w-5 h-5 text-[#273240]" />
-            <h2 className="text-[16px] font-semibold text-[#273240]">{new Date().toLocaleString('en-US', { month: 'long' })} Goals:</h2>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 w-full md:justify-end">
-            <Badge variant="outline" className="bg-white px-3 py-1.5 text-[13px] flex items-center gap-2 border-[#E5E7EB] shadow-sm">
-              <div className="w-2 h-2 bg-[#707FDD] rounded-full"></div> {stepsGoalDaily >= 1000 ? `${(stepsGoalDaily / 1000).toFixed(0)}k` : stepsGoalDaily} Steps/day
-            </Badge>
-            <Badge variant="outline" className="bg-white px-3 py-1.5 text-[13px] flex items-center gap-2 border-[#E5E7EB] shadow-sm">
-              <div className="w-2 h-2 bg-[#FFB347] rounded-full"></div> {activeMinsGoalWeekly} Active Mins/week
-            </Badge>
-            <Badge variant="outline" className="bg-white px-3 py-1.5 text-[13px] flex items-center gap-2 border-[#E5E7EB] shadow-sm">
-              <div className="w-2 h-2 bg-[#4ECDC4] rounded-full"></div> Active Weekends
-            </Badge>
-          </div>
-        </Card>
-      </section>
 
       {/* RECAPS*/}
       <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
