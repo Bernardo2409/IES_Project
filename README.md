@@ -18,7 +18,7 @@ By analysing data from wearables, the system classifies health into quality tier
 
 
 ## Architeture Diagram
-*Updated diagram for each iteration.*
+![Architecture Diagram](./architecture-diagram.png)
 
 ## [Project] Bookmarks
 * **Management Board (Backlog):** [GitHub Projects Board](https://github.com/orgs/detiuaveiro/projects/206)
