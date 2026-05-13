@@ -81,12 +81,35 @@ export default function Auth() {
       setError("Passwords do not match.");
       return;
     }
+    if (regForm.password.length < 6) {
+      setError("Password must be at least 6 characters long.");
+      return;
+    }
     if (!regForm.password.trim()) {
       setError("Password is required.");
       return;
     }
     if (!termsAccepted) {
       setError("Please accept the terms of service.");
+      return;
+    }
+
+    // Validation for birth date (minimum 9 years old)
+    const birthDateObj = new Date(regForm.birthDate);
+    const today = new Date();
+    let age = today.getFullYear() - birthDateObj.getFullYear();
+    const monthDiff = today.getMonth() - birthDateObj.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDateObj.getDate())) {
+      age--;
+    }
+
+    if (age < 9) {
+      setError("You must be at least 9 years old to create an account.");
+      return;
+    }
+
+    if (birthDateObj > today) {
+      setError("Birth date cannot be in the future.");
       return;
     }
 
@@ -143,17 +166,19 @@ export default function Auth() {
       <motion.div 
         initial={{ opacity: 0, x: -20 }}
         animate={{ opacity: 1, x: 0 }}
-        className="absolute top-8 left-8 flex items-center gap-3 z-10"
+        className="absolute top-8 left-8 flex items-center z-10"
       >
         <button 
           onClick={() => navigate("/")}
-          className="p-2 hover:bg-[#E9ECEF] rounded-full transition-colors mr-2"
+          className="flex items-center gap-3 p-2 hover:bg-[#E9ECEF]/50 rounded-2xl transition-all group"
           aria-label="Back to landing page"
         >
-          <ArrowLeft className="w-6 h-6 text-[#6C757D]" />
+          <div className="p-2 bg-[#F8F9FA] group-hover:bg-[#E9ECEF] rounded-full transition-colors">
+            <ArrowLeft className="w-6 h-6 text-[#6C757D]" />
+          </div>
+          <img src="/logo.png" alt="EvoBlast Logo" className="w-10 h-10 object-contain" />
+          <span className="text-[24px] font-bold text-[#333333] tracking-tight">EvoBlast</span>
         </button>
-        <img src="/logo.png" alt="EvoBlast Logo" className="w-10 h-10 object-contain" />
-        <span className="text-[24px] font-bold text-[#333333] tracking-tight">EvoBlast</span>
       </motion.div>
 
       {/* Central Card Container */}
@@ -364,6 +389,7 @@ export default function Auth() {
                           type="date"
                           name="birthDate"
                           required
+                          max={new Date(new Date().getFullYear() - 9, new Date().getMonth(), new Date().getDate()).toISOString().split('T')[0]}
                           value={regForm.birthDate}
                           onChange={handleRegChange}
                           className="w-full px-4 py-3 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:bg-white text-sm"
@@ -378,6 +404,7 @@ export default function Auth() {
                           type="password"
                           name="password"
                           required
+                          minLength={6}
                           value={regForm.password}
                           onChange={handleRegChange}
                           placeholder="••••••••"
@@ -390,6 +417,7 @@ export default function Auth() {
                           type="password"
                           name="confirmPassword"
                           required
+                          minLength={6}
                           value={regForm.confirmPassword}
                           onChange={handleRegChange}
                           placeholder="••••••••"
@@ -409,11 +437,12 @@ export default function Auth() {
                         I accept the{" "}
                         <Dialog>
                           <DialogTrigger asChild>
-                            <button type="button" className="text-[#98D17B] font-bold hover:underline">Terms and Conditions</button>
+                            <button type="button" className="text-[#98D17B] font-bold hover:underline">Terms & Conditions</button>
                           </DialogTrigger>
                           <DialogContent className="max-w-[600px] max-h-[80vh] overflow-y-auto rounded-[24px]">
                             <DialogHeader>
-                              <DialogTitle className="text-2xl font-bold text-[#333333] mb-4">Terms and Conditions</DialogTitle>
+                              <DialogTitle className="text-2xl font-bold text-[#333333] mb-4">Terms &
+                                1 Conditions</DialogTitle>
                             </DialogHeader>
                             <div className="space-y-4 text-[#6C757D] text-sm leading-relaxed">
                               <p className="font-bold text-[#333333]">Last Updated: May 12, 2026</p>

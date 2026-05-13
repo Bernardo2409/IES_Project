@@ -66,6 +66,11 @@ export default function Profile() {
     e.preventDefault();
     if (!user) return;
 
+    if (contacts.length >= 1) {
+      setMessage({ type: "error", text: "You can only have one emergency contact." });
+      return;
+    }
+
     const payload = {
       ...newContact,
       user_id: user.id
@@ -343,7 +348,7 @@ export default function Profile() {
             <h2 className="text-xl font-bold text-[#1B3A4B]">Emergency Contacts</h2>
             <p className="text-sm text-[#627B87] mt-1">People to notify in case of high stress or heart rate anomalies.</p>
           </div>
-          {!isAddingContact && (
+          {!isAddingContact && contacts.length === 0 && (
             <button
               onClick={() => setIsAddingContact(true)}
               className="flex items-center gap-2 px-4 py-2 bg-[#F0F5F7] text-[#1B3A4B] rounded-xl hover:bg-[#E0E9ED] transition-colors font-medium text-sm"

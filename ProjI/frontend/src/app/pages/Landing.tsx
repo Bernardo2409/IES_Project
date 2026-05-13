@@ -69,7 +69,7 @@ export default function Landing() {
       </nav>
 
       {/* Hero Section */}
-      <section className="pt-40 pb-20 px-6 relative">
+      <section className="pt-32 pb-12 px-6 relative">
         <div className="absolute top-0 right-0 -z-10 opacity-20 transform translate-x-1/4 -translate-y-1/4">
           <svg width="800" height="800" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg">
             <circle cx="500" cy="500" r="400" fill="#98D17B" />
@@ -82,11 +82,11 @@ export default function Landing() {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8 }}
           >
-            <h1 className="text-5xl lg:text-7xl font-bold text-[#333333] leading-[1.1] mb-8">
+            <h1 className="text-5xl lg:text-7xl font-bold text-[#333333] leading-[1.1] mb-6">
               Your health, <br />
               <span className="text-[#98D17B]">Evolved.</span>
             </h1>
-            <p className="text-xl text-[#6C757D] leading-relaxed mb-10 max-w-xl">
+            <p className="text-xl text-[#6C757D] leading-relaxed mb-8 max-w-xl">
               EvoBlast transforms your biometric data into powerful insights. Monitor your progress, achieve your goals, and live a healthier life.
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
@@ -150,10 +150,10 @@ export default function Landing() {
       </section>
 
       {/* Features Section */}
-      <section id="features" className="py-32 px-6">
+      <section id="features" className="py-20 px-6">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-20">
-            <h2 className="text-4xl font-bold text-[#333333] mb-6">Everything you need to look after yourself</h2>
+          <div className="text-center mb-12">
+            <h2 className="text-4xl font-bold text-[#333333] mb-4">Everything you need to look after yourself</h2>
             <p className="text-[#6C757D] text-lg max-w-2xl mx-auto">
               We've developed integrated tools so you can have a complete view of your physical and mental health in one place.
             </p>
@@ -177,14 +177,14 @@ export default function Landing() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-32 px-6">
-        <div className="max-w-5xl mx-auto bg-[#333333] rounded-[48px] p-12 lg:p-20 text-center relative overflow-hidden shadow-2xl">
+      <section className="py-20 px-6">
+        <div className="max-w-5xl mx-auto bg-[#333333] rounded-[48px] p-12 lg:p-16 text-center relative overflow-hidden shadow-2xl">
           <div className="absolute top-0 right-0 w-64 h-64 bg-[#98D17B] opacity-10 rounded-full blur-3xl transform translate-x-1/2 -translate-y-1/2" />
           <div className="absolute bottom-0 left-0 w-96 h-96 bg-blue-500 opacity-5 rounded-full blur-3xl transform -translate-x-1/2 translate-y-1/2" />
           
           <div className="relative z-10">
-            <h2 className="text-4xl lg:text-5xl font-bold text-white mb-8">Ready to start your evolution?</h2>
-            <p className="text-white/60 text-lg mb-12 max-w-2xl mx-auto">
+            <h2 className="text-4xl lg:text-5xl font-bold text-white mb-6">Ready to start your evolution?</h2>
+            <p className="text-white/60 text-lg mb-10 max-w-2xl mx-auto">
               Join thousands of people who have already transformed their lives with EvoBlast. Register today for free.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
