@@ -39,7 +39,7 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
       const remainingMs = COOLDOWN_MS - (now - lastNotificationTime);
       const remainingMin = Math.floor(remainingMs / 60000);
       const remainingSec = Math.floor((remainingMs % 60000) / 1000);
-      console.log(`📵 Email em cooldown — faltam ${remainingMin}m ${remainingSec}s para poder enviar novamente.`);
+      console.log(`Email em cooldown — faltam ${remainingMin}m ${remainingSec}s para poder enviar novamente.`);
       return;
     }
 
