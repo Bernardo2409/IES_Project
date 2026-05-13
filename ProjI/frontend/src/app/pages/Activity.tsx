@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   Calendar,
+  Droplets,
   Footprints,
   Heart,
   Edit2,
@@ -27,6 +28,7 @@ export default function Activity() {
   const userId = getCurrentUserId();
   const [user, setUser] = useState<User | null>(null);
   const [todayActivities, setTodayActivities] = useState<any[]>([]);
+  const [sweatHistory, setSweatHistory] = useState<any[]>([]);
   
   // Weekly goals states
   const [isEditingGoals, setIsEditingGoals] = useState(false);
@@ -52,6 +54,19 @@ export default function Activity() {
       const activities = await activityApi.getUserActivities(userId);
       const stepsHistory = await readingApi.getHistory('STEPS', userId);
       const distanceHistory = await readingApi.getHistory('DISTANCE', userId);
+      
+      // Fetch sweat data
+      const sweatData = await readingApi.getHistory('SWEAT', userId);
+      if (sweatData && sweatData.length > 0) {
+        // Map last 7 days or available data
+        const mappedSweat = sweatData.slice(0, 7).map((s: any) => ({
+          day: new Date(s.measured_at).toLocaleDateString('en-GB', { weekday: 'short' }),
+          value: s.value
+        })).reverse();
+        setSweatHistory(mappedSweat);
+      } else {
+        setSweatHistory([]);
+      }
       
       const now = new Date();
       // Calculate start of current week (Monday)
@@ -373,6 +388,58 @@ export default function Activity() {
           )}
         </div>
       </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+        <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm text-center">
+          <p className="text-[20px] font-bold text-[#707FDD]">{totalDistance.toFixed(1)}</p>
+          <p className="text-[12px] text-[#627B87] uppercase tracking-wider font-medium">km walked</p>
+        </Card>
+        <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm text-center">
+          <p className="text-[20px] font-bold text-[#FF6B6B]">{totalCalories}</p>
+          <p className="text-[12px] text-[#627B87] uppercase tracking-wider font-medium">cal burned</p>
+        </Card>
+        <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm text-center">
+          <p className="text-[20px] font-bold text-[#4ECDC4]">{totalMinutes}</p>
+          <p className="text-[12px] text-[#627B87] uppercase tracking-wider font-medium">active mins</p>
+        </Card>
+
+        <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm flex flex-col items-center justify-center">
+          <div className="flex items-center gap-2">
+            <div className={`w-2 h-2 rounded-full ${activityMode !== 'idle' ? "bg-green-500 animate-pulse" : "bg-slate-300"}`}></div>
+            <p className="text-[12px] text-[#627B87] uppercase tracking-wider font-medium">Status</p>
+          </div>
+          <span className="text-[16px] font-bold text-[#273240] mt-1">
+            {activityMode !== 'idle' ? (isUnsafe ? "Risk" : activityMode === 'running' ? "Running" : "Walking") : "Standby"}
+          </span>
+        </Card>
+      </div>
+
+      {/* Sweat Loss Data */}
+      {sweatHistory.length > 0 && (
+        <div className="mt-8">
+          <h2 className="text-[20px] font-semibold text-[#273240] mb-4 flex items-center gap-2">
+            <Droplets className="w-5 h-5 text-[#4ECDC4]" /> Sweat Loss
+          </h2>
+          <Card className="p-6 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <p className="text-[12px] text-[#627B87] uppercase tracking-wider font-medium mb-2">Average Sweat Loss</p>
+                <p className="text-[28px] font-bold text-[#4ECDC4]">
+                  {(sweatHistory.reduce((sum, s) => sum + s.value, 0) / sweatHistory.length).toFixed(0)} ml
+                </p>
+                <p className="text-[12px] text-[#627B87] mt-2">Last 7 days</p>
+              </div>
+              <div>
+                <p className="text-[12px] text-[#627B87] uppercase tracking-wider font-medium mb-2">Latest Reading</p>
+                <p className="text-[28px] font-bold text-[#4ECDC4]">
+                  {sweatHistory[sweatHistory.length - 1]?.value || 0} ml
+                </p>
+                <p className="text-[12px] text-[#627B87] mt-2">{sweatHistory[sweatHistory.length - 1]?.day}</p>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
       <PastReportsBanner />
     </div>
   );

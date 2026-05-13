@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS sleep (
   rem_minutes        int,
   awake_minutes      int,
   sleep_score        int,
+  recovery_signals   text,
   created_at         timestamptz    NOT NULL DEFAULT now(),
 
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,

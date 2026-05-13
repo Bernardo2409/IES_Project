@@ -4,8 +4,19 @@ import { DashboardLeftColumn } from "../components/dashboard/DashboardLeftColumn
 import { DashboardMiddleColumn } from "../components/dashboard/DashboardMiddleColumn";
 import { DashboardRightColumn } from "../components/dashboard/DashboardRightColumn";
 import { HeartRateEmergencyAlert } from "../components/dashboard/HeartRateEmergencyAlert";
-import { readingApi, getCurrentUserId } from "../api";
+import { readingApi, getCurrentUserId, sleepApi } from "../api";
 import { motion } from "motion/react";
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+// Recovery score (0-100) = min((totalHours/8)*40,40) + min((deepHours/1.5)*30,30) + min((remHours/1.5)*30,30)
+const calculateRecoveryScore = (totalHours: number, deepHours: number, remHours: number) => {
+  const baseHours = Math.min((totalHours / 8) * 40, 40);
+  const physicalRepair = Math.min((deepHours / 1.5) * 30, 30);
+  const mentalRepair = Math.min((remHours / 1.5) * 30, 30);
+
+  return Math.round(clamp(baseHours + physicalRepair + mentalRepair, 0, 100));
+};
 
 export default function Dashboard() {
   const [heartRate, setHeartRate] = useState<number>(0);
@@ -72,14 +83,26 @@ export default function Dashboard() {
       }
 
       // 5. Sleep (Last Night)
-      const sleepHistory = await readingApi.getHistory('SLEEP', userId);
+      const sleepHistory = await sleepApi.getSleepByUserId(userId, 1);
 
       if (sleepHistory && sleepHistory.length > 0) {
+        const latestSleep = sleepHistory[0];
+        const durationMinutes = Number(latestSleep.duration_minutes ?? 0);
+        const deepMinutes = Number(latestSleep.deep_minutes ?? 0);
+        const totalHours = durationMinutes > 0 ? Math.round((durationMinutes / 60) * 10) / 10 : 0;
+        const deepHours = deepMinutes > 0 ? Math.round((deepMinutes / 60) * 10) / 10 : 0;
+        const remHours = Number(latestSleep.rem_minutes ?? 0) > 0
+          ? Math.round((Number(latestSleep.rem_minutes) / 60) * 10) / 10
+          : 0;
+        const quality = calculateRecoveryScore(totalHours, deepHours, remHours);
+        const deepPercent = durationMinutes > 0 ? Math.round((deepMinutes / durationMinutes) * 100) : 0;
+        const spo2AvgValue = Math.max(90, Math.min(99, 92 + Math.round(quality / 10)));
+
         setSleepData({
-          totalHours: sleepHistory[0].value,
-          quality: 85,
-          deepPercent: 25,
-          spo2Avg: 96,
+          totalHours,
+          quality,
+          deepPercent,
+          spo2Avg: spo2AvgValue,
         });
       } else {
         setSleepData(null);
@@ -89,12 +112,20 @@ export default function Dashboard() {
       const sweatHistory = await readingApi.getHistory('SWEAT', userId);
 
       if (sweatHistory && sweatHistory.length > 0) {
-        const mappedSweat = sweatHistory.slice(0, 7).map((s: any) => ({
-          day: new Date(s.measured_at).toLocaleDateString('en-GB', { weekday: 'short' }),
-          currentWeekMl: s.value,
-          lastWeekMl: s.value * 0.9
-        })).reverse();
-        setSweatData(mappedSweat);
+        // Group by day for the chart
+        const dailyTotals: Record<string, number> = {};
+        sweatHistory.forEach((s: any) => {
+          const day = s.measured_at.split('T')[0];
+          dailyTotals[day] = (dailyTotals[day] || 0) + (s.value || 0);
+        });
+        
+        const sortedDays = Object.keys(dailyTotals).sort();
+        const groupedData = sortedDays.map(day => ({
+          day: new Date(day).toLocaleDateString('en-US', { weekday: 'short' }),
+          currentWeekMl: Math.round(dailyTotals[day]),
+        }));
+        
+        setSweatData(groupedData);
       } else {
         setSweatData([]);
       }

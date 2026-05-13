@@ -20,13 +20,13 @@ export const getAuthenticatedUser = (): User | null => {
 };
 
 /**
- * Gets the current user ID from localStorage or returns the default 3.
+ * Gets the current user ID from localStorage or returns the default 1.
  */
 export const getCurrentUserId = (): number => {
   const user = getAuthenticatedUser();
   if (user) return user.id;
   const savedId = localStorage.getItem("currentUserId");
-  return savedId ? parseInt(savedId, 10) : 3;
+  return savedId ? parseInt(savedId, 10) : 1;
 };
 
 
@@ -466,6 +466,44 @@ export const readingApi = {
       return true;
     } catch (error) {
       console.error("Error deleting reading:", error);
+      throw error;
+    }
+  }
+};
+
+export const sleepApi = {
+  getSleepByUserId: async (userId: number, limit: number = 100) => {
+    try {
+      const response = await apiFetch(`${BASE_URL}/sleep?userId=${userId}&limit=${limit}`);
+      if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+      return await response.json();
+    } catch (error) {
+      console.error("Error loading sleep for user:", error);
+      return [];
+    }
+  },
+
+  getSleepByUserAndDate: async (userId: number, date: string) => {
+    try {
+      const response = await apiFetch(`${BASE_URL}/sleep/user/${userId}/date/${date}`);
+      if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+      return await response.json();
+    } catch (error) {
+      console.error("Error loading sleep by date:", error);
+      return null;
+    }
+  },
+
+  createSleep: async (sleepObj: any) => {
+    try {
+      const response = await apiFetch(`${BASE_URL}/sleep`, {
+        method: 'POST',
+        body: JSON.stringify(sleepObj)
+      });
+      if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+      return await response.json();
+    } catch (error) {
+      console.error("Error creating sleep entry:", error);
       throw error;
     }
   }
