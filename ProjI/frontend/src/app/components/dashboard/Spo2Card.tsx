@@ -1,36 +1,41 @@
-import { Activity, Droplet } from "lucide-react";
+import { Activity, Droplets } from "lucide-react";
 import { Card } from "../ui/card";
 
-const spo2Metrics = [
-  { id: 1, label: "Average", value: "96%", icon: Activity },
-  { id: 2, label: "Lowest", value: "92%", icon: Activity },
-  { id: 3, label: "Desaturation Events", value: "3", icon: Droplet },
-  { id: 4, label: "Time < 94%", value: "18 min", icon: Droplet },
-];
+type Spo2CardProps = {
+  metrics: any[];
+};
 
-export function Spo2Card() {
+export function Spo2Card({ metrics }: Spo2CardProps) {
+  const hasData = metrics && metrics.length > 0;
+
   return (
-    <Card className="p-5 border border-[#E5E7EB] rounded-lg bg-white shadow-sm h-[280px]">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-[14px] font-medium text-[#273240]">SpO2</p>
-        <Activity className="w-4 h-4 text-[#3B82F6]" />
+    <Card className="p-6 border border-[#E5E7EB] rounded-xl bg-white shadow-sm h-[240px] flex flex-col justify-between group transition-all hover:shadow-md">
+      <div className="flex justify-between items-center">
+        <p className="text-[14px] font-semibold text-[#273240]">Blood Oxygen</p>
+        <div className="p-3 bg-sky-500/10 rounded-lg text-sky-500 group-hover:scale-110 transition-transform">
+          <Droplets className="w-6 h-6" />
+        </div>
       </div>
 
-      <div className="space-y-3">
-        {spo2Metrics.map((item) => {
-          const Icon = item.icon;
-          return (
-            <div key={item.id} className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-8 h-8 bg-[#EFF6FF] rounded-full flex items-center justify-center">
-                  <Icon className="w-4 h-4 text-[#3B82F6]" />
-                </div>
-                <span className="text-[12px] text-[#273240]">{item.label}</span>
+      <div className="grid grid-cols-2 gap-4 mt-6">
+        {hasData ? (
+          metrics.map((metric) => (
+            <div
+              key={metric.id}
+              className="p-4 rounded-2xl bg-white border border-[#F1F3F5] flex flex-col justify-center shadow-sm"
+            >
+              <div className="flex items-center gap-2 mb-1">
+                <Activity className="w-3 h-3 text-sky-500" />
+                <p className="text-[10px] font-bold text-[#627B87] uppercase tracking-widest">{metric.label}</p>
               </div>
-              <span className="text-[11px] font-medium text-[#273240]">{item.value}</span>
+              <p className="text-2xl font-bold text-[#1B3A4B]">{metric.value}</p>
             </div>
-          );
-        })}
+          ))
+        ) : (
+          <div className="col-span-2 flex items-center justify-center bg-[#F8FAFB] rounded-2xl border border-dashed border-[#E0E9ED] h-24">
+            <p className="text-xs text-[#9CA3AF] font-bold uppercase tracking-wider">Syncing SpO2...</p>
+          </div>
+        )}
       </div>
     </Card>
   );

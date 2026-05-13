@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
+@CrossOrigin
 @RequestMapping("/api/activities") 
 public class ActivityController {
 
@@ -23,13 +24,18 @@ public class ActivityController {
     }
 
     @GetMapping
-    public List<Activity> getAll() {
-        return activityService.getAllActivities();
+    public List<Activity> getAll(@RequestParam(defaultValue = "100") Integer limit) {
+        return activityService.getAllActivities(limit);
     }
 
     @GetMapping("/{id}")
     public Activity getById(@PathVariable Integer id) {
         return activityService.getActivityById(id);
+    }
+
+    @GetMapping("/user/{userId}")
+    public List<Activity> getActivitiesByUser(@PathVariable Integer userId, @RequestParam(defaultValue = "100") Integer limit) {
+        return activityService.getActivitiesByUserId(userId, limit);
     }
 
     @DeleteMapping("/{id}")

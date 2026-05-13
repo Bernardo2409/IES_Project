@@ -1,16 +1,35 @@
 import { useState } from "react";
-import { Route, Moon, Zap, Trophy, Star, Flame, ChevronLeft, ChevronRight } from "lucide-react";
+import { Route, Moon, Zap, Trophy, Star, Flame, ChevronLeft, ChevronRight, Footprints } from "lucide-react";
 import { Card } from "../ui/card";
 
-// DADOS HARDCODED APENAS POR QUESTÕES DE PROTOTIPAGEM (A REMOVER NO FUTURO)
-const funFacts = [
-  { id: 0, title: "Marathon Machine", value: "185.2 km Ran", desc: "That's like running from Lisbon to Leiria! You crushed it this month.", icon: Route, bgIcon: Trophy, colors: "from-[#707FDD] to-[#5a6acf]" },
-  { id: 1, title: "Sleeping Beauty", value: "8h 45m Record", desc: "On March 14th you had your best recovery night. Sleep is training too!", icon: Moon, bgIcon: Star, colors: "from-[#4ECDC4] to-[#3ab5ac]" },
-  { id: 2, title: "Unstoppable Streak", value: "15 Days Straight", desc: "You hit your 10k steps goal for more than two weeks without missing a beat.", icon: Zap, bgIcon: Flame, colors: "from-[#FFB347] to-[#f29c29]" },
-];
-
-export function FunFactsCarousel() {
+export function FunFactsCarousel({ steps, dist }: { steps: number, dist: number }) {
   const [activeFact, setActiveFact] = useState(0);
+
+  // Dynamic selection logic
+  const getDistanceFact = () => {
+    if (dist > 150) return { id: 0, title: "Distance Warrior", value: `${dist.toFixed(1)} km Ran`, desc: "That's like running from Lisbon to Leiria! You crushed it this month.", icon: Route, bgIcon: Trophy, colors: "from-[#707FDD] to-[#5a6acf]" };
+    if (dist > 50) return { id: 0, title: "Steady Runner", value: `${dist.toFixed(1)} km Ran`, desc: "Great consistency! You're building an amazing aerobic base.", icon: Route, bgIcon: Star, colors: "from-[#707FDD] to-[#5a6acf]" };
+    return { id: 0, title: "Getting Started", value: `${dist.toFixed(1)} km Ran`, desc: "Every kilometer counts. Keep pushing your limits!", icon: Route, bgIcon: Zap, colors: "from-[#707FDD] to-[#5a6acf]" };
+  };
+
+  const getStepsFact = () => {
+    if (steps > 250000) return { id: 1, title: "Unstoppable Streak", value: `${(steps / 1000).toFixed(0)}k Steps`, desc: "You hit your step goals effortlessly. That's some serious daily activity!", icon: Zap, bgIcon: Flame, colors: "from-[#FFB347] to-[#f29c29]" };
+    if (steps > 150000) return { id: 1, title: "Stepping Up", value: `${(steps / 1000).toFixed(0)}k Steps`, desc: "You've been incredibly active this month, keeping your daily goals in check.", icon: Footprints, bgIcon: Star, colors: "from-[#FFB347] to-[#f29c29]" };
+    return { id: 1, title: "Moving Forward", value: `${(steps / 1000).toFixed(0)}k Steps`, desc: "A solid effort this month! Let's aim for even more steps next time.", icon: Footprints, bgIcon: Flame, colors: "from-[#FFB347] to-[#f29c29]" };
+  };
+
+  const getSleepFact = () => {
+    // Hardcoded sleep facts since we don't have real sleep data yet
+    const facts = [
+      { id: 2, title: "Sleeping Beauty", value: "8h 45m Record", desc: "On the 14th you had your best recovery night. Sleep is training too!", icon: Moon, bgIcon: Star, colors: "from-[#4ECDC4] to-[#3ab5ac]" },
+      { id: 2, title: "Deep Rest", value: "45% Deep Sleep", desc: "Your sleep quality was exceptionally high this month. Great recovery!", icon: Moon, bgIcon: Zap, colors: "from-[#4ECDC4] to-[#3ab5ac]" },
+      { id: 2, title: "Early Bird", value: "6:00 AM Average", desc: "You've been waking up early consistently. Catching that morning sunlight!", icon: Moon, bgIcon: Trophy, colors: "from-[#4ECDC4] to-[#3ab5ac]" }
+    ];
+    // Just pick one based on the steps modulo 3 to make it pseudo-random but deterministic for the month
+    return facts[steps % 3];
+  };
+
+  const funFacts = [getDistanceFact(), getStepsFact(), getSleepFact()];
 
   const nextFact = () => setActiveFact((prev) => (prev + 1) % funFacts.length);
   const prevFact = () => setActiveFact((prev) => (prev - 1 + funFacts.length) % funFacts.length);

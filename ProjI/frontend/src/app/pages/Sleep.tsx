@@ -1,16 +1,16 @@
-import { useMemo, useState } from "react";
-import { ArrowLeftRight, CheckCircle2, Smartphone, Watch } from "lucide-react";
-import { ImageWithFallback } from "../components/figma/ImageWithFallback";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeftRight } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Card } from "../components/ui/card";
 import { SleepComparisonPanel } from "../components/Sleep/SleepComparisonPanel";
-import { nightProfiles, weeklyData } from "../components/Sleep/sleepData";
 import { SleepRecoveryCorrelationChart } from "../components/Sleep/SleepRecoveryCorrelationChart";
 import { SleepStageChart } from "../components/Sleep/SleepStageChart";
 import { SleepStatsGrid } from "../components/Sleep/SleepStatsGrid";
-import { SleepTips } from "../components/Sleep/SleepTips";
 import { SleepScheduleAdvisor } from "../components/Sleep/SleepScheduleAdvisor";
-import { TrainingReadinessCard } from "../components/Sleep/TrainingReadinessCard";
+import { getCurrentUserId, sleepApi } from "../api";
+import Spinner from "../components/ui/Spinner";
+import ErrorBanner from "../components/ui/ErrorBanner";
+
 import {
   Dialog,
   DialogContent,
@@ -19,92 +19,278 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../components/ui/dialog";
-import type { ComparisonBarPoint, NightProfile } from "../components/Sleep/types";
+import type { ComparisonBarPoint, NightProfile, StagePoint, WeeklyDataPoint } from "../components/Sleep/types";
 import { WeeklySleepChart } from "../components/Sleep/WeeklySleepChart";
 
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+const calculateRecoveryScore = (totalHours: number, deepHours: number, remHours: number) => {
+  const baseHours = Math.min((totalHours / 8) * 40, 40);
+  const physicalRepair = Math.min((deepHours / 1.5) * 30, 30);
+  const mentalRepair = Math.min((remHours / 1.5) * 30, 30);
+
+  return Math.round(clamp(baseHours + physicalRepair + mentalRepair, 0, 100));
+};
+
+const formatClock = (value?: string | null) => {
+  if (!value) return "--";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "--";
+
+  return date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+};
+
+const formatWeekday = (value?: string | null) => {
+  if (!value) return "--";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "--";
+
+  return date.toLocaleDateString("en-US", { weekday: "short" });
+};
+
+const formatLongDate = (value?: string | null) => {
+  if (!value) return "--";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "--";
+
+  return date.toLocaleDateString("en-US", { day: "2-digit", month: "short" });
+};
+
+const parseRecoverySignals = (value: unknown): Array<{ time: string; spo2: number; stress: number }> => {
+  if (!value) return [];
+
+  try {
+    const parsed = typeof value === "string" ? JSON.parse(value) : value;
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed
+      .map((point) => ({
+        time: String(point?.time ?? ""),
+        spo2: Number(point?.spo2 ?? 0),
+        stress: Number(point?.stress ?? 0),
+      }))
+      .filter((point) => point.time.length > 0);
+  } catch {
+    return [];
+  }
+};
+
+const buildStageTimeline = (durationMinutes: number, quality: number): StagePoint[] => {
+  const sampleCount = 16;
+  const basePattern = [1, 2, 2, 3, 4, 3, 2, 4];
+  const offset = quality % basePattern.length;
+
+  return Array.from({ length: sampleCount }, (_, index) => {
+    const minutesFromStart = Math.round((durationMinutes / Math.max(sampleCount - 1, 1)) * index);
+    const totalMinutes = 23 * 60 + minutesFromStart;
+    const hours = Math.floor((totalMinutes / 60) % 24);
+    const minutes = totalMinutes % 60;
+
+    return {
+      time: `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`,
+      value: basePattern[(index + offset) % basePattern.length],
+    };
+  });
+};
+
+const buildNightProfile = (entry: any, isLatest: boolean): NightProfile => {
+  const durationMinutes = Number(entry.duration_minutes ?? 0);
+  const deepMinutes = Number(entry.deep_minutes ?? 0);
+  const remMinutes = Number(entry.rem_minutes ?? 0);
+  const awakeMinutes = Number(entry.awake_minutes ?? 0);
+  const totalHours = durationMinutes > 0 ? Math.round((durationMinutes / 60) * 10) / 10 : 0;
+  const deepHours = deepMinutes > 0 ? Math.round((deepMinutes / 60) * 10) / 10 : 0;
+  const remHours = remMinutes > 0 ? Math.round((remMinutes / 60) * 10) / 10 : 0;
+  const quality = calculateRecoveryScore(totalHours, deepHours, remHours);
+  const deepPercent = durationMinutes > 0 ? Math.round((deepMinutes / durationMinutes) * 100) : 0;
+  const spo2Avg = clamp(92 + Math.round(quality / 10), 90, 99);
+  const recoverySignals = parseRecoverySignals(entry.recovery_signals ?? entry.recoverySignals);
+  const stressAvg =
+    recoverySignals.length > 0
+      ? Math.round(recoverySignals.reduce((sum, point) => sum + point.stress, 0) / recoverySignals.length)
+      : clamp(100 - quality + Math.round(awakeMinutes / 4), 0, 100);
+
+  return {
+    id: String(entry.id ?? entry.sleep_date ?? entry.created_at),
+    dayLabel: isLatest ? "Today" : formatWeekday(entry.sleep_date ?? entry.created_at ?? entry.fell_asleep_at),
+    badge: `${formatLongDate(entry.sleep_date ?? entry.created_at ?? entry.fell_asleep_at)} sleep`,
+    bedtime: formatClock(entry.fell_asleep_at),
+    wake: formatClock(entry.woke_up_at),
+    totalHours,
+    quality,
+    deepHours,
+    deepPercent,
+    remHours,
+    awakenings: Math.max(0, Math.round(awakeMinutes / 30)),
+    focusRisk: quality >= 80 ? "Low" : "High",
+    spo2Avg,
+    stressAvg,
+    syncStatus: "Synced",
+    syncLatencySec: 1.4,
+    stages: buildStageTimeline(durationMinutes || 420, quality || 70),
+    recoverySignals,
+  };
+};
+
+const buildWeeklyData = (entries: any[]): WeeklyDataPoint[] =>
+  entries.slice(0, 7).reverse().map((entry, index) => ({
+    id: index + 1,
+    day: formatWeekday(entry.sleep_date ?? entry.created_at ?? entry.fell_asleep_at),
+    hours: Math.round((Number(entry.duration_minutes ?? 0) / 60) * 10) / 10,
+    quality: Number(entry.sleep_score ?? 0),
+  }));
+
 export default function Sleep() {
-  const [selectedNightId, setSelectedNightId] = useState<NightProfile["id"]>("Wed");
-  const [firstNightId, setFirstNightId] = useState<NightProfile["id"]>("Tue");
-  const [secondNightId, setSecondNightId] = useState<NightProfile["id"]>("Sun");
+  const [selectedNightId, setSelectedNightId] = useState<NightProfile["id"]>("");
+  const [firstNightId, setFirstNightId] = useState<NightProfile["id"]>("");
+  const [secondNightId, setSecondNightId] = useState<NightProfile["id"]>("");
+  const [nightProfiles, setNightProfiles] = useState<NightProfile[]>([]);
+  const [weeklyData, setWeeklyData] = useState<WeeklyDataPoint[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const userId = getCurrentUserId();
+
+  // Load sleep data from API
+  const loadSleepData = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const sleepHistory = await sleepApi.getSleepByUserId(userId, 14);
+      const normalizedHistory = [...sleepHistory].sort(
+        (left, right) =>
+          new Date(right.sleep_date ?? right.created_at ?? right.fell_asleep_at).getTime() -
+          new Date(left.sleep_date ?? left.created_at ?? left.fell_asleep_at).getTime(),
+      );
+
+      const apiProfiles = normalizedHistory.map((entry: any, index: number) => buildNightProfile(entry, index === 0));
+      const latestNightId = apiProfiles[0]?.id ?? "";
+
+      setNightProfiles(apiProfiles);
+      setWeeklyData(buildWeeklyData(normalizedHistory));
+
+      if (apiProfiles.length > 0) {
+        setSelectedNightId((current) => (apiProfiles.some((profile) => profile.id === current) ? current : latestNightId));
+        setFirstNightId((current) => (apiProfiles.some((profile) => profile.id === current) ? current : apiProfiles[0].id));
+        setSecondNightId((current) =>
+          apiProfiles.some((profile) => profile.id === current)
+            ? current
+            : (apiProfiles[1]?.id ?? apiProfiles[0].id),
+        );
+      } else {
+        setSelectedNightId("");
+        setFirstNightId("");
+        setSecondNightId("");
+      }
+    } catch (error) {
+      console.error("Error loading sleep data:", error);
+      setNightProfiles([]);
+      setWeeklyData([]);
+      setError((error as Error).message || "Failed to load sleep data.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSleepData();
+  }, [userId]);
 
   const selectedProfile = useMemo(
     () => nightProfiles.find((profile) => profile.id === selectedNightId) ?? nightProfiles[0],
-    [selectedNightId],
+    [selectedNightId, nightProfiles],
   );
 
   const firstProfile = useMemo(
     () => nightProfiles.find((profile) => profile.id === firstNightId) ?? nightProfiles[0],
-    [firstNightId],
+    [firstNightId, nightProfiles],
   );
 
   const secondProfile = useMemo(
     () => nightProfiles.find((profile) => profile.id === secondNightId) ?? nightProfiles[1],
-    [secondNightId],
+    [secondNightId, nightProfiles],
   );
 
-  const deepSleepDelta = firstProfile.deepPercent - secondProfile.deepPercent;
-  const qualityDelta = firstProfile.quality - secondProfile.quality;
+  const latestNightId = nightProfiles[0]?.id;
+
+  const deepSleepDelta = (firstProfile?.deepPercent ?? 0) - (secondProfile?.deepPercent ?? 0);
+  const qualityDelta = (firstProfile?.quality ?? 0) - (secondProfile?.quality ?? 0);
 
   const comparisonBars = useMemo<ComparisonBarPoint[]>(
     () => [
       {
         metric: "Total Sleep (h)",
-        nightA: firstProfile.totalHours,
-        nightB: secondProfile.totalHours,
+        nightA: firstProfile?.totalHours ?? 0,
+        nightB: secondProfile?.totalHours ?? 0,
       },
       {
         metric: "Deep Sleep (%)",
-        nightA: firstProfile.deepPercent,
-        nightB: secondProfile.deepPercent,
+        nightA: firstProfile?.deepPercent ?? 0,
+        nightB: secondProfile?.deepPercent ?? 0,
       },
       {
         metric: "Sleep Quality",
-        nightA: firstProfile.quality,
-        nightB: secondProfile.quality,
+        nightA: firstProfile?.quality ?? 0,
+        nightB: secondProfile?.quality ?? 0,
       },
       {
         metric: "Awakenings",
-        nightA: firstProfile.awakenings,
-        nightB: secondProfile.awakenings,
+        nightA: firstProfile?.awakenings ?? 0,
+        nightB: secondProfile?.awakenings ?? 0,
       },
     ],
     [firstProfile, secondProfile],
   );
 
-  const readinessByNight: Record<NightProfile["id"], { restingHrDelta: number; recoveryScore: number }> = {
-    Mon: { restingHrDelta: 2, recoveryScore: 88 },
-    Tue: { restingHrDelta: 6, recoveryScore: 68 },
-    Wed: { restingHrDelta: 5, recoveryScore: 75 },
-    Thu: { restingHrDelta: 3, recoveryScore: 84 },
-    Fri: { restingHrDelta: 5, recoveryScore: 72 },
-    Sat: { restingHrDelta: 1, recoveryScore: 92 },
-    Sun: { restingHrDelta: 2, recoveryScore: 86 },
-  };
+  if (isLoading) {
+    return (
+      <div className="p-8 max-w-7xl mx-auto">
+        <div className="mb-5">
+          <h1 className="text-[28px] font-bold text-[#273240] mb-1">Sleep Tracking</h1>
+        </div>
+        <Card className="p-8 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
+          <Spinner message="Loading sleep data..." />
+        </Card>
+      </div>
+    );
+  }
 
-  const selectedReadiness = readinessByNight[selectedNightId] ?? { restingHrDelta: 3, recoveryScore: 85 };
+  if (error) {
+    return (
+      <div className="p-8 max-w-7xl mx-auto">
+        <div className="mb-5">
+          <h1 className="text-[28px] font-bold text-[#273240] mb-1">Sleep Tracking</h1>
+        </div>
+        <ErrorBanner message={error} onRetry={loadSleepData} />
+      </div>
+    );
+  }
 
+  if (nightProfiles.length === 0) {
+    return (
+      <div className="p-8 max-w-7xl mx-auto">
+        <div className="mb-5">
+          <h1 className="text-[28px] font-bold text-[#273240] mb-1">Sleep Tracking</h1>
+        </div>
+        <Card className="p-8 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
+          <p className="text-[#627B87]">No sleep data available yet for user {userId}.</p>
+        </Card>
+      </div>
+    );
+  }
+
+  const selectedLabel = selectedProfile?.id === latestNightId ? "Today" : selectedProfile?.dayLabel ?? "Sleep";
   return (
-    <div className="p-6">
+    <div className="p-8 max-w-7xl mx-auto">
       <div className="mb-5">
         <h1 className="text-[28px] font-bold text-[#273240] mb-1">Sleep Tracking</h1>
-        <p className="text-[#627B87] text-[14px]">Understand your sleep patterns for better rest</p>
       </div>
-
-      <Card className="mb-5 overflow-hidden border border-[#E5E7EB] rounded-xl shadow-sm">
-        <div className="relative h-[170px]">
-          <ImageWithFallback
-            src="https://images.unsplash.com/photo-1758273239288-9b60777397c5?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxwZXJzb24lMjBzbGVlcGluZyUyMGJlZHxlbnwxfHx8fDE3NzM1OTI3ODd8MA&ixlib=rb-4.1.0&q=80&w=1080&utm_source=figma&utm_medium=referral"
-            alt="Sleeping"
-            className="w-full h-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent flex items-end">
-            <div className="p-4">
-              <p className="text-white text-[20px] font-bold">Quality Sleep Matters</p>
-              <p className="text-white/80 text-[13px]">Track and improve your sleep quality</p>
-            </div>
-          </div>
-        </div>
-      </Card>
 
       <Card className="mb-5 p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -118,12 +304,12 @@ export default function Sleep() {
               >
                 {nightProfiles.map((profile) => (
                   <option key={profile.id} value={profile.id}>
-                    {profile.dayLabel}
+                    {profile.id === latestNightId ? "Today" : profile.dayLabel}
                   </option>
                 ))}
               </select>
             </label>
-            <p className="text-[12px] text-[#627B87]">Showing insights for {selectedProfile.dayLabel}</p>
+            <p className="text-[12px] text-[#627B87]">Showing insights for {selectedLabel}</p>
           </div>
 
           <Dialog>
@@ -145,8 +331,8 @@ export default function Sleep() {
                 nightProfiles={nightProfiles}
                 firstNightId={firstNightId}
                 secondNightId={secondNightId}
-                firstProfile={firstProfile}
-                secondProfile={secondProfile}
+                firstProfile={firstProfile ?? nightProfiles[0]}
+                secondProfile={secondProfile ?? nightProfiles[0]}
                 deepSleepDelta={deepSleepDelta}
                 qualityDelta={qualityDelta}
                 comparisonBars={comparisonBars}
@@ -159,45 +345,22 @@ export default function Sleep() {
       </Card>
 
       <SleepStatsGrid profile={selectedProfile} />
-      <Card className="p-3 border border-[#D1FAE5] bg-[#ECFDF5] rounded-xl shadow-sm mb-5">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <div>
-            <p className="text-[13px] font-semibold text-[#065F46] flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4" />
-              Wearable to App Sync: {selectedProfile.syncStatus}
-            </p>
-            <p className="text-[11px] text-[#047857] mt-1">
-              Data continuity 100% with no interruptions in transfer during the night.
-            </p>
+
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-5 items-stretch">
+        <Card className="flex flex-col border border-[#E5E7EB] rounded-xl bg-white shadow-sm overflow-hidden h-full">
+          <SleepStageChart data={selectedProfile.stages} />
+          <div className="px-4">
+            <div className="h-[1px] bg-[#E5E7EB] w-full" />
           </div>
-          <div className="flex items-center gap-3 text-[11px] text-[#065F46]">
-            <span className="flex items-center gap-1.5">
-              <Watch className="w-4 h-4" /> Wearable online
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Smartphone className="w-4 h-4" />
-              Latency {selectedProfile.syncLatencySec.toFixed(1)}s
-            </span>
-          </div>
+          <SleepScheduleAdvisor profiles={nightProfiles} />
+        </Card>
+        <div className="h-full">
+          <SleepRecoveryCorrelationChart profile={selectedProfile} />
         </div>
-      </Card>
-
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-5">
-        <SleepStageChart data={selectedProfile.stages} />
-        <SleepRecoveryCorrelationChart profile={selectedProfile} />
-      </div>
-
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-5">
-        <SleepScheduleAdvisor profiles={nightProfiles} />
-        <TrainingReadinessCard
-          sleepQuality={selectedProfile.quality}
-          restingHrDelta={selectedReadiness.restingHrDelta}
-          recoveryScore={selectedReadiness.recoveryScore}
-        />
       </div>
 
       <WeeklySleepChart data={weeklyData} />
-      <SleepTips />
+      
     </div>
   );
 }

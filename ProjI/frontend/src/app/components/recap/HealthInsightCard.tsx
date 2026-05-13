@@ -23,14 +23,14 @@ export function HealthInsightCard({ insight }: InsightProps) {
   };
 
   return (
-    <Card className={`p-5 rounded-xl border ${statusColors[insight.status]}`}>
-      <div className="flex items-center justify-between mb-2">
-        <h3 className="text-[15px] font-semibold text-[#273240]">{insight.category}</h3>
-        <Badge variant="outline" className={`text-[10px] uppercase px-2 py-0.5 ${badgeColors[insight.status]}`}>
+    <Card className={`p-2.5 rounded-xl border flex flex-col gap-1 ${statusColors[insight.status]}`}>
+      <div className="flex items-center gap-2">
+        <Badge variant="outline" className={`text-[9px] uppercase px-1.5 py-0 font-bold tracking-wider ${badgeColors[insight.status]}`}>
           {insight.status}
         </Badge>
+        <h3 className="text-[13px] font-semibold text-[#273240]">{insight.category}</h3>
       </div>
-      <p className="text-[13px] text-[#627B87] leading-relaxed">{insight.message}</p>
+      <p className="text-[11px] text-[#627B87] leading-tight line-clamp-2">{insight.message}</p>
     </Card>
   );
 }

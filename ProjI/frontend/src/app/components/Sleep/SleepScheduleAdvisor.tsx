@@ -7,7 +7,6 @@ type SleepScheduleAdvisorProps = {
   profiles: NightProfile[];
 };
 
-const sleepTargets = [7.5, 8, 8.5];
 
 function parseTimeToMinutes(time: string) {
   const [clock, meridiem] = time.split(" ");
@@ -39,9 +38,11 @@ function averageMinutes(values: number[]) {
   return Math.round(sum / values.length);
 }
 
-export function SleepScheduleAdvisor({ profiles }: SleepScheduleAdvisorProps) {
-  const [targetHours, setTargetHours] = useState(8);
+function calculateBedtime(wakeMinutes: number, cycles: number, sleepLatencyMinutes = 15) {
+  return wakeMinutes - cycles * 90 - sleepLatencyMinutes;
+}
 
+export function SleepScheduleAdvisor({ profiles }: SleepScheduleAdvisorProps) {
   const historicalWake = useMemo(
     () => averageMinutes(profiles.map((profile) => parseTimeToMinutes(profile.wake))),
     [profiles],
@@ -53,65 +54,60 @@ export function SleepScheduleAdvisor({ profiles }: SleepScheduleAdvisorProps) {
   );
 
   const recommendedWake = historicalWake;
-  const recommendedBed = recommendedWake - Math.round(targetHours * 60);
-
-  const consistencyDelta = Math.abs(recommendedBed - historicalBed);
+  const idealBedForSixCycles = calculateBedtime(recommendedWake, 6);
+  const sweetSpotBedForFiveCycles = calculateBedtime(recommendedWake, 5);
+  const emergencyBedForFourCycles = calculateBedtime(recommendedWake, 4);
 
   return (
-    <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
-        <div>
-          <h3 className="text-[16px] font-semibold text-[#273240]">Sleep Time Recommendation</h3>
-          <p className="text-[12px] text-[#627B87] mt-1">
-            Based on your previous nights, this assistant suggests an ideal bedtime and wake-up time.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {sleepTargets.map((hours) => (
-            <button
-              key={hours}
-              type="button"
-              onClick={() => setTargetHours(hours)}
-              className={`rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors ${
-                targetHours === hours
-                  ? "border-[#707FDD] bg-[#707FDD]/10 text-[#5a6acf]"
-                  : "border-[#E5E7EB] text-[#627B87] hover:bg-[#F8FAFC]"
-              }`}
-            >
-              {hours}h target
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
-        <Card className="p-3 border border-[#C7D2FE] bg-[#EEF2FF] rounded-xl">
-          <p className="text-[11px] uppercase tracking-wide text-[#5B21B6] mb-1.5">Tonight bedtime</p>
-          <p className="text-[24px] font-bold text-[#3730A3] flex items-center gap-2">
-            <MoonStar className="w-5 h-5" /> {formatMinutesToClock(recommendedBed)}
-          </p>
-          <p className="text-[12px] text-[#4C1D95] mt-1">Recommended to hit your {targetHours}h sleep target.</p>
-        </Card>
-
-        <Card className="p-3 border border-[#BFDBFE] bg-[#EFF6FF] rounded-xl">
-          <p className="text-[11px] uppercase tracking-wide text-[#1D4ED8] mb-1.5">Suggested wake-up</p>
-          <p className="text-[24px] font-bold text-[#1E3A8A] flex items-center gap-2">
-            <Sunrise className="w-5 h-5" /> {formatMinutesToClock(recommendedWake)}
-          </p>
-          <p className="text-[12px] text-[#1E40AF] mt-1">Aligned with your recent average wake pattern.</p>
-        </Card>
-      </div>
-
-      <div className="rounded-lg border border-[#E5E7EB] bg-[#F8FAFC] p-3">
-        <p className="text-[12px] text-[#273240] font-medium flex items-center gap-1.5">
-          <AlarmClock className="w-4 h-4 text-[#707FDD]" />
-          Schedule consistency insight
-        </p>
-        <p className="text-[11px] text-[#627B87] mt-1 leading-5">
-          Your recommended bedtime is {Math.round(consistencyDelta / 60)}h away from your historical bedtime average.
-          Keeping this window stable improves sleep quality and recovery consistency.
+    <div className="p-3 flex flex-col flex-1 justify-center">
+      <div className="mb-3">
+        <h3 className="text-[16px] font-semibold text-[#273240]">Sleep Time Recommendation</h3>
+        <p className="text-[12px] text-[#627B87] mt-1">
+          Based on 90-minute cycles plus 15 minutes to fall asleep.
         </p>
       </div>
-    </Card>
+
+      <div className="flex items-center gap-4 border border-[#E5E7EB] bg-[#F8FAFC] rounded-lg p-3 mb-3">
+        <div className="flex-1 flex items-center gap-3">
+          <div className="p-2 bg-[#EEF2FF] rounded-lg">
+             <MoonStar className="w-5 h-5 text-[#3730A3]" />
+          </div>
+          <div>
+            <p className="text-[11px] uppercase tracking-wide text-[#5B21B6]">Best bedtime</p>
+            <p className="text-[18px] font-bold text-[#3730A3]">{formatMinutesToClock(idealBedForSixCycles)}</p>
+          </div>
+        </div>
+        
+        <div className="w-[1px] h-10 bg-[#E5E7EB]"></div>
+        
+        <div className="flex-1 flex items-center gap-3">
+          <div className="p-2 bg-[#EFF6FF] rounded-lg">
+             <Sunrise className="w-5 h-5 text-[#1E3A8A]" />
+          </div>
+          <div>
+            <p className="text-[11px] uppercase tracking-wide text-[#1D4ED8]">Wake-up</p>
+            <p className="text-[18px] font-bold text-[#1E3A8A]">{formatMinutesToClock(recommendedWake)}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[12px]">
+        <div className="rounded-lg border border-[#E5E7EB] bg-white p-2">
+          <p className="text-[#627B87] uppercase tracking-wide">6 cycles</p>
+          <p className="font-semibold text-[#273240] mt-1">{formatMinutesToClock(idealBedForSixCycles)}</p>
+          <p className="text-[#627B87] mt-1">About 9 hours total</p>
+        </div>
+        <div className="rounded-lg border border-[#E5E7EB] bg-white p-2">
+          <p className="text-[#627B87] uppercase tracking-wide">5 cycles</p>
+          <p className="font-semibold text-[#273240] mt-1">{formatMinutesToClock(sweetSpotBedForFiveCycles)}</p>
+          <p className="text-[#627B87] mt-1">About 7.5 hours total</p>
+        </div>
+        <div className="rounded-lg border border-[#E5E7EB] bg-white p-2">
+          <p className="text-[#627B87] uppercase tracking-wide">4 cycles</p>
+          <p className="font-semibold text-[#273240] mt-1">{formatMinutesToClock(emergencyBedForFourCycles)}</p>
+          <p className="text-[#B45309] mt-1">Not recommended</p>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -1,105 +1,58 @@
 package deti.ua.ies.backend.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 
 @Entity
-@Getter 
-@Setter 
 @Table(name = "activities")
+@Getter
+@Setter
+@NoArgsConstructor
 public class Activity {
-    
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @JsonProperty("id")
     private Integer id;
 
     @Column(name = "user_id", nullable = false)
+    @JsonProperty("user_id")
     private Integer userId;
 
     @Column(name = "activity_type", nullable = false)
+    @JsonProperty("activity_type")
     private String activityType;
 
+    @Column(name = "custom_name")
+    @JsonProperty("custom_name")
+    private String customName;
+
     @Column(name = "started_at", nullable = false)
+    @JsonProperty("started_at")
     private OffsetDateTime startedAt;
 
     @Column(name = "ended_at")
+    @JsonProperty("ended_at")
     private OffsetDateTime endedAt;
 
     @Column(name = "calories_burned")
+    @JsonProperty("calories_burned")
     private BigDecimal caloriesBurned;
 
     @Column(name = "distance_km")
+    @JsonProperty("distance_km")
     private BigDecimal distanceKm;
 
+    @Column(name = "avg_heart_rate")
+    @JsonProperty("avg_heart_rate")
+    private Integer avgHeartRate;
+
+    @JsonProperty("steps")
     private Integer steps;
-
-    public Integer getId() {
-        return id;
-    }
-
-    public void setId(Integer id) {
-        this.id = id;
-    }
-
-    public Integer getUserId() {
-        return userId;
-    }
-
-    public void setUserId(Integer userId) {
-        this.userId = userId;
-    }
-
-    public String getActivityType() {
-        return activityType;
-    }
-
-    public void setActivityType(String activityType) {
-        this.activityType = activityType;
-    }
-
-    public OffsetDateTime getStartedAt() {
-        return startedAt;
-    }
-
-    public void setStartedAt(OffsetDateTime startedAt) {
-        this.startedAt = startedAt;
-    }
-
-    public OffsetDateTime getEndedAt() {
-        return endedAt;
-    }
-
-    public void setEndedAt(OffsetDateTime endedAt) {
-        this.endedAt = endedAt;
-    }
-
-    public BigDecimal getCaloriesBurned() {
-        return caloriesBurned;
-    }
-
-    public void setCaloriesBurned(BigDecimal caloriesBurned) {
-        this.caloriesBurned = caloriesBurned;
-    }
-
-    public BigDecimal getDistanceKm() {
-        return distanceKm;
-    }
-
-    public void setDistanceKm(BigDecimal distanceKm) {
-        this.distanceKm = distanceKm;
-    }
-
-    public Integer getSteps() {
-        return steps;
-    }
-
-    public void setSteps(Integer steps) {
-        this.steps = steps;
-    }
-    
-    public Activity() {}
 }

@@ -8,6 +8,7 @@
 # Build output
 **/dist/
 **/build/
+**/target/
 
 # Logs
 npm-debug.log*
@@ -23,3 +24,21 @@ pnpm-debug.log*
 # OS files
 .DS_Store
 Thumbs.db
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*.iml
+*.iws
+*.ipr
+
+# Python
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
+.pytest_cache/
+.coverage
+htmlcov/

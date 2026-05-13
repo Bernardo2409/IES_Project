@@ -18,18 +18,48 @@ By analysing data from wearables, the system classifies health into quality tier
 
 
 ## Architeture Diagram
-*Updated diagram for each iteration.*
+![Architecture Diagram](./architecture-diagram.png)
 
 ## [Project] Bookmarks
 * **Management Board (Backlog):** [GitHub Projects Board](https://github.com/orgs/detiuaveiro/projects/206)
 * **Project Report (Cloud):** [Google Docs Report](https://docs.google.com/document/d/1uMxXV7Tdxcwq_b4ELE5UtShMr1-6lRgo/edit?usp=sharing)
+## Setup and Running (Docker)
 
-## Database setup
+The project is fully containerized, meaning **you do not need to install Java, Node.js, or PostgreSQL** on your local machine. Everything is handled by Docker.
 
-The backend uses PostgreSQL through Docker Compose.
+### 1. Clone the repository
+```bash
+git clone https://github.com/detiuaveiro/ies2526-group-project-G503.git
+cd ies2526-group-project-G503
+```
 
-- Start the database and backend with `docker compose up db backend` from `ProjI/`.
-- Apply the schema migrations with `npm run migrate` inside `ProjI/backend`.
-- Connection settings are read from `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, and `PGPASSWORD`.
+### 2. Configuration (Optional)
+The system is pre-configured with default values. If you wish to customize database credentials or ports, create a `.env` file in the `ProjI/` directory:
 
+- **macOS / Linux / Git Bash:**
+  ```bash
+  cd ProjI
+  cp .env.example .env
+  ```
+- **Windows (PowerShell):**
+  ```powershell
+  cd ProjI
+  copy .env.example .env
+  ```
+
+### 3. Launch the Project
+From the `ProjI/` directory, run:
+```bash
+docker compose up --build
+```
+
+---
+
+## Accessing the Application
+Once the containers are running, you can access the services at:
+
+- **Frontend (Interface):** [http://localhost:5173](http://localhost:5173)
+- **Backend API:** [http://localhost:8080](http://localhost:8080)
+- **Swagger Documentation:** [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
+- **RabbitMQ Management UI:** [http://localhost:15672](http://localhost:15672)
 

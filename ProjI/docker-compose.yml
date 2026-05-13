@@ -10,27 +10,60 @@ services:
       POSTGRES_DB: ${DB_NAME:-ies_project}
     volumes:
       - pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    restart: unless-stopped
+    ports:
+      - "5672:5672"   # AMQP port
+      - "15672:15672" # Management UI
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
 
   backend:
     build: ./backend
     ports:
-      - "8080:8080" # Spring Boot default port
+      - "8080:8080"
     environment:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-ies_project}
       - SPRING_DATASOURCE_USERNAME=${DB_USER:-postgres}
       - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-postgres}
       - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - SPRING_RABBITMQ_HOST=rabbitmq
+    depends_on:
+      db:
+        condition: service_started
+      keycloak:
+        condition: service_healthy
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    container_name: keycloak
+    command: start-dev --import-realm
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/ies_project
+      KC_DB_USERNAME: ${DB_USER:-postgres}
+      KC_DB_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json
     depends_on:
       - db
+      - rabbitmq
+    healthcheck:
+      test: ["CMD-SHELL", "cat /dev/null > /dev/tcp/localhost/8080 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
 
   frontend:
     build: ./frontend
-    command: sh -c "npm install && npm run dev -- --host"
     ports:
       - "5173:5173"
     volumes:
@@ -40,6 +73,84 @@ services:
       - backend
     stdin_open: true
     tty: true
+
+  sensor:
+    image: python:3.12-slim
+    working_dir: /app
+    command: sh -c "pip install --no-cache-dir requests pika && python /app/heart_rate_sensor.py"
+    volumes:
+      - ./sensors:/app
+    environment:
+      - ACTIVE_USERS_URL=http://backend:8080/api/users/active
+      - RABBITMQ_HOST=rabbitmq
+      - USER_ID=4
+      - INTERVAL=1
+    depends_on:
+      - backend
+      - rabbitmq
+    restart: unless-stopped
+
+  movement-sensor:
+    image: python:3.12-slim
+    working_dir: /app
+    command: sh -c "pip install --no-cache-dir requests pika && python /app/movement_sensor.py"
+    volumes:
+      - ./sensors:/app
+    environment:
+      - ACTIVE_USERS_URL=http://backend:8080/api/users/active
+      - RABBITMQ_HOST=rabbitmq
+      - USER_ID=4
+      - INTERVAL=2
+    depends_on:
+      - backend
+      - rabbitmq
+    restart: unless-stopped
+
+  spo2-sensor:
+    image: python:3.12-slim
+    working_dir: /app
+    command: sh -c "pip install --no-cache-dir requests pika && python /app/spo2_sensor.py"
+    volumes:
+      - ./sensors:/app
+    environment:
+      - ACTIVE_USERS_URL=http://backend:8080/api/users/active
+      - RABBITMQ_HOST=rabbitmq
+      - USER_ID=3
+      - INTERVAL=10
+    depends_on:
+      - backend
+      - rabbitmq
+    restart: unless-stopped
+
+  sweat-sensor:
+    image: python:3.12-slim
+    working_dir: /app
+    command: sh -c "pip install --no-cache-dir requests pika && python /app/sweat_sensor.py"
+    volumes:
+      - ./sensors:/app
+    environment:
+      - ACTIVE_USERS_URL=http://backend:8080/api/users/active
+      - RABBITMQ_HOST=rabbitmq
+      - USER_ID=3
+      - INTERVAL=20
+    depends_on:
+      - backend
+      - rabbitmq
+    restart: unless-stopped
+
+  sleep-generator:
+    image: python:3.12-slim
+    working_dir: /app
+    command: sh -c "pip install --no-cache-dir requests && python /app/sleep_generator.py"
+    volumes:
+      - ./sensors:/app
+    environment:
+      - BACKEND_BASE=http://backend:8080/api
+      - ALL_USERS_URL=http://backend:8080/api/users
+      - USER_ID=3
+    depends_on:
+      - backend
+    restart: "no"
 
 volumes:
   pgdata:

@@ -1,15 +1,17 @@
-import { NavLink } from "react-router";
-import { BarChart3, Activity, FileText, Moon, HelpCircle, Settings, Menu } from "lucide-react";
+import { NavLink } from "react-router-dom";
+import { BarChart3, Activity, FileText, Moon, HelpCircle, Settings, Menu, ShieldCheck } from "lucide-react";
+import { authApi } from "../api";
 
 const menuItems = [
-  { path: "/", label: "Dashboard", icon: BarChart3 },
-  { path: "/activity", label: "Activity", icon: Activity },
-  { path: "/recap", label: "Recap", icon: FileText },
-  { path: "/sleep", label: "Sleep", icon: Moon },
+  { path: "/dashboard", label: "Dashboard", icon: BarChart3 },
+  { path: "/dashboard/activity", label: "Activity", icon: Activity },
+  { path: "/dashboard/recap", label: "Recap", icon: FileText },
+  { path: "/dashboard/sleep", label: "Sleep", icon: Moon },
 ];
 
 const otherItems = [
-  { path: "/help", label: "Help", icon: HelpCircle },
+  { path: "/dashboard/help", label: "Help", icon: HelpCircle },
+  { path: "/dashboard/admin/users", label: "Admin Users", icon: ShieldCheck },
 ];
 
 interface NavigationSidebarProps {
@@ -81,7 +83,14 @@ export default function NavigationSidebar({ isOpen, onToggle }: NavigationSideba
       <div className="px-6 mt-8">
         <p className="text-[11px] text-[#082431] opacity-50 tracking-[1px] mb-4 font-['Poppins',sans-serif]">OTHERS</p>
         <nav className="space-y-2">
-          {otherItems.map((item) => (
+          {otherItems
+            .filter(item => {
+              if (item.path === "/dashboard/admin/users") {
+                return authApi.getRoles().includes("admin");
+              }
+              return true;
+            })
+            .map((item) => (
             <NavLink
               key={item.path}
               to={item.path}
