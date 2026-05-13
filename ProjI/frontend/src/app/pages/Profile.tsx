@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { getAuthenticatedUser, userApi, emergencyContactApi, User, authApi } from "../api";
-import { Trash2, Plus, UserPlus, ArrowLeft } from "lucide-react";
+import { Trash2, Plus, UserPlus, ArrowLeft, ShieldAlert } from "lucide-react";
 import { useParams, useNavigate } from "react-router-dom";
+import { Skeleton } from "../components/ui/skeleton";
 
 export default function Profile() {
   const { id: profileId } = useParams();
@@ -65,6 +66,11 @@ export default function Profile() {
   const handleAddContact = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+
+    if (contacts.length >= 1) {
+      setMessage({ type: "error", text: "You can only have one emergency contact." });
+      return;
+    }
 
     const payload = {
       ...newContact,
@@ -159,10 +165,45 @@ export default function Profile() {
     );
   }
 
-  if (!user) {
+  if (isLoading || !user) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <p className="text-[#627B87]">Loading profile...</p>
+      <div className="max-w-4xl mx-auto p-8 animate-in fade-in duration-500">
+        <div className="mb-8 flex items-center justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-10 w-64" />
+            <Skeleton className="h-4 w-96" />
+          </div>
+        </div>
+
+        <div className="bg-white rounded-3xl p-8 border border-[#E0E9ED] shadow-sm">
+          <div className="flex items-center gap-6 mb-8 pb-8 border-b border-[#E0E9ED]">
+            <Skeleton className="w-24 h-24 rounded-full" />
+            <div className="space-y-2">
+              <Skeleton className="h-8 w-48" />
+              <Skeleton className="h-4 w-64" />
+              <Skeleton className="h-6 w-32 rounded-full" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-6">
+              <Skeleton className="h-6 w-32" />
+              <div className="space-y-4">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+              </div>
+            </div>
+            <div className="space-y-6">
+              <Skeleton className="h-6 w-48" />
+              <div className="space-y-4">
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -225,7 +266,7 @@ export default function Profile() {
                     value={formData.firstName || ""}
                     onChange={handleChange}
                     disabled={!isEditing}
-                    className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] disabled:bg-[#F8FAFB] disabled:text-[#627B87] transition-colors"
+                    className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] focus:ring-4 focus:ring-[#4CAF82]/10 disabled:bg-[#F8FAFB] disabled:text-[#627B87] transition-all"
                   />
                 </div>
                 <div>
@@ -236,7 +277,7 @@ export default function Profile() {
                     value={formData.lastName || ""}
                     onChange={handleChange}
                     disabled={!isEditing}
-                    className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] disabled:bg-[#F8FAFB] disabled:text-[#627B87] transition-colors"
+                    className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] focus:ring-4 focus:ring-[#4CAF82]/10 disabled:bg-[#F8FAFB] disabled:text-[#627B87] transition-all"
                   />
                 </div>
                 <div>
@@ -245,7 +286,7 @@ export default function Profile() {
                     type="email"
                     value={user.email}
                     disabled
-                    className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] bg-[#F8FAFB] text-[#627B87] cursor-not-allowed"
+                    className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] bg-[#F8FAFB] text-[#627B87] cursor-not-allowed transition-all"
                     title="Email cannot be changed"
                   />
                 </div>
@@ -267,7 +308,7 @@ export default function Profile() {
                     value={formData.weekly_steps_goal || ""}
                     onChange={handleChange}
                     disabled={!isEditing}
-                    className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] disabled:bg-[#F8FAFB] disabled:text-[#627B87] transition-colors"
+                    className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] focus:ring-4 focus:ring-[#4CAF82]/10 disabled:bg-[#F8FAFB] disabled:text-[#627B87] transition-all"
                   />
                 </div>
                 <div>
@@ -278,7 +319,7 @@ export default function Profile() {
                     value={formData.weekly_calories_goal || ""}
                     onChange={handleChange}
                     disabled={!isEditing}
-                    className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] disabled:bg-[#F8FAFB] disabled:text-[#627B87] transition-colors"
+                    className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] focus:ring-4 focus:ring-[#4CAF82]/10 disabled:bg-[#F8FAFB] disabled:text-[#627B87] transition-all"
                   />
                 </div>
                 <div>
@@ -289,7 +330,7 @@ export default function Profile() {
                     value={formData.weekly_active_minutes_goal || ""}
                     onChange={handleChange}
                     disabled={!isEditing}
-                    className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] disabled:bg-[#F8FAFB] disabled:text-[#627B87] transition-colors"
+                    className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] focus:ring-4 focus:ring-[#4CAF82]/10 disabled:bg-[#F8FAFB] disabled:text-[#627B87] transition-all"
                   />
                 </div>
               </div>
@@ -301,7 +342,7 @@ export default function Profile() {
               <button
                 type="button"
                 onClick={(e) => { e.preventDefault(); setIsEditing(true); }}
-                className="px-6 py-3 rounded-xl bg-[#1B3A4B] text-white font-semibold hover:bg-[#2a5268] transition-colors shadow-sm"
+                className="px-6 py-3 rounded-xl bg-[#1B3A4B] text-white font-semibold hover:bg-[#2a5268] focus:ring-4 focus:ring-[#1B3A4B]/20 transition-all shadow-sm active:scale-[0.97]"
               >
                 Edit Profile
               </button>
@@ -319,14 +360,14 @@ export default function Profile() {
                       weekly_active_minutes_goal: user.weekly_active_minutes_goal,
                     });
                   }}
-                  className="px-6 py-3 rounded-xl border border-[#E0E9ED] text-[#627B87] font-semibold hover:bg-[#F8FAFB] transition-colors"
+                  className="px-6 py-3 rounded-xl border border-[#E0E9ED] text-[#627B87] font-semibold hover:bg-[#F8FAFB] focus:ring-4 focus:ring-[#E0E9ED]/50 transition-all active:scale-[0.97]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="px-6 py-3 rounded-xl bg-[#4CAF82] text-white font-semibold hover:bg-[#3d8c68] transition-colors shadow-sm disabled:opacity-50"
+                  className="px-6 py-3 rounded-xl bg-[#4CAF82] text-white font-semibold hover:bg-[#3d8c68] focus:ring-4 focus:ring-[#4CAF82]/30 transition-all shadow-sm disabled:opacity-50 active:scale-[0.97]"
                 >
                   {isLoading ? "Saving..." : "Save Changes"}
                 </button>
@@ -343,10 +384,10 @@ export default function Profile() {
             <h2 className="text-xl font-bold text-[#1B3A4B]">Emergency Contacts</h2>
             <p className="text-sm text-[#627B87] mt-1">People to notify in case of high stress or heart rate anomalies.</p>
           </div>
-          {!isAddingContact && (
+          {!isAddingContact && contacts.length === 0 && (
             <button
               onClick={() => setIsAddingContact(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-[#F0F5F7] text-[#1B3A4B] rounded-xl hover:bg-[#E0E9ED] transition-colors font-medium text-sm"
+              className="flex items-center gap-2 px-4 py-2 bg-[#F0F5F7] text-[#1B3A4B] rounded-xl hover:bg-[#E0E9ED] focus:ring-4 focus:ring-[#1B3A4B]/10 transition-all font-medium text-sm active:scale-[0.97]"
             >
               <UserPlus className="w-4 h-4" />
               Add Contact
@@ -355,7 +396,7 @@ export default function Profile() {
         </div>
 
         {isAddingContact && (
-          <form onSubmit={handleAddContact} className="bg-[#F8FAFB] p-6 rounded-2xl mb-8 border border-[#E0E9ED]">
+          <form onSubmit={handleAddContact} className="bg-[#F8FAFB] p-6 rounded-2xl mb-8 border border-[#E0E9ED] animate-in slide-in-from-top-4 duration-300">
             <h3 className="font-semibold text-[#1B3A4B] mb-4 flex items-center gap-2">
               <Plus className="w-4 h-4" /> New Contact
             </h3>
@@ -367,7 +408,7 @@ export default function Profile() {
                   required
                   value={newContact.first_name}
                   onChange={(e) => setNewContact({ ...newContact, first_name: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-2 focus:ring-[#4CAF82] focus:border-[#4CAF82] outline-none transition-all"
+                  className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-4 focus:ring-[#4CAF82]/10 focus:border-[#4CAF82] outline-none transition-all"
                   placeholder="John"
                 />
               </div>
@@ -378,7 +419,7 @@ export default function Profile() {
                   required
                   value={newContact.last_name}
                   onChange={(e) => setNewContact({ ...newContact, last_name: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-2 focus:ring-[#4CAF82] focus:border-[#4CAF82] outline-none transition-all"
+                  className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-4 focus:ring-[#4CAF82]/10 focus:border-[#4CAF82] outline-none transition-all"
                   placeholder="Doe"
                 />
               </div>
@@ -388,7 +429,7 @@ export default function Profile() {
                   type="text"
                   value={newContact.relationship}
                   onChange={(e) => setNewContact({ ...newContact, relationship: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-2 focus:ring-[#4CAF82] focus:border-[#4CAF82] outline-none transition-all"
+                  className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-4 focus:ring-[#4CAF82]/10 focus:border-[#4CAF82] outline-none transition-all"
                   placeholder="Parent, Sibling, Friend..."
                 />
               </div>
@@ -399,7 +440,7 @@ export default function Profile() {
                   required
                   value={newContact.email}
                   onChange={(e) => setNewContact({ ...newContact, email: e.target.value })}
-                  className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-2 focus:ring-[#4CAF82] focus:border-[#4CAF82] outline-none transition-all"
+                  className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] focus:ring-4 focus:ring-[#4CAF82]/10 focus:border-[#4CAF82] outline-none transition-all"
                   placeholder="john.doe@example.com"
                 />
               </div>
@@ -408,13 +449,13 @@ export default function Profile() {
               <button
                 type="button"
                 onClick={() => setIsAddingContact(false)}
-                className="px-6 py-2 rounded-xl font-medium text-[#627B87] hover:bg-[#E0E9ED] transition-colors"
+                className="px-6 py-2 rounded-xl font-medium text-[#627B87] hover:bg-[#E0E9ED] transition-all active:scale-[0.97]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-6 py-2 rounded-xl font-medium text-white bg-[#1B3A4B] hover:bg-[#132A37] transition-colors"
+                className="px-6 py-2 rounded-xl font-medium text-white bg-[#1B3A4B] hover:bg-[#132A37] focus:ring-4 focus:ring-[#1B3A4B]/20 transition-all active:scale-[0.97]"
               >
                 Save Contact
               </button>
@@ -424,12 +465,22 @@ export default function Profile() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {contacts.length === 0 && !isAddingContact && (
-            <div className="col-span-full py-8 text-center text-[#627B87] bg-[#F8FAFB] rounded-2xl border border-dashed border-[#CFD8DC]">
-              No emergency contacts added yet.
+            <div className="col-span-full py-12 flex flex-col items-center justify-center text-center bg-[#F8FAFB] rounded-2xl border border-dashed border-[#CFD8DC] animate-in fade-in duration-500">
+              <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-sm mb-4">
+                <ShieldAlert className="w-8 h-8 text-[#A0B4BE]" />
+              </div>
+              <h4 className="text-[#1B3A4B] font-bold mb-1">Protect your health</h4>
+              <p className="text-[#627B87] text-sm max-w-xs mb-6">Add an emergency contact so we can notify them in case of heart rate or stress anomalies.</p>
+              <button
+                onClick={() => setIsAddingContact(true)}
+                className="px-6 py-2 bg-[#1B3A4B] text-white rounded-xl hover:bg-[#132A37] focus:ring-4 focus:ring-[#1B3A4B]/20 transition-all font-semibold text-sm shadow-md active:scale-[0.97]"
+              >
+                Add My First Contact
+              </button>
             </div>
           )}
           {contacts.map((contact) => (
-            <div key={contact.id} className="flex items-center justify-between p-4 rounded-2xl border border-[#E0E9ED] hover:border-[#4CAF82] transition-colors bg-white">
+            <div key={contact.id} className="flex items-center justify-between p-4 rounded-2xl border border-[#E0E9ED] hover:border-[#4CAF82] transition-all bg-white group">
               <div>
                 <div className="font-semibold text-[#1B3A4B]">{contact.first_name} {contact.last_name}</div>
                 <div className="text-sm text-[#627B87] mt-1">{contact.email}</div>
@@ -441,7 +492,7 @@ export default function Profile() {
               </div>
               <button
                 onClick={() => handleDeleteContact(contact.id)}
-                className="p-2 text-[#EF5350] hover:bg-[#FFEBEE] rounded-xl transition-colors"
+                className="p-2 text-[#EF5350] hover:bg-[#FFEBEE] rounded-xl transition-all active:scale-[0.9] opacity-0 group-hover:opacity-100 focus:opacity-100"
                 title="Remove Contact"
               >
                 <Trash2 className="w-5 h-5" />

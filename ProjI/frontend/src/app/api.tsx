@@ -1,3 +1,5 @@
+import emailjs from "@emailjs/browser";
+
 // Base URL for endpoints
 const API_READINGS_URL = "http://localhost:8080/api/readings";
 const API_USERS_URL = "http://localhost:8080/api/users";
@@ -423,10 +425,10 @@ export const readingApi = {
     }
   },
 
-  getHistory: async (type: ReadingType, userId: number = getCurrentUserId()) => {
+  getHistory: async (type: ReadingType, userId: number = getCurrentUserId(), limit: number = 100) => {
     try {
       const response = await apiFetch(
-        `${API_READINGS_URL}?userId=${userId}&type=${type}`
+        `${API_READINGS_URL}?userId=${userId}&type=${type}&limit=${limit}`
       );
 
       if (!response.ok) {
@@ -549,21 +551,40 @@ export const emergencyContactApi = {
 
 export interface EmailTemplateParams {
   to_email: string;
-  subject: string;
-  body: string;
+  subject?: string;
+  body?: string;
   [key: string]: unknown;
 }
 
 export const notificationApi = {
   sendEmail: async (templateParams: EmailTemplateParams): Promise<void> => {
+    console.log("[EmailJS] Attempting to send email with params:", templateParams);
     try {
-      const response = await apiFetch(`${BASE_URL}/notifications/send-email`, {
-        method: 'POST',
-        body: JSON.stringify(templateParams),
-      });
-      if (!response.ok) throw new Error("Error sending email");
-    } catch (error) {
-      console.error("notificationApi.sendEmail Error:", error);
+      const SERVICE_ID = "service_emergency";
+      const TEMPLATE_ID = "template_emergency_alert";
+      const PUBLIC_KEY = "BtxkA4JCQEzrfv1iL";
+
+      const response = await emailjs.send(
+        SERVICE_ID,
+        TEMPLATE_ID,
+        {
+          ...templateParams,
+          to_name: templateParams.to_name || "Contact",
+          user_name: templateParams.user_name || "User",
+          heart_rate: templateParams.heart_rate,
+          time: templateParams.time || new Date().toLocaleTimeString(),
+          to_email: templateParams.to_email
+        },
+        PUBLIC_KEY
+      );
+      
+      console.log("[EmailJS] Success!", response.status, response.text);
+    } catch (error: any) {
+      console.error("[EmailJS] Critical Error:", error);
+      if (error?.status === 401) console.error("[EmailJS] Error: Invalid Public Key (401)");
+      if (error?.status === 400) console.error("[EmailJS] Error: Check Service/Template IDs (400)");
+      if (error?.text) console.error("[EmailJS] Response Text:", error.text);
+      throw error;
     }
   }
 };

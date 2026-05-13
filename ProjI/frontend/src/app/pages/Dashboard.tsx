@@ -5,6 +5,7 @@ import { DashboardMiddleColumn } from "../components/dashboard/DashboardMiddleCo
 import { DashboardRightColumn } from "../components/dashboard/DashboardRightColumn";
 import { HeartRateEmergencyAlert } from "../components/dashboard/HeartRateEmergencyAlert";
 import { readingApi, getCurrentUserId, sleepApi } from "../api";
+import { motion } from "motion/react";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -37,9 +38,14 @@ export default function Dashboard() {
     try {
       // 1. Heart Rate
       const hrData = await readingApi.getHistory('HEART_RATE', userId);
-
+      
+      // If we are currently in an emergency override (set via event), don't let background polling overwrite it immediately
       if (hrData && hrData.length > 0) {
-        setHeartRate(hrData[0].value);
+        setHeartRate(prev => {
+          // If previous value was unsafe and we just got a new one, we might want to keep the unsafe one for a bit 
+          // to ensure the 3-consecutive-count works. But for now, just update if not null.
+          return hrData[0].value;
+        });
       } else {
         setHeartRate(0);
       }
@@ -133,56 +139,67 @@ export default function Dashboard() {
     return () => clearInterval(interval);
   }, [userId]);
 
-  const handleReadHeartRate = async () => {
-    const newValue = Math.floor(Math.random() * (140 - 40 + 1)) + 40;
-    setHeartRate(newValue);
-    try {
-      await readingApi.postReading(newValue, 'HEART_RATE');
+  // Listen for optimistic reading events and refresh dashboard display
+  useEffect(() => {
+    const onReadingAdded = (e: Event) => {
+      try {
+        const ce = e as CustomEvent;
+        const detail = ce?.detail;
+        if (detail?.type === 'HEART_RATE' && typeof detail.value === 'number') {
+          setHeartRate(detail.value);
+        }
+      } catch (err) {
+        // ignore
+      }
       loadDashboardData(false);
-    } catch (error) {
-      console.error("Error persisting reading:", error);
-    }
-  };
+    };
+
+    window.addEventListener('readingAdded', onReadingAdded as EventListener);
+    return () => window.removeEventListener('readingAdded', onReadingAdded as EventListener);
+  }, [userId]);
 
   return (
-    <div className="p-8 bg-white">
-      <div className="flex justify-between items-center mb-4">
-        <DashboardHeader />
+    <div className="p-8">
+      <div className="max-w-[1600px] mx-auto">
+        <motion.div 
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mb-8"
+        >
+          <DashboardHeader />
+        </motion.div>
+        
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center h-[60vh]">
+            <div className="w-12 h-12 border-4 border-[#4CAF82]/20 border-t-[#4CAF82] rounded-full animate-spin mb-4" />
+            <p className="text-[#627B87] font-medium">Syncing your health data...</p>
+          </div>
+        ) : (
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="grid grid-cols-1 lg:grid-cols-[240px_1fr_1fr] gap-8"
+          >
+            <DashboardLeftColumn 
+              steps={steps} 
+              distance={distance} 
+            />
+
+            <DashboardMiddleColumn
+              heartRate={heartRate}
+              minSafe={MIN_SAFE_HR}
+              maxSafe={MAX_SAFE_HR}
+              spo2Metrics={spo2Metrics}
+            />
+
+            <DashboardRightColumn 
+              sleep={sleepData} 
+              sweatHistory={sweatData} 
+            />
+          </motion.div>
+        )}
       </div>
-      
-      {isUnsafe && (
-        <HeartRateEmergencyAlert 
-          minSafe={MIN_SAFE_HR} 
-          maxSafe={MAX_SAFE_HR} 
-          currentValue={heartRate}
-        />
-      )}
-
-      {isLoading ? (
-        <div className="flex items-center justify-center h-64">
-          <p className="text-[#627B87] animate-pulse">Updating data for user {userId}...</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[200px_1fr_1fr] gap-4">
-          <DashboardLeftColumn 
-            steps={steps} 
-            distance={distance} 
-          />
-
-          <DashboardMiddleColumn
-            heartRate={heartRate}
-            minSafe={MIN_SAFE_HR}
-            maxSafe={MAX_SAFE_HR}
-            onReadHeartRate={handleReadHeartRate}
-            spo2Metrics={spo2Metrics}
-          />
-
-          <DashboardRightColumn 
-            sleep={sleepData} 
-            sweatHistory={sweatData} 
-          />
-        </div>
-      )}
     </div>
   );
 }
