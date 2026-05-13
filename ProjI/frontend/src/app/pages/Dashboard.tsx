@@ -112,10 +112,20 @@ export default function Dashboard() {
       const sweatHistory = await readingApi.getHistory('SWEAT', userId);
 
       if (sweatHistory && sweatHistory.length > 0) {
-        const today = new Date().toISOString().split('T')[0];
-        const todayReadings = sweatHistory.filter((s: any) => s.measured_at.startsWith(today));
-        const todayTotal = todayReadings.reduce((sum: number, s: any) => sum + (s.value || 0), 0);
-        setSweatData([{ day: 'Today', total: todayTotal, readings: todayReadings.length }]);
+        // Group by day for the chart
+        const dailyTotals: Record<string, number> = {};
+        sweatHistory.forEach((s: any) => {
+          const day = s.measured_at.split('T')[0];
+          dailyTotals[day] = (dailyTotals[day] || 0) + (s.value || 0);
+        });
+        
+        const sortedDays = Object.keys(dailyTotals).sort();
+        const groupedData = sortedDays.map(day => ({
+          day: new Date(day).toLocaleDateString('en-US', { weekday: 'short' }),
+          currentWeekMl: Math.round(dailyTotals[day]),
+        }));
+        
+        setSweatData(groupedData);
       } else {
         setSweatData([]);
       }
