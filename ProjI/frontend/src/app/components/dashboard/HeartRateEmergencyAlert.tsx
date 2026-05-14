@@ -47,52 +47,28 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
       setAlertHeartRate(heartRate);
       localStorage.setItem("lastEmergencyNotificationTime", now.toString());
 
-      console.log(`[EmergencyAlert] Sending alert for heart rate: ${heartRate} BPM`);
+      console.log(`[EmergencyAlert] Visual alert triggered for: ${heartRate} BPM (Email handled by Backend)`);
 
       const userId = getCurrentUserId();
       const user = await userApi.getUserById(userId);
       setCurrentUser(user);
 
-      const contacts = await emergencyContactApi.getContactsByUserId(userId);
-
-      if (contacts.length === 0) {
-        console.warn("⚠️ No emergency contact found — email not sent.");
-        return;
-      }
-
-      for (const contact of contacts) {
-        if (!contact.email) continue;
-
-        const templateParams = {
-          to_name: `${contact.first_name} ${contact.last_name}`,
-          user_name: user ? `${user.firstName} ${user.lastName}` : "User",
-          heart_rate: heartRate,
-          min_safe: minSafeRef.current,
-          max_safe: maxSafeRef.current,
-          to_email: contact.email,
-          time: new Date().toLocaleTimeString(),
-        };
-
-        console.log(`[EmergencyAlert] Sending email to ${contact.email}...`);
-        await notificationApi.sendEmail(templateParams);
-        console.log(`📧 Email sent to ${contact.email}`);
-
-        const historyJson = localStorage.getItem("notification_history") || "[]";
-        const history = JSON.parse(historyJson);
-        history.unshift({
-          id: Date.now() + Math.random(),
-          type: "EMERGENCY_EMAIL",
-          recipient: contact.email,
-          recipientName: `${contact.first_name} ${contact.last_name}`,
-          timestamp: new Date().toISOString(),
-          heartRate,
-        });
-        localStorage.setItem("notification_history", JSON.stringify(history.slice(0, 20)));
-        window.dispatchEvent(new Event("notificationsUpdated"));
-      }
+      // We no longer call notificationApi.sendEmail here because the Backend
+      // automatically detects the anomaly in ReadingService and sends the email.
+      
+      const historyJson = localStorage.getItem("notification_history") || "[]";
+      const history = JSON.parse(historyJson);
+      history.unshift({
+        id: Date.now() + Math.random(),
+        type: "EMERGENCY_DETECTED",
+        timestamp: new Date().toISOString(),
+        heartRate,
+      });
+      localStorage.setItem("notification_history", JSON.stringify(history.slice(0, 20)));
+      window.dispatchEvent(new Event("notificationsUpdated"));
+      
     } catch (error) {
-      console.error("❌ Error sending emergency email:", error);
-      localStorage.removeItem("lastEmergencyNotificationTime");
+      console.error(" Error in visual alert processing:", error);
     } finally {
       isProcessing.current = false;
     }
