@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class ReadingService {
@@ -43,14 +44,14 @@ public class ReadingService {
                 int minThreshold = (user.getHeartRateMin() != null) ? user.getHeartRateMin() : 50;
 
                 if (currentVal > maxThreshold || currentVal < minThreshold) {
-                    // Get last 3 readings including this one to confirm sustained anomaly
+                    // Get last 2 readings including this one to confirm sustained anomaly
                     List<Reading> lastReadings = readingRepository.findByUserIdAndReadingType(
                             saved.getUserId(), 
                             "HEART_RATE", 
-                            org.springframework.data.domain.PageRequest.of(0, 3, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "measuredAt")));
+                            org.springframework.data.domain.PageRequest.of(0, 2, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "measuredAt")));
                     
-                    if (lastReadings.size() == 3) {
-                        // Check if ALL 3 are above max OR ALL 3 are below min
+                    if (lastReadings.size() == 2) {
+                        // Check if ALL 2 are above max OR ALL 2 are below min
                         boolean allTooHigh = lastReadings.stream().allMatch(r -> r.getValue() != null && r.getValue().doubleValue() > maxThreshold);
                         boolean allTooLow = lastReadings.stream().allMatch(r -> r.getValue() != null && r.getValue().doubleValue() < minThreshold);
                         
@@ -67,7 +68,18 @@ public class ReadingService {
         return saved;
     }
 
+    private final Map<Integer, Long> lastEmergencyNotificationTime = new ConcurrentHashMap<>();
+    private static final long COOLDOWN_MS = 10 * 60 * 1000; // 10 minutes
+
     private void triggerEmergency(Integer userId, double heartRate, String alertType) {
+        long now = System.currentTimeMillis();
+        long lastNotification = lastEmergencyNotificationTime.getOrDefault(userId, 0L);
+        if (now - lastNotification < COOLDOWN_MS) {
+            System.out.println("Emergency email cooldown active for user " + userId);
+            return;
+        }
+        lastEmergencyNotificationTime.put(userId, now);
+
         userRepository.findById(userId).ifPresent(user -> {
             List<EmergencyContact> contacts = emergencyContactRepository.findByUserId(userId);
             for (EmergencyContact contact : contacts) {

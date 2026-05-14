@@ -1,4 +1,4 @@
-import { BASE_URL, getAccessToken, apiFetch } from "./base";
+import { BASE_URL, getAccessToken } from "./api-utils";
 import { User } from "./types";
 
 const API_USERS_URL = `${BASE_URL}/users`;

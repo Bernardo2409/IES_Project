@@ -53,16 +53,35 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
       const user = await userApi.getUserById(userId);
       setCurrentUser(user);
 
+      // Get emergency contacts to show in history who was notified
+      let contacts: string = "Emergency Contacts";
+      try {
+        const contactList = await emergencyContactApi.getContactsByUserId(userId);
+        if (contactList && contactList.length > 0) {
+          contacts = contactList.map(c => `${c.firstName} ${c.lastName}`).join(", ");
+        }
+      } catch (err) {
+        console.error("Failed to fetch contacts for history:", err);
+      }
+
       // We no longer call notificationApi.sendEmail here because the Backend
       // automatically detects the anomaly in ReadingService and sends the email.
       
       const historyJson = localStorage.getItem("notification_history") || "[]";
-      const history = JSON.parse(historyJson);
+      let history = [];
+      try {
+        history = JSON.parse(historyJson);
+        if (!Array.isArray(history)) history = [];
+      } catch {
+        history = [];
+      }
+
       history.unshift({
         id: Date.now() + Math.random(),
         type: "EMERGENCY_DETECTED",
         timestamp: new Date().toISOString(),
         heartRate,
+        recipientName: contacts
       });
       localStorage.setItem("notification_history", JSON.stringify(history.slice(0, 20)));
       window.dispatchEvent(new Event("notificationsUpdated"));
@@ -82,7 +101,7 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
     if (isUnsafe) {
       consecutiveUnsafeCount.current += 1;
 
-      if (consecutiveUnsafeCount.current >= 3) {
+      if (consecutiveUnsafeCount.current >= 2) {
         sendEmergencyNotification.current(currentValue);
       }
     } else {
@@ -102,7 +121,7 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
       if (isUnsafe) {
         consecutiveUnsafeCount.current += 1;
 
-        if (consecutiveUnsafeCount.current >= 3) {
+        if (consecutiveUnsafeCount.current >= 2) {
           sendEmergencyNotification.current(value);
         }
       } else {

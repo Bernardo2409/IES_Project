@@ -7,3 +7,5 @@ Azure ?? deploy
 
 Mostrar Ligação perdida?
 Refresh automatico da token
+
+
