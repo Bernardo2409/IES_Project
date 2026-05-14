@@ -555,33 +555,9 @@ export interface EmailTemplateParams {
 
 export const notificationApi = {
   sendEmail: async (templateParams: EmailTemplateParams): Promise<void> => {
-    console.log("[EmailJS] Attempting to send email with params:", templateParams);
-    try {
-      const SERVICE_ID = "service_emergency";
-      const TEMPLATE_ID = "template_emergency_alert";
-      const PUBLIC_KEY = "BtxkA4JCQEzrfv1iL";
-
-      const response = await emailjs.send(
-        SERVICE_ID,
-        TEMPLATE_ID,
-        {
-          ...templateParams,
-          to_name: templateParams.to_name || "Contact",
-          user_name: templateParams.user_name || "User",
-          heart_rate: templateParams.heart_rate,
-          time: templateParams.time || new Date().toLocaleTimeString(),
-          to_email: templateParams.to_email
-        },
-        PUBLIC_KEY
-      );
-      
-      console.log("[EmailJS] Success!", response.status, response.text);
-    } catch (error: any) {
-      console.error("[EmailJS] Critical Error:", error);
-      if (error?.status === 401) console.error("[EmailJS] Error: Invalid Public Key (401)");
-      if (error?.status === 400) console.error("[EmailJS] Error: Check Service/Template IDs (400)");
-      if (error?.text) console.error("[EmailJS] Response Text:", error.text);
-      throw error;
-    }
+    await apiFetch(`${BASE_URL}/notifications/send-email`, {
+      method: "POST",
+      body: JSON.stringify(templateParams),
+    });
   }
 };
