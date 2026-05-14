@@ -56,7 +56,7 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
       const contacts = await emergencyContactApi.getContactsByUserId(userId);
 
       if (contacts.length === 0) {
-        console.warn("⚠️ No emergency contact found — email not sent.");
+        console.warn(" No emergency contact found — email not sent.");
         return;
       }
 
@@ -75,7 +75,7 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
 
         console.log(`[EmergencyAlert] Sending email to ${contact.email}...`);
         await notificationApi.sendEmail(templateParams);
-        console.log(`📧 Email sent to ${contact.email}`);
+        console.log(` Email sent to ${contact.email}`);
 
         const historyJson = localStorage.getItem("notification_history") || "[]";
         const history = JSON.parse(historyJson);
@@ -91,7 +91,7 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
         window.dispatchEvent(new Event("notificationsUpdated"));
       }
     } catch (error) {
-      console.error("❌ Error sending emergency email:", error);
+      console.error(" Error sending emergency email:", error);
       localStorage.removeItem("lastEmergencyNotificationTime");
     } finally {
       isProcessing.current = false;

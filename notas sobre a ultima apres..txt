@@ -1,13 +1,9 @@
-- swagger
-- criar um endpoint para tudo (por causa da atividade)
-- melhorar as tabelas (activity data, emergency contact o user estar flat e nao hierarquico)
-- assignes ficaram bons
-- os dockers também (containers) - e estarem em comunicação
-- deployment automatico (docker compose up e tudo acontecer) nginx, certificados
-- acess tokens (para login)
-- audit log
+Loading
+Spinners
+Refresh token ????
+Quando a activity fica a meio como funciona
+E o heart rate também(o chart)
+Azure ?? deploy
 
-
--JWT ou authentic (Token expirada...)
-- Proteger o backend dos endpoints
-- Criar a tabelas do sleep (REM,...)
+Mostrar Ligação perdida?
+Refresh automatico da token
