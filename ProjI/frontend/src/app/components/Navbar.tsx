@@ -18,8 +18,12 @@ export default function Navbar() {
   };
 
   const loadNotifications = () => {
-    const history = JSON.parse(localStorage.getItem("notification_history") || "[]");
-    setNotifications(history);
+    try {
+      const history = JSON.parse(localStorage.getItem("notification_history") || "[]");
+      setNotifications(Array.isArray(history) ? history : []);
+    } catch {
+      setNotifications([]);
+    }
   };
 
   useEffect(() => {
