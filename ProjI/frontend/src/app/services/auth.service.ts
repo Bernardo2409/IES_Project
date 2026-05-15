@@ -1,4 +1,4 @@
-import { BASE_URL, getAccessToken } from "./api-utils";
+import { BASE_URL } from "./api-utils";
 import { User } from "./types";
 
 const API_USERS_URL = `${BASE_URL}/users`;
@@ -7,6 +7,7 @@ export const authApi = {
   login: async (username: string, password: string) => {
     const response = await fetch(`${API_USERS_URL}/login`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username, password }),
     });
@@ -17,11 +18,10 @@ export const authApi = {
     }
 
     const data = await response.json();
-    localStorage.setItem("access_token", data.access_token);
-    localStorage.setItem("refresh_token", data.refresh_token);
+    localStorage.setItem("current_roles", JSON.stringify(data.roles || []));
 
     try {
-      const userProfile = await authApi.getMe(data.access_token);
+      const userProfile = await authApi.getMe();
       if (userProfile) {
         localStorage.setItem("current_user", JSON.stringify(userProfile));
         localStorage.setItem("currentUserId", String(userProfile.id));
@@ -35,46 +35,39 @@ export const authApi = {
   },
 
   logout: async () => {
-    const refreshToken = localStorage.getItem("refresh_token");
-    
     localStorage.removeItem("access_token");
     localStorage.removeItem("refresh_token");
+    localStorage.removeItem("current_roles");
     localStorage.removeItem("current_user");
     localStorage.removeItem("currentUserId");
-    
-    if (refreshToken) {
-      try {
-        await fetch(`${API_USERS_URL}/logout`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ refresh_token: refreshToken }),
-        });
-      } catch (e) {
-        console.error("Failed to logout from backend", e);
-      }
+
+    try {
+      await fetch(`${API_USERS_URL}/logout`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+      });
+    } catch (e) {
+      console.error("Failed to logout from backend", e);
     }
     
     window.location.href = "/login";
   },
 
   refreshToken: async (): Promise<string | null> => {
-    const refreshToken = localStorage.getItem("refresh_token");
-    if (!refreshToken) return null;
-    
     try {
       const response = await fetch(`${API_USERS_URL}/refresh`, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh_token: refreshToken }),
       });
       if (!response.ok) {
         authApi.logout();
         return null;
       }
       const data = await response.json();
-      localStorage.setItem("access_token", data.access_token);
-      localStorage.setItem("refresh_token", data.refresh_token);
-      return data.access_token;
+      localStorage.setItem("current_roles", JSON.stringify(data.roles || []));
+      return data.authenticated ? "cookie" : null;
     } catch {
       authApi.logout();
       return null;
@@ -82,15 +75,12 @@ export const authApi = {
   },
 
   isAuthenticated: (): boolean => {
-    return !!localStorage.getItem("access_token");
+    return !!localStorage.getItem("current_user");
   },
 
   getRoles: (): string[] => {
-    const token = getAccessToken();
-    if (!token) return [];
     try {
-      const payload = JSON.parse(atob(token.split('.')[1]));
-      return payload.realm_access?.roles || [];
+      return JSON.parse(localStorage.getItem("current_roles") || "[]");
     } catch {
       return [];
     }
@@ -100,9 +90,9 @@ export const authApi = {
     if (!authApi.isAuthenticated()) return false;
     try {
       const response = await fetch(`${API_USERS_URL}/me`, {
+        credentials: "include",
         headers: {
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${getAccessToken()}`
         },
       });
       if (response.status === 401) {
@@ -115,12 +105,11 @@ export const authApi = {
     }
   },
 
-  getMe: async (token?: string): Promise<User | null> => {
-    const bearerToken = token ?? getAccessToken();
+  getMe: async (): Promise<User | null> => {
     const response = await fetch(`${API_USERS_URL}/me`, {
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${bearerToken}`,
       },
     });
     if (response.status === 401) {
@@ -158,6 +147,7 @@ export const authApi = {
     };
     const response = await fetch(`${API_USERS_URL}/register`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });

@@ -1,7 +1,6 @@
 import { authApi } from "./auth.service";
 import { 
   BASE_URL, 
-  getAccessToken, 
   authHeaders 
 } from "./api-utils";
 
@@ -10,6 +9,7 @@ export * from "./api-utils";
 export const apiFetch = async (url: string, options: RequestInit = {}) => {
   const response = await fetch(url, {
     ...options,
+    credentials: "include",
     headers: {
       ...authHeaders(),
       ...(options.headers || {}),

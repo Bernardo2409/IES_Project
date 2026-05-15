@@ -376,29 +376,7 @@
   "webAuthnPolicyPasswordlessAvoidSameAuthenticatorRegister" : false,
   "webAuthnPolicyPasswordlessAcceptableAaguids" : [ ],
   "webAuthnPolicyPasswordlessExtraOrigins" : [ ],
-  "users" : [ {
-    "id" : "57277de3-eb75-43a5-a801-c751bab6a4a7",
-    "username" : "alberto",
-    "firstName" : "A",
-    "lastName" : "B",
-    "email" : "alberto@a",
-    "emailVerified" : true,
-    "createdTimestamp" : 1778525209229,
-    "enabled" : true,
-    "totp" : false,
-    "credentials" : [ {
-      "id" : "8d06bfeb-df79-4739-ade0-c7daf41e7a96",
-      "type" : "password",
-      "createdDate" : 1778525209389,
-      "secretData" : "{\"value\":\"Hm1H20LmxiKAtIpT4Wr+FBYBCxiIX6HBkscm2C6lQM77bY4z7Kt5jAxzfJenzHmBr8xmL1+IuQ1HJJ47+zHd9g==\",\"salt\":\"EfMBSGp0lanGZrmBm3T3JQ==\",\"additionalParameters\":{}}",
-      "credentialData" : "{\"hashIterations\":210000,\"algorithm\":\"pbkdf2-sha512\",\"additionalParameters\":{}}"
-    } ],
-    "disableableCredentialTypes" : [ ],
-    "requiredActions" : [ ],
-    "realmRoles" : [ "default-roles-ies-evoblast" ],
-    "notBefore" : 0,
-    "groups" : [ ]
-  } ],
+  "users" : [ ],
   "scopeMappings" : [ {
     "clientScope" : "offline_access",
     "roles" : [ "offline_access" ]
@@ -542,7 +520,6 @@
     "enabled" : true,
     "alwaysDisplayInConsole" : false,
     "clientAuthenticatorType" : "client-secret",
-    "secret" : "Wmk0PzFLxHkvWlMmbnadhTgJQo2pPTpS",
     "redirectUris" : [ "/*" ],
     "webOrigins" : [ "*" ],
     "notBefore" : 0,
@@ -1224,51 +1201,7 @@
       "subComponents" : { },
       "config" : { }
     } ],
-    "org.keycloak.keys.KeyProvider" : [ {
-      "id" : "9052f06c-dcbd-47b0-8c49-49301b045c01",
-      "name" : "rsa-enc-generated",
-      "providerId" : "rsa-enc-generated",
-      "subComponents" : { },
-      "config" : {
-        "privateKey" : [ "MIIEpAIBAAKCAQEA4HI0/vRA1UXDmnvxK2ZTiu7n/T5kIfszLZU/g65tR700NAXVvXfzlcRRZAaBAmvfJO5IEyhaZXyGGrfOkD+Uxy8q36PFLfvQqW5QimZ497shB4xCoDwjCoixQR90Fcvtc3+Foawl43Engpcc9t1DCJweRqzkZzGYb6R0AnY2V2r8oEtLmwddESW54AyERypNvRN3P8kSx8a3mNZOspuwP9VjEIuYsUUa3wKyCGqvZd4ZNgNJhtnnmFawS/ZOsTt2kKr+uMe9dtgoAgpe6vMRC/DAHW3s2RYQhHBqrlx6cJ1EK2EMmrlq8akYsPQnyAQpKyK8+QFrmXS4JMuhlqHRlwIDAQABAoIBABVcKRj+a9EgM45XL0t/EIJPXDqonmTxgBxdcM76YaILKpWs3HuMl9zv8wL+73Yoh/L+zlMsavXvlN+kEH9/3YvbPExOTKyko2YMfpO9TtPctjb+rTSMpJUTDzNwZ97PKojsYO5S8MQld6og8Xu48PE30lXNjGsZuDUfxH6be250LXdk82PudOAoNpk4a/6vDhZfg5v+DjKONAZnZBKU2yXBUNphHvPUlUVZymCgwJP35ijt7bHmC1L2VaSibYVq3VMoCoz84zIGvpj0earKhR6fwescf5DbPiRgHdC+QX62DdvEMgR906WncclRywGLJ4wAbNIo6f2KR/RumJ42jhkCgYEA8z+E5hA5N6NdRRYlkvkMPhunsOZ2Yl5hPxwIB4rwDTmSBHX0l5lKeZljMx7sJBp31Jkxfqr9gsBWYdjGJIs1/24OA6tZN0PdT6DwAWno2sO9xswg9FAJYkuJtPLsQtA+CSaygJc4JJfOO7QJoCncOjXu9ouc5NqyBk/5h/001T0CgYEA7DZbpX7oi9pYKoURdO7uYC9fTDfX/ycXder0WTdPydQLr+LfMIDJdBVu6MA9BvnIHWvZRzE++cwSLWjiAgMy9EgdGGYSXq0NIDiWlYUjAdHz0ueM+Uz3itDXL9kR96NYhEqpd1b05Nk3CHb2F1hKSOG/dbVGJYf0LNCnCpWkd2MCgYEAjhhw/iRECGh6N710PaMWr8Ff+EropRYVINSzLBTRnigfUFPHijeV9erQtDBAKeb8UUkcTK5+YT8SNx52wSpBZPFZZnNWLp6KTdXp3imMSR9HYTYlmhKXKMCPtRCjS3RyiM3+QHgV5+p2IxJM/S7241pWOdfc0yOeE2nsjrAviNECgYBbqsisE/D4/RYEAjoBEAwwBZJNCMro+Omw2CpVSRLMt16Ftlx4/TGwu/SbnKbSQzL2v/jFGQZgeGKBftdegpFOnYG1Cz+LwEp8u5ksk0s/lJOzwCpEQSs7kso/hlTjrl9Wj4buii9ldCpYPZpI+vlxCTJ84olDXVxT2/FHOUVnEwKBgQCf5cxzGc1oVbWROOwMmXdEgAhRRZsMURPchSqkhbAZDra2+0YDwHUYq/bZZrt3Cdf8jNRDnh3YyoV0x7JTZlowGxPAIYsf41BHJ4i7qSLyhIIflLumyAK0E3M6ZHpuWTzS7czyApS1FUNwKW1eC4V8/OsD9+0BiLIPbCLZA6Ym8w==" ],
-        "keyUse" : [ "ENC" ],
-        "certificate" : [ "MIICpzCCAY8CBgGeGCocKzANBgkqhkiG9w0BAQsFADAXMRUwEwYDVQQDDAxpZXMtZXZvYmxhc3QwHhcNMjYwNTExMTc0OTMzWhcNMzYwNTExMTc1MTEzWjAXMRUwEwYDVQQDDAxpZXMtZXZvYmxhc3QwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDgcjT+9EDVRcOae/ErZlOK7uf9PmQh+zMtlT+Drm1HvTQ0BdW9d/OVxFFkBoECa98k7kgTKFplfIYat86QP5THLyrfo8Ut+9CpblCKZnj3uyEHjEKgPCMKiLFBH3QVy+1zf4WhrCXjcSeClxz23UMInB5GrORnMZhvpHQCdjZXavygS0ubB10RJbngDIRHKk29E3c/yRLHxreY1k6ym7A/1WMQi5ixRRrfArIIaq9l3hk2A0mG2eeYVrBL9k6xO3aQqv64x7122CgCCl7q8xEL8MAdbezZFhCEcGquXHpwnUQrYQyauWrxqRiw9CfIBCkrIrz5AWuZdLgky6GWodGXAgMBAAEwDQYJKoZIhvcNAQELBQADggEBAI6ML4WqFZnP4ye8kQ9MZcCsrCUlNUnPbq/LPTs9+2zXDGfjABhg6upb+GKQHpUbceHN4pISK2twkDHivnIYYtLIiEyHoudQbok2gjlFExYn0xyBaCLYOO4d/NND5zPATPljdyu1VFd2CuToKTTkQQ3q643EXAhlUQpcwiMGggsAZXn2KZ25qWA107d7Ye55lneg8tZYTLb7vY/CwRjdJ7CPOX1q3YNThRMyNn/OYJi0BaicQ+D17tEO+/3stlYIyggk4FWhR6ROLIO3aM/5dxH6loBkIyciShCHfb88fZJc5NBvQ9Rvc5WfM2CIJahMQ0d0dwg42tm4IhHItfm9HO4=" ],
-        "priority" : [ "100" ],
-        "algorithm" : [ "RSA-OAEP" ]
-      }
-    }, {
-      "id" : "dc7d295d-1949-46e3-986e-480aa4e8ef04",
-      "name" : "rsa-generated",
-      "providerId" : "rsa-generated",
-      "subComponents" : { },
-      "config" : {
-        "privateKey" : [ "MIIEpAIBAAKCAQEA7DH8l6As/dpPbrUejil32k2cK5gAC5KBc/dZdVUfTdQcbvEL83BcXRtopV5ejxdzvP/NjrQJWqURaqN8f74QeKrXaToBab03PmJNdlVlR6Cg2D4ud+uyUelsPnrNeSV51Ho2Fx6+AKS//KRikw2rTiSioxIV4eJMtpLjQZTZvBtNDAvvU5R52YOvk8aAijpzA8cFyzwRTKC0a3bWOQqQ97ckYTfzjn8ILRFGqIrIR3gHzjLejRY/PBZwrZcvz4yWCFgLCWha0XGhljBVXYCMDMzSDprwXParr97Xrmmfhr/X7iCANQFJK2QbkJ72vhsTqEk85LnWq20UTZ2Hnrl7YQIDAQABAoIBAB9h5jbbOxR2N4xKbQc52Ukx0KiLfKNiUZLv8CdCf8iegIdOaGZtrR1YhpyaSk68MKORtWUwOfdHlrsoLQ2Sr6uTaiWlZbSqmwwjPDmXJRV8RoK/gvsUtPpkh6j8NhAnpjqmC553djVYWS30mtMBGPFmtWPyA42iEiFGqQKjXWlm/IV69xK6iPxDxKqH112YruEJRpP+2LdXVbzx6pCwLBYbi0MBK1pk2WCGAvsMAlVP5mkq51KvJXEuZVZJsEI3wdsa5SPTHXSOND5BJCCpX/SpokiiUqwfHEUUMzCwfWwfNsVhIpRlOmUZdF1mXpPRVymvni6QVKGlRaz3tXXhYnUCgYEA/HGydTcicI+lgEXtOT4qJnTeYIplkJ4ZJpZNpI8ia0dnaKfeosy5SYLbFjO5T+4u7Jk97z45fLliWAOAenys1ZjWsJTo6Kf8yS5Xs/0VbIU50VIGLJI1nrptZNFWfAO6zTPM8iD28xahZcVp6OhEcGxPNhUN3XtmbYJuKeKskEsCgYEA74WyZNM+Ipt33f8In9XO4ZoL7SL3J30CeHN6GIx01HMzdbe/p2tmon1EqJcbpzY0i26ei4Tidaak5DSjLpvVQQNNpHYoA4WsNdVMcWIPUfVOBhHUzqgeQ7ln1kQhBZCzeztLX5UPcDUfudXoGNC8MsfnkVNxv0B+EnoAhTXdz4MCgYAseHcAkSLfA18bVrYwhFP2jFX0Wc0EieVSV937pD9i+KQt2oyszzXAzm173sbBXusjQOeZMrP71ciOSqeibD4iLpd7afARtC4i3qgSi/3vLRT/W9y8k1Eg0iSdQwdiN2H77iknakk2j4EFJZ6/qdMMnvfhRho4LxnfJr/zXvwZOwKBgQDJKl6zs38iDbTUrBeQNkA01e5iUdWGQsXKaCIJcB3HOKHlolfCwr9GhTMe7Rp6i1oCKPvbbdXMvhMK3vKWeKbYnW+eSuY8Xw5NgEFdkOARE5deHae/kQ8qDhOZr0qUo/056IjbVBPNR7DHoVH3VYhale507cJAwGeiGPlK5/zNBQKBgQCpILODTqB6AVSvjvGvVBdrdMY+gsj53/9zdvyDbXZfh9L0YCtPDqCPye5KRbLQeyEqg4AjoWoN28lRmPDOuI0yzT04UNgrMATWw7uzYhLbCR5nrPsOFTj+57FqdUmedX47Ixzb3oVmJFSUyk7AnWwrlSdK+8K5UiuZbqeDYbhSig==" ],
-        "keyUse" : [ "SIG" ],
-        "certificate" : [ "MIICpzCCAY8CBgGeGCoanDANBgkqhkiG9w0BAQsFADAXMRUwEwYDVQQDDAxpZXMtZXZvYmxhc3QwHhcNMjYwNTExMTc0OTMzWhcNMzYwNTExMTc1MTEzWjAXMRUwEwYDVQQDDAxpZXMtZXZvYmxhc3QwggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDsMfyXoCz92k9utR6OKXfaTZwrmAALkoFz91l1VR9N1Bxu8QvzcFxdG2ilXl6PF3O8/82OtAlapRFqo3x/vhB4qtdpOgFpvTc+Yk12VWVHoKDYPi5367JR6Ww+es15JXnUejYXHr4ApL/8pGKTDatOJKKjEhXh4ky2kuNBlNm8G00MC+9TlHnZg6+TxoCKOnMDxwXLPBFMoLRrdtY5CpD3tyRhN/OOfwgtEUaoishHeAfOMt6NFj88FnCtly/PjJYIWAsJaFrRcaGWMFVdgIwMzNIOmvBc9quv3teuaZ+Gv9fuIIA1AUkrZBuQnva+GxOoSTzkudarbRRNnYeeuXthAgMBAAEwDQYJKoZIhvcNAQELBQADggEBALyeHnVEi4ZYmZ7Stox3Jqqd/12I+87rfT+NPbQs9SyV8m9N7AcGzz7xCxfVcYTs7TLrhh7+IaPCDX8d+ZacVBhBE+PFJP7VWCjxfgwgGsxokE1RD2v3OGWZhY02rYAE7Hzao4SoVskjPraRQyqK0i3WDOoPyQYRXAPAialSzUGiU0LMISs1VtcZ63Vbfl2uB2GV2OioCqhRvnyXhT+SGGMmfBE5qqK2/YOzdUEgxUSbN7/joDgzUozQ42xqiqlbQ5gd1+tzbrxxWA8Poy/YOQ3HOW7eW0ecww1GY50NoIzHz5BjXEiZ+cys7m+2aKa5cKmTG7vKKHImg8Z7myxVQHA=" ],
-        "priority" : [ "100" ]
-      }
-    }, {
-      "id" : "c8ba2a72-6cc1-48a7-bac5-4e39fba42f29",
-      "name" : "hmac-generated-hs512",
-      "providerId" : "hmac-generated",
-      "subComponents" : { },
-      "config" : {
-        "kid" : [ "e20c0284-58ac-4fec-8d8c-6ce731431f3d" ],
-        "secret" : [ "cOm67uAVi_Jg6CQOLqz_fJlN_-GiwhRPQoDMQwnxqzIswM6XcOwc264H_85qqH5cmDZWP6rnYIVng3wTVdwymeyQb-W2IFDaVwWbijLlankSiQTpfLaOIhBMtVZU9nx1ZKyShk5Mgf-Hg3QnRdnx_vgburG2ZX5IDGfMVeAoEz8" ],
-        "priority" : [ "100" ],
-        "algorithm" : [ "HS512" ]
-      }
-    }, {
-      "id" : "4ff4fbde-d545-4c21-9096-0338e3dee5ba",
-      "name" : "aes-generated",
-      "providerId" : "aes-generated",
-      "subComponents" : { },
-      "config" : {
-        "kid" : [ "b3b39c7c-9937-46a3-b363-d23240ea35d4" ],
-        "secret" : [ "CH26wXIaqo12z0SiMwDqfQ" ],
-        "priority" : [ "100" ]
-      }
-    } ]
+    "org.keycloak.keys.KeyProvider" : [ ]
   },
   "internationalizationEnabled" : false,
   "supportedLocales" : [ ],

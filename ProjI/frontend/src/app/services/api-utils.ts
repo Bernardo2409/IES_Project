@@ -2,7 +2,7 @@
 export const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
 
 export const getAccessToken = (): string | null => {
-  return localStorage.getItem("access_token");
+  return null;
 };
 
 export const getAuthenticatedUser = (): any => {
@@ -28,9 +28,7 @@ export const setCurrentUserId = (id: number) => {
 };
 
 export const authHeaders = () => {
-  const token = getAccessToken();
   return {
     "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 };
