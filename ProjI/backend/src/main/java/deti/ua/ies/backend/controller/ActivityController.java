@@ -64,4 +64,13 @@ public class ActivityController {
         }
         return ResponseEntity.ok(activityService.updateActivity(id, activity));
     }
+
+    @PostMapping("/{id}/abort")
+    public ResponseEntity<Void> abortActivity(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id) {
+        Activity activity = activityService.getActivityById(id);
+        authorizationService.requireSelfOrAdmin(jwt, activity.getUserId());
+        
+        activityService.deleteActivity(id);
+        return ResponseEntity.ok().build();
+    }
 }

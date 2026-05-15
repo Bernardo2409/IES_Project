@@ -73,6 +73,21 @@ export default function LiveTracker() {
     return () => clearInterval(hrInterval);
   }, [appState, activeActivity, userId, selectedType]);
 
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (appState === 'running' && activeActivity?.id) {
+        const url = `http://localhost:8080/api/activities/${activeActivity.id}/abort`;
+        
+        navigator.sendBeacon(url);
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [appState, activeActivity]);
 
   const formatTime = (totalSeconds: number) => {
     const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
