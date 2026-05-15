@@ -3,12 +3,21 @@ package deti.ua.ies.backend.controller;
 import deti.ua.ies.backend.model.LoginRequest;
 import deti.ua.ies.backend.model.RegisterRequest;
 import deti.ua.ies.backend.model.User;
+import deti.ua.ies.backend.security.AuthorizationService;
+import deti.ua.ies.backend.security.RateLimitService;
 import deti.ua.ies.backend.service.UserService;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -18,15 +27,30 @@ import java.util.Map;
 public class UserController {
 
     private final UserService userService;
+    private final AuthorizationService authorizationService;
+    private final RateLimitService rateLimitService;
+    private final JwtDecoder jwtDecoder;
 
-    public UserController(UserService userService) {
+    @Value("${app.auth.secure-cookies:false}")
+    private boolean secureCookies;
+
+    public UserController(
+            UserService userService,
+            AuthorizationService authorizationService,
+            RateLimitService rateLimitService,
+            JwtDecoder jwtDecoder) {
         this.userService = userService;
+        this.authorizationService = authorizationService;
+        this.rateLimitService = rateLimitService;
+        this.jwtDecoder = jwtDecoder;
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<?> login(HttpServletRequest servletRequest, @RequestBody LoginRequest request) {
         try {
-            return ResponseEntity.ok(userService.loginProxy(request.getUsername(), request.getPassword()));
+            rateLimitService.check("login:" + clientIp(servletRequest), 5, Duration.ofMinutes(5));
+            Map<String, Object> tokenData = userService.loginProxy(request.getUsername(), request.getPassword());
+            return tokenCookieResponse(tokenData);
         } catch (org.springframework.web.client.HttpClientErrorException e) {
             System.err.println("Keycloak Login Error: " + e.getResponseBodyAsString());
             return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", "Authentication failed: " + e.getStatusText()));
@@ -37,53 +61,69 @@ public class UserController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<?> refresh(@RequestBody Map<String, String> body) {
+    public ResponseEntity<?> refresh(HttpServletRequest servletRequest, @RequestBody(required = false) Map<String, String> body) {
         try {
-            return ResponseEntity.ok(userService.refreshProxy(body.get("refresh_token")));
+            String refreshToken = tokenFromCookieOrBody(servletRequest, body);
+            return tokenCookieResponse(userService.refreshProxy(refreshToken));
         } catch (Exception e) {
             return ResponseEntity.status(401).body(Map.of("message", "Invalid refresh token"));
         }
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<?> logout(@RequestBody Map<String, String> body) {
+    public ResponseEntity<?> logout(HttpServletRequest servletRequest, @RequestBody(required = false) Map<String, String> body) {
         try {
-            userService.logoutProxy(body.get("refresh_token"));
-            return ResponseEntity.ok().build();
+            String refreshToken = tokenFromCookieOrBody(servletRequest, body);
+            if (refreshToken != null && !refreshToken.isBlank()) {
+                userService.logoutProxy(refreshToken);
+            }
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.SET_COOKIE, clearCookie("access_token").toString())
+                    .header(HttpHeaders.SET_COOKIE, clearCookie("refresh_token").toString())
+                    .build();
         } catch (Exception e) {
-            return ResponseEntity.badRequest().build();
+            return ResponseEntity.badRequest()
+                    .header(HttpHeaders.SET_COOKIE, clearCookie("access_token").toString())
+                    .header(HttpHeaders.SET_COOKIE, clearCookie("refresh_token").toString())
+                    .build();
         }
     }
 
     @GetMapping
-    public List<User> getAll() {
+    public List<User> getAll(@AuthenticationPrincipal Jwt jwt) {
+        authorizationService.requireAdmin(jwt);
         return userService.getAllUsers();
     }
 
     @PostMapping
-    public ResponseEntity<User> create(@RequestBody User user) {
+    public ResponseEntity<User> create(@AuthenticationPrincipal Jwt jwt, @RequestBody User user) {
+        authorizationService.requireAdmin(jwt);
         return ResponseEntity.ok(userService.saveUser(user));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<User> getById(@PathVariable Integer id) {
+    public ResponseEntity<User> getById(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id) {
+        authorizationService.requireSelfOrAdmin(jwt, id);
         return ResponseEntity.ok(userService.getUserById(id));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Integer id) {
+    public ResponseEntity<Void> delete(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id) {
+        authorizationService.requireAdmin(jwt);
         userService.deleteUser(id);
         return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<User> update(@PathVariable Integer id, @RequestBody User user) {
+    public ResponseEntity<User> update(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id, @RequestBody User user) {
+        authorizationService.requireSelfOrAdmin(jwt, id);
         return ResponseEntity.ok(userService.updateUser(id, user));
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> register(@RequestBody RegisterRequest request) {
+    public ResponseEntity<?> register(HttpServletRequest servletRequest, @RequestBody RegisterRequest request) {
         try {
+            rateLimitService.check("register:" + clientIp(servletRequest), 3, Duration.ofMinutes(10));
             User user = userService.registerWithKeycloak(request);
             return ResponseEntity.ok(user);
         } catch (IllegalArgumentException e) {
@@ -103,7 +143,8 @@ public class UserController {
     }
 
     @PutMapping("/{id}/heartbeat")
-    public ResponseEntity<Void> heartbeat(@PathVariable Integer id) {
+    public ResponseEntity<Void> heartbeat(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer id) {
+        authorizationService.requireSelfOrAdmin(jwt, id);
         User user = userService.getUserById(id);
         user.setLastActiveAt(java.time.OffsetDateTime.now());
         userService.updateUser(id, user);
@@ -118,5 +159,81 @@ public class UserController {
         return userService.getAllUsers().stream()
                 .filter(u -> u.getLastActiveAt() != null && u.getLastActiveAt().isAfter(threshold))
                 .toList();
+    }
+
+    private ResponseEntity<?> tokenCookieResponse(Map<String, Object> tokenData) {
+        String accessToken = (String) tokenData.get("access_token");
+        String refreshToken = (String) tokenData.get("refresh_token");
+        long accessMaxAge = secondsFrom(tokenData.get("expires_in"), 300);
+        long refreshMaxAge = secondsFrom(tokenData.get("refresh_expires_in"), 1800);
+
+        Jwt jwt = jwtDecoder.decode(accessToken);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, authCookie("access_token", accessToken, accessMaxAge).toString())
+                .header(HttpHeaders.SET_COOKIE, authCookie("refresh_token", refreshToken, refreshMaxAge).toString())
+                .body(Map.of(
+                        "authenticated", true,
+                        "roles", rolesFrom(jwt)
+                ));
+    }
+
+    private ResponseCookie authCookie(String name, String value, long maxAgeSeconds) {
+        return ResponseCookie.from(name, value)
+                .httpOnly(true)
+                .secure(secureCookies)
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(Duration.ofSeconds(maxAgeSeconds))
+                .build();
+    }
+
+    private ResponseCookie clearCookie(String name) {
+        return ResponseCookie.from(name, "")
+                .httpOnly(true)
+                .secure(secureCookies)
+                .sameSite("Lax")
+                .path("/")
+                .maxAge(Duration.ZERO)
+                .build();
+    }
+
+    private String tokenFromCookieOrBody(HttpServletRequest request, Map<String, String> body) {
+        String cookieToken = cookieValue(request, "refresh_token");
+        if (cookieToken != null && !cookieToken.isBlank()) {
+            return cookieToken;
+        }
+        return body == null ? null : body.get("refresh_token");
+    }
+
+    private String cookieValue(HttpServletRequest request, String name) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) {
+            return null;
+        }
+        for (Cookie cookie : cookies) {
+            if (name.equals(cookie.getName())) {
+                return cookie.getValue();
+            }
+        }
+        return null;
+    }
+
+    private long secondsFrom(Object value, long fallback) {
+        return value instanceof Number number ? number.longValue() : fallback;
+    }
+
+    private List<?> rolesFrom(Jwt jwt) {
+        Map<String, Object> realmAccess = jwt.getClaim("realm_access");
+        Object roles = realmAccess == null ? List.of() : realmAccess.get("roles");
+        return roles instanceof List<?> roleList ? roleList : List.of();
+    }
+
+    private String clientIp(HttpServletRequest request) {
+        String forwardedFor = request.getHeader("X-Forwarded-For");
+        if (forwardedFor != null && !forwardedFor.isBlank()) {
+            return forwardedFor.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
     }
 }

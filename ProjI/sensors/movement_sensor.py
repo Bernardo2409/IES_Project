@@ -9,6 +9,8 @@ import json
 # Configuration
 ACTIVE_USERS_URL = os.getenv("ACTIVE_USERS_URL", "http://backend:8080/api/users/active")
 RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "rabbitmq")
+RABBITMQ_USER = os.getenv("RABBITMQ_USER")
+RABBITMQ_PASSWORD = os.getenv("RABBITMQ_PASSWORD")
 INTERVAL = float(os.getenv("INTERVAL", "2"))
 DEFAULT_USER_ID = os.getenv("USER_ID")
 
@@ -32,7 +34,8 @@ def get_active_user_ids():
 
 def get_rabbitmq_connection():
     try:
-        connection = pika.BlockingConnection(pika.ConnectionParameters(host=RABBITMQ_HOST, connection_attempts=3, retry_delay=2))
+        credentials = pika.PlainCredentials(RABBITMQ_USER, RABBITMQ_PASSWORD) if RABBITMQ_USER and RABBITMQ_PASSWORD else None
+        connection = pika.BlockingConnection(pika.ConnectionParameters(host=RABBITMQ_HOST, credentials=credentials, connection_attempts=3, retry_delay=2))
         channel = connection.channel()
         channel.exchange_declare(exchange='sensor_exchange', exchange_type='topic', durable=True)
         return connection, channel

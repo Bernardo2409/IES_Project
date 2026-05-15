@@ -6,6 +6,8 @@ import deti.ua.ies.backend.repository.UserRepository;
 import deti.ua.ies.backend.exception.ResourceNotFoundException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -19,10 +21,19 @@ import java.util.Optional;
 @Service
 public class UserService {
 
-    private static final String KEYCLOAK_BASE       = "http://keycloak:8080";
-    private static final String KEYCLOAK_REALM      = "ies-evoblast";
-    private static final String KEYCLOAK_ADMIN_USER = "admin";
-    private static final String KEYCLOAK_ADMIN_PASS = "admin";
+    private static final int MIN_PASSWORD_LENGTH = 6;
+
+    @Value("${keycloak.base-url}")
+    private String keycloakBaseUrl;
+
+    @Value("${keycloak.realm}")
+    private String keycloakRealm;
+
+    @Value("${keycloak.admin-user}")
+    private String keycloakAdminUser;
+
+    @Value("${keycloak.admin-password}")
+    private String keycloakAdminPassword;
 
     @Value("${keycloak.client-id}")
     private String clientId;
@@ -84,6 +95,9 @@ public class UserService {
         if (request.getPassword() == null || request.getPassword().trim().isEmpty()) {
             throw new IllegalArgumentException("Password is required.");
         }
+        if (request.getPassword().length() < MIN_PASSWORD_LENGTH) {
+            throw new IllegalArgumentException("Password must be at least " + MIN_PASSWORD_LENGTH + " characters long.");
+        }
         
         String adminToken = fetchAdminToken();
         createKeycloakUser(adminToken, request);
@@ -99,14 +113,15 @@ public class UserService {
 
     @SuppressWarnings("unchecked")
     public Map<String, Object> loginProxy(String username, String password) {
-        String formBody = "grant_type=password"
-                + "&client_id=" + clientId
-                + "&client_secret=" + clientSecret
-                + "&username=" + username
-                + "&password=" + password;
+        MultiValueMap<String, String> formBody = new LinkedMultiValueMap<>();
+        formBody.add("grant_type", "password");
+        formBody.add("client_id", clientId);
+        formBody.add("client_secret", clientSecret);
+        formBody.add("username", username);
+        formBody.add("password", password);
 
         return restClient.post()
-                .uri(KEYCLOAK_BASE + "/realms/" + KEYCLOAK_REALM + "/protocol/openid-connect/token")
+                .uri(keycloakBaseUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/token")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(formBody)
                 .retrieve()
@@ -115,13 +130,14 @@ public class UserService {
 
     @SuppressWarnings("unchecked")
     public Map<String, Object> refreshProxy(String refreshToken) {
-        String formBody = "grant_type=refresh_token"
-                + "&client_id=" + clientId
-                + "&client_secret=" + clientSecret
-                + "&refresh_token=" + refreshToken;
+        MultiValueMap<String, String> formBody = new LinkedMultiValueMap<>();
+        formBody.add("grant_type", "refresh_token");
+        formBody.add("client_id", clientId);
+        formBody.add("client_secret", clientSecret);
+        formBody.add("refresh_token", refreshToken);
 
         return restClient.post()
-                .uri(KEYCLOAK_BASE + "/realms/" + KEYCLOAK_REALM + "/protocol/openid-connect/token")
+                .uri(keycloakBaseUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/token")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(formBody)
                 .retrieve()
@@ -129,12 +145,13 @@ public class UserService {
     }
 
     public void logoutProxy(String refreshToken) {
-        String formBody = "client_id=" + clientId
-                + "&client_secret=" + clientSecret
-                + "&refresh_token=" + refreshToken;
+        MultiValueMap<String, String> formBody = new LinkedMultiValueMap<>();
+        formBody.add("client_id", clientId);
+        formBody.add("client_secret", clientSecret);
+        formBody.add("refresh_token", refreshToken);
 
         restClient.post()
-                .uri(KEYCLOAK_BASE + "/realms/" + KEYCLOAK_REALM + "/protocol/openid-connect/logout")
+                .uri(keycloakBaseUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/logout")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(formBody)
                 .retrieve()
@@ -143,13 +160,14 @@ public class UserService {
 
     @SuppressWarnings("unchecked")
     private String fetchAdminToken() {
-        String formBody = "grant_type=password"
-                + "&client_id=admin-cli"
-                + "&username=" + KEYCLOAK_ADMIN_USER
-                + "&password=" + KEYCLOAK_ADMIN_PASS;
+        MultiValueMap<String, String> formBody = new LinkedMultiValueMap<>();
+        formBody.add("grant_type", "password");
+        formBody.add("client_id", "admin-cli");
+        formBody.add("username", keycloakAdminUser);
+        formBody.add("password", keycloakAdminPassword);
 
         Map<String, Object> tokenData = restClient.post()
-                .uri(KEYCLOAK_BASE + "/realms/master/protocol/openid-connect/token")
+                .uri(keycloakBaseUrl + "/realms/master/protocol/openid-connect/token")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(formBody)
                 .retrieve()
@@ -180,7 +198,7 @@ public class UserService {
 
         try {
             restClient.post()
-                    .uri(KEYCLOAK_BASE + "/admin/realms/" + KEYCLOAK_REALM + "/users")
+                    .uri(keycloakBaseUrl + "/admin/realms/" + keycloakRealm + "/users")
                     .header("Authorization", "Bearer " + adminToken)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(keycloakUser)
