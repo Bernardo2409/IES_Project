@@ -71,7 +71,15 @@ public class UserService {
         if (newUser.getFirstName() != null) existing.setFirstName(newUser.getFirstName());
         if (newUser.getLastName() != null) existing.setLastName(newUser.getLastName());
         if (newUser.getEmail() != null) existing.setEmail(newUser.getEmail());
-        if (newUser.getBirthDate() != null) existing.setBirthDate(newUser.getBirthDate());
+        
+        if (newUser.getBirthDate() != null) {
+            existing.setBirthDate(newUser.getBirthDate());
+            
+            // Recalcula a idade
+            existing.setAge(java.time.Period.between(newUser.getBirthDate(), java.time.LocalDate.now()).getYears());
+            
+            calculateAndSetSafeHeartRate(existing);
+        }
         
         if (newUser.getWeeklyStepsGoal() != null) existing.setWeeklyStepsGoal(newUser.getWeeklyStepsGoal());
         if (newUser.getWeeklyCaloriesGoal() != null) existing.setWeeklyCaloriesGoal(newUser.getWeeklyCaloriesGoal());
