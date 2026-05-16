@@ -71,7 +71,15 @@ public class UserService {
         if (newUser.getFirstName() != null) existing.setFirstName(newUser.getFirstName());
         if (newUser.getLastName() != null) existing.setLastName(newUser.getLastName());
         if (newUser.getEmail() != null) existing.setEmail(newUser.getEmail());
-        if (newUser.getBirthDate() != null) existing.setBirthDate(newUser.getBirthDate());
+        
+        if (newUser.getBirthDate() != null) {
+            existing.setBirthDate(newUser.getBirthDate());
+            
+            // Recalcula a idade
+            existing.setAge(java.time.Period.between(newUser.getBirthDate(), java.time.LocalDate.now()).getYears());
+            
+            calculateAndSetSafeHeartRate(existing);
+        }
         
         if (newUser.getWeeklyStepsGoal() != null) existing.setWeeklyStepsGoal(newUser.getWeeklyStepsGoal());
         if (newUser.getWeeklyCaloriesGoal() != null) existing.setWeeklyCaloriesGoal(newUser.getWeeklyCaloriesGoal());
@@ -88,7 +96,15 @@ public class UserService {
         if (userRepository.findByEmail(user.getEmail()).isPresent()) {
             throw new IllegalArgumentException("Email already registered: " + user.getEmail());
         }
+
+        if (user.getBirthDate() != null) {
+            user.setAge(java.time.Period.between(user.getBirthDate(), java.time.LocalDate.now()).getYears());
+        }
+        
+        calculateAndSetSafeHeartRate(user);
+
         return userRepository.save(user);
+
     }
 
     public User registerWithKeycloak(RegisterRequest request) {
@@ -177,6 +193,23 @@ public class UserService {
             throw new RuntimeException("Failed to obtain admin token from Keycloak");
         }
         return (String) tokenData.get("access_token");
+    }
+
+    private void calculateAndSetSafeHeartRate(User user) {
+        if (user.getAge() != null) {
+            int age = user.getAge();
+            
+            // Fórmula de Tanaka: FCM = 208 - (0.7 * idade)
+            double maxHeartRatePossible = 208 - (0.7 * age);
+            
+            int safeMax = (int) Math.round(maxHeartRatePossible * 0.85);
+            
+            // limite mínimo padrão de segurança em repouso
+            int safeMin = 60; 
+
+            user.setHeartRateMin(safeMin);
+            user.setHeartRateMax(safeMax);
+        }
     }
 
     private void createKeycloakUser(String adminToken, RegisterRequest request) {

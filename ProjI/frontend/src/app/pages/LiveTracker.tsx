@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { ActiveWorkout } from "../components/live-tracker/ActiveWorkout";
 import { WorkoutSummary } from "../components/live-tracker/WorkoutSummary";
-import { activityApi, readingApi, getCurrentUserId } from "../api";
+import { activityApi, readingApi, userApi, getCurrentUserId } from "../api"; 
 import { Card } from "../components/ui/card";
 import { Footprints, Activity } from "lucide-react";
 
@@ -14,6 +14,16 @@ export default function LiveTracker() {
 
   const [activeActivity, setActiveActivity] = useState<any>(null);
   const userId = getCurrentUserId();
+
+  const [userProfile, setUserProfile] = useState<any>(null);
+
+  useEffect(() => {
+    if (userId) {
+      userApi.getUserById(userId)
+        .then(data => setUserProfile(data))
+        .catch(err => console.error("Erro ao ir buscar limites cardíacos:", err));
+    }
+  }, [userId]);
 
   const calculatePace = (type: 'WALKING' | 'RUNNING') => {
     // Base speed in km/h
@@ -61,18 +71,35 @@ export default function LiveTracker() {
 
   useEffect(() => {
     let hrInterval: any = null;
+    
     if (appState === 'running' && activeActivity) {
+      // Lê os limites dinâmicos do backend. Se o backend ainda estiver a carregar, usa fallbacks seguros (60-160)
+      const maxLimit = userProfile?.heart_rate_max ? Number(userProfile.heart_rate_max) : 160;
+      const minLimit = userProfile?.heart_rate_min ? Number(userProfile.heart_rate_min) : 60;
+
       hrInterval = setInterval(() => {
-        const min = selectedType === 'RUNNING' ? 120 : 80;
-        const max = selectedType === 'RUNNING' ? 160 : 120;
+        let min = 80;
+        let max = 120;
+
+        if (selectedType === 'RUNNING') {
+          min = Math.floor(maxLimit * 0.75); // 75% do teu máximo
+          max = Math.floor(maxLimit * 1.03); // Até 103% do teu máximo (ótimo para testar o AlertController!)
+        } else {
+          min = minLimit + 15; // Passos normais
+          max = Math.floor(maxLimit * 0.65); // Zona de baixo impacto
+        }
+
         const simulatedHR = Math.floor(Math.random() * (max - min + 1)) + min;
+        
         readingApi.postReading(simulatedHR, 'HEART_RATE', activeActivity.id)
           .catch(err => console.error("Error sending heart rate:", err));
       }, 5000); 
     }
+    
     return () => clearInterval(hrInterval);
-  }, [appState, activeActivity, userId, selectedType]);
+  }, [appState, activeActivity, userId, selectedType, userProfile]);
 
+  
   useEffect(() => {
     const handleBeforeUnload = () => {
       if (appState === 'running' && activeActivity?.id) {
