@@ -7,3 +7,4 @@ export * from "./activity.service";
 export * from "./sleep.service";
 export * from "./emergency.service";
 export * from "./notification.service";
+export * from "./admin.service";

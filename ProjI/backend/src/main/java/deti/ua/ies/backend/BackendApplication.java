@@ -17,7 +17,7 @@ public class BackendApplication {
 		SpringApplication.run(BackendApplication.class, args);
 	}
 
-    @Bean
+	@Bean
     public WebMvcConfigurer corsConfigurer() {
         return new WebMvcConfigurer() {
             @Override
@@ -26,26 +26,6 @@ public class BackendApplication {
                         .allowedOrigins("http://localhost:5173")
                         .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                         .allowedHeaders("*");
-            }
-        };
-	}
-
-	@Bean
-    public CommandLineRunner initDatabase(UserRepository userRepository) {
-        return args -> {
-            if (userRepository.count() == 0) {
-                User testUser = new User();
-                
-                testUser.setFirstName("User");
-                testUser.setLastName("Test");
-                testUser.setEmail("test@ua.pt");
-                testUser.setBirthDate(LocalDate.of(2000, 1, 1)); 
-                
-                userRepository.save(testUser);
-                
-                System.out.println("Test user (ID 1) created successfully!");
-            } else {
-                System.out.println("The test user already exists in the database.");
             }
         };
 	}

@@ -10,6 +10,7 @@ services:
       POSTGRES_DB: ${DB_NAME:-ies_project}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./backend/db/ddl.sql:/docker-entrypoint-initdb.d/ddl.sql
 
   rabbitmq:
     image: rabbitmq:4-management-alpine
@@ -57,6 +58,7 @@ services:
     environment:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN_USER:?Set KEYCLOAK_ADMIN_USER in your .env file}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in your .env file}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Set KEYCLOAK_CLIENT_SECRET in your .env file}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://db:5432/ies_project
       KC_DB_USERNAME: ${DB_USER:-postgres}
@@ -70,10 +72,10 @@ services:
       - rabbitmq
     healthcheck:
       test: ["CMD-SHELL", "cat /dev/null > /dev/tcp/localhost/8080 || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 15
-      start_period: 40s
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
 
   frontend:
     build: ./frontend

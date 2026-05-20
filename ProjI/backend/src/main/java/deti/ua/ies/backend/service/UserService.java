@@ -42,6 +42,11 @@ public class UserService {
     private String clientSecret;
 
     private final UserRepository userRepository;
+    
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private AuditLogService auditLogService;
+    
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final RestClient restClient = RestClient.create();
 
@@ -62,17 +67,61 @@ public class UserService {
     }
 
     public void deleteUser(Integer id) {
+        User user = getUserById(id);
+        String userEmail = user.getEmail();
+        
+        try {
+            String adminToken = fetchAdminToken();
+            deleteKeycloakUser(adminToken, userEmail);
+        } catch (Exception e) {
+            System.err.println("Failed to delete user from Keycloak: " + e.getMessage());
+            // We continue to delete from DB anyway, or you might want to throw an error
+        }
+
         userRepository.deleteById(id);
+        auditLogService.log("USER_DELETED", "ADMIN", "USER", id, "Account deleted for email: " + userEmail);
+    }
+
+    private void deleteKeycloakUser(String adminToken, String email) {
+        // 1. Find user ID by email
+        List<Map<String, Object>> users = restClient.get()
+                .uri(keycloakBaseUrl + "/admin/realms/" + keycloakRealm + "/users?email=" + email)
+                .header("Authorization", "Bearer " + adminToken)
+                .retrieve()
+                .body(List.class);
+
+        if (users != null && !users.isEmpty()) {
+            String keycloakUserId = (String) users.get(0).get("id");
+            
+            // 2. Delete user by Keycloak ID
+            restClient.delete()
+                    .uri(keycloakBaseUrl + "/admin/realms/" + keycloakRealm + "/users/" + keycloakUserId)
+                    .header("Authorization", "Bearer " + adminToken)
+                    .retrieve()
+                    .toBodilessEntity();
+            System.out.println("User " + email + " deleted from Keycloak.");
+        }
     }
 
     public User updateUser(Integer id, User newUser) {
         User existing = getUserById(id);
+        StringBuilder details = new StringBuilder("Updated: ");
         
-        if (newUser.getFirstName() != null) existing.setFirstName(newUser.getFirstName());
-        if (newUser.getLastName() != null) existing.setLastName(newUser.getLastName());
-        if (newUser.getEmail() != null) existing.setEmail(newUser.getEmail());
+        if (newUser.getFirstName() != null && !newUser.getFirstName().equals(existing.getFirstName())) {
+            details.append("firstName (").append(existing.getFirstName()).append(" -> ").append(newUser.getFirstName()).append("), ");
+            existing.setFirstName(newUser.getFirstName());
+        }
+        if (newUser.getLastName() != null && !newUser.getLastName().equals(existing.getLastName())) {
+            details.append("lastName (").append(existing.getLastName()).append(" -> ").append(newUser.getLastName()).append("), ");
+            existing.setLastName(newUser.getLastName());
+        }
+        if (newUser.getEmail() != null && !newUser.getEmail().equals(existing.getEmail())) {
+            details.append("email (").append(existing.getEmail()).append(" -> ").append(newUser.getEmail()).append("), ");
+            existing.setEmail(newUser.getEmail());
+        }
         
-        if (newUser.getBirthDate() != null) {
+        if (newUser.getBirthDate() != null && !newUser.getBirthDate().equals(existing.getBirthDate())) {
+            details.append("birthDate (").append(existing.getBirthDate()).append(" -> ").append(newUser.getBirthDate()).append("), ");
             existing.setBirthDate(newUser.getBirthDate());
             
             // Recalcula a idade
@@ -85,7 +134,9 @@ public class UserService {
         if (newUser.getWeeklyCaloriesGoal() != null) existing.setWeeklyCaloriesGoal(newUser.getWeeklyCaloriesGoal());
         if (newUser.getWeeklyActiveMinutesGoal() != null) existing.setWeeklyActiveMinutesGoal(newUser.getWeeklyActiveMinutesGoal());
 
-        return userRepository.save(existing);
+        User updated = userRepository.save(existing);
+        auditLogService.log("USER_PROFILE_UPDATED", updated.getEmail(), "USER", updated.getId(), details.toString());
+        return updated;
     }
 
     public Optional<User> findByEmail(String email) {
@@ -103,8 +154,9 @@ public class UserService {
         
         calculateAndSetSafeHeartRate(user);
 
-        return userRepository.save(user);
-
+        User registered = userRepository.save(user);
+        auditLogService.log("USER_REGISTERED", registered.getEmail(), "USER", registered.getId(), "New user account created");
+        return registered;
     }
 
     public User registerWithKeycloak(RegisterRequest request) {
@@ -114,17 +166,41 @@ public class UserService {
         if (request.getPassword().length() < MIN_PASSWORD_LENGTH) {
             throw new IllegalArgumentException("Password must be at least " + MIN_PASSWORD_LENGTH + " characters long.");
         }
+        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+            throw new IllegalArgumentException("User with the same email already exists.");
+        }
+        if (userRepository.findByUsername(request.getUsername()).isPresent()) {
+            throw new IllegalArgumentException("User with the same username already exists.");
+        }
         
         String adminToken = fetchAdminToken();
-        createKeycloakUser(adminToken, request);
+        try {
+            createKeycloakUser(adminToken, request);
+        } catch (Exception e) {
+            // If Keycloak creation fails, we don't need to do anything else.
+            throw e;
+        }
 
         User user = new User();
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
+        user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
         user.setBirthDate(LocalDate.parse(request.getBirthDate()));
 
-        return registerUser(user);
+        try {
+            return registerUser(user);
+        } catch (Exception e) {
+            // If local DB save fails, we must roll back the Keycloak user.
+            System.err.println("Local user creation failed. Rolling back Keycloak user.");
+            try {
+                deleteKeycloakUser(adminToken, request.getEmail());
+            } catch (Exception rollbackEx) {
+                System.err.println("FATAL: Keycloak user rollback failed for " + request.getEmail());
+            }
+            // Re-throw the original exception
+            throw new RuntimeException("Failed to save user to local database after Keycloak registration.", e);
+        }
     }
 
     @SuppressWarnings("unchecked")
