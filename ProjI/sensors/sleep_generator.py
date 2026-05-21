@@ -1,5 +1,6 @@
 import requests
 import datetime
+from zoneinfo import ZoneInfo
 import os
 import random
 import math
@@ -141,10 +142,13 @@ def main():
         print("No users found to generate sleep for.")
         return
 
+    now_lisbon = datetime.datetime.now(ZoneInfo("Europe/Lisbon"))
+    today_lisbon = now_lisbon.date()
+
     for uid in users:
         existing_entries = fetch_sleep_entries(uid)
         for days_ago in range(6, -1, -1):
-            sleep_date = datetime.date.today() - datetime.timedelta(days=days_ago)
+            sleep_date = today_lisbon - datetime.timedelta(days=days_ago)
             sleep_date_str = sleep_date.isoformat()
 
             if exists_sleep_for_date(uid, sleep_date_str):
@@ -156,15 +160,15 @@ def main():
 
             fell_hour = 22 + rng.randint(0, 1)
             fell_minute = rng.randint(0, 59)
-            fell_dt = datetime.datetime.combine(fell_date, datetime.time(fell_hour % 24, fell_minute, 0))
+            fell_dt = datetime.datetime.combine(fell_date, datetime.time(fell_hour % 24, fell_minute, 0), tzinfo=ZoneInfo("Europe/Lisbon"))
 
             wake_hour = 6 + rng.randint(0, 1)
             wake_minute = rng.randint(0, 59)
-            woke_dt = datetime.datetime.combine(sleep_date, datetime.time(wake_hour, wake_minute, 0))
+            woke_dt = datetime.datetime.combine(sleep_date, datetime.time(wake_hour, wake_minute, 0), tzinfo=ZoneInfo("Europe/Lisbon"))
 
             duration = int((woke_dt - fell_dt).total_seconds() / 60)
-            fell = fell_dt.isoformat() + 'Z'
-            woke = woke_dt.isoformat() + 'Z'
+            fell = fell_dt.isoformat()
+            woke = woke_dt.isoformat()
 
             light = int(duration * rng.uniform(0.45, 0.6))
             deep = int(duration * rng.uniform(0.18, 0.28))

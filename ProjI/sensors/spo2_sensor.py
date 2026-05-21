@@ -2,6 +2,7 @@ import requests
 import time
 import random
 import datetime
+from zoneinfo import ZoneInfo
 import os
 import pika
 import json
@@ -57,8 +58,8 @@ def main():
                     continue
 
             user_ids = get_active_user_ids()
-            now = datetime.datetime.now(datetime.timezone.utc)
-            measured_at = now.isoformat().replace('+00:00', 'Z')
+            now = datetime.datetime.now(ZoneInfo("Europe/Lisbon"))
+            measured_at = now.isoformat()
 
             for user_id in user_ids:
                 value = generate_spo2()
@@ -84,6 +85,10 @@ def main():
     except KeyboardInterrupt:
         if connection:
             connection.close()
+
+if __name__ == '__main__':
+    main()
+lose()
 
 if __name__ == '__main__':
     main()

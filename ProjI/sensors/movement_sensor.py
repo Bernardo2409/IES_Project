@@ -2,6 +2,7 @@ import requests
 import time
 import random
 import datetime
+from zoneinfo import ZoneInfo
 import os
 import pika
 import json
@@ -79,8 +80,8 @@ def main():
                 if connection is None: continue
 
             user_ids = get_active_user_ids()
-            now = datetime.datetime.now(datetime.timezone.utc)
-            measured_at = now.isoformat().replace("+00:00", "Z")
+            now = datetime.datetime.now(ZoneInfo("Europe/Lisbon"))
+            measured_at = now.isoformat()
             
             if user_ids:
                 for user_id in user_ids:
