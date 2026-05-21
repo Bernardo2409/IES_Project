@@ -64,7 +64,7 @@ export default function Auth() {
     setIsLoading(true);
     try {
       await authApi.login(loginUsername, loginPassword);
-      navigate("/");
+      navigate("/dashboard");
     } catch (err: any) {
       setError(err.message || "Invalid credentials");
     } finally {

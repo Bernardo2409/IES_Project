@@ -2,6 +2,7 @@ package deti.ua.ies.backend.service;
 
 import deti.ua.ies.backend.model.Alert;
 import deti.ua.ies.backend.repository.AlertRepository;
+import deti.ua.ies.backend.repository.UserRepository;
 import deti.ua.ies.backend.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 
@@ -11,13 +12,23 @@ import java.util.List;
 public class AlertService {
 
     private final AlertRepository alertRepository;
+    
+    @org.springframework.beans.factory.annotation.Autowired
+    private AuditLogService auditLogService;
+    
+    @org.springframework.beans.factory.annotation.Autowired
+    private UserRepository userRepository;
 
     public AlertService(AlertRepository alertRepository) {
         this.alertRepository = alertRepository;
     }
 
     public Alert saveAlert(Alert alert) {
-        return alertRepository.save(alert);
+        Alert saved = alertRepository.save(alert);
+        String userEmail = userRepository.findById(saved.getUserId()).map(u -> u.getEmail()).orElse("SYSTEM");
+        auditLogService.log("ALERT_TRIGGERED", "SYSTEM", "ALERT", saved.getId(), 
+            "Alert type " + saved.getAlertType() + " triggered for user: " + userEmail);
+        return saved;
     }
 
     public List<Alert> getAllAlerts(Integer limit) {

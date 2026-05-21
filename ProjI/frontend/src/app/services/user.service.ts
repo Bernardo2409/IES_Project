@@ -91,5 +91,14 @@ export const userApi = {
     } catch (error) {
       console.error("Error sending heartbeat:", error);
     }
+  },
+  deleteUser: async (id: number): Promise<boolean> => {
+    try {
+      const response = await apiFetch(`${API_USERS_URL}/${id}`, { method: 'DELETE' });
+      return response.ok;
+    } catch (error) {
+      console.error("userApi.deleteUser Error:", error);
+      return false;
+    }
   }
 };

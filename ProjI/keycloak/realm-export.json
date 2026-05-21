@@ -75,6 +75,14 @@
       "clientRole" : false,
       "containerId" : "5cb4eb16-5079-41f2-8a0b-01ee2f4e1304",
       "attributes" : { }
+    }, {
+      "id" : "803a097d-6c16-47b2-9830-50d4f10731cc",
+      "name" : "admin",
+      "description" : "Application Administrator",
+      "composite" : false,
+      "clientRole" : false,
+      "containerId" : "5cb4eb16-5079-41f2-8a0b-01ee2f4e1304",
+      "attributes" : { }
     } ],
     "client" : {
       "realm-management" : [ {
@@ -376,7 +384,24 @@
   "webAuthnPolicyPasswordlessAvoidSameAuthenticatorRegister" : false,
   "webAuthnPolicyPasswordlessAcceptableAaguids" : [ ],
   "webAuthnPolicyPasswordlessExtraOrigins" : [ ],
-  "users" : [ ],
+  "users" : [ {
+    "id" : "7e4e4e4e-4e4e-4e4e-4e4e-4e4e4e4e4e4e",
+    "username" : "BigBoss",
+    "enabled" : true,
+    "emailVerified" : true,
+    "firstName" : "Big",
+    "lastName" : "Boss",
+    "email" : "bigboss@example.com",
+    "credentials" : [ {
+      "type" : "password",
+      "value" : "admin",
+      "temporary" : false
+    } ],
+    "realmRoles" : [ "admin", "default-roles-ies-evoblast" ],
+    "clientRoles" : {
+      "account" : [ "manage-account", "view-profile" ]
+    }
+  } ],
   "scopeMappings" : [ {
     "clientScope" : "offline_access",
     "roles" : [ "offline_access" ]
@@ -530,6 +555,7 @@
     "directAccessGrantsEnabled" : true,
     "serviceAccountsEnabled" : false,
     "publicClient" : false,
+    "secret" : "${KEYCLOAK_CLIENT_SECRET}",
     "frontchannelLogout" : true,
     "protocol" : "openid-connect",
     "attributes" : {

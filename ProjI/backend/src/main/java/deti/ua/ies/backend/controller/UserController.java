@@ -48,15 +48,21 @@ public class UserController {
     @PostMapping("/login")
     public ResponseEntity<?> login(HttpServletRequest servletRequest, @RequestBody LoginRequest request) {
         try {
-            rateLimitService.check("login:" + clientIp(servletRequest), 5, Duration.ofMinutes(5));
+            rateLimitService.check("login:" + clientIp(servletRequest), 20, Duration.ofMinutes(5));
             Map<String, Object> tokenData = userService.loginProxy(request.getUsername(), request.getPassword());
             return tokenCookieResponse(tokenData);
+        } catch (org.springframework.web.server.ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", e.getReason()));
         } catch (org.springframework.web.client.HttpClientErrorException e) {
             System.err.println("Keycloak Login Error: " + e.getResponseBodyAsString());
             return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", "Authentication failed: " + e.getStatusText()));
         } catch (Exception e) {
             e.printStackTrace();
-            return ResponseEntity.status(500).body(Map.of("message", "Internal server error during login"));
+            return ResponseEntity.status(500).body(Map.of(
+                "message", "Internal server error during login",
+                "error", e.getClass().getSimpleName(),
+                "details", e.getMessage() != null ? e.getMessage() : "No message available"
+            ));
         }
     }
 
@@ -123,7 +129,7 @@ public class UserController {
     @PostMapping("/register")
     public ResponseEntity<?> register(HttpServletRequest servletRequest, @RequestBody RegisterRequest request) {
         try {
-            rateLimitService.check("register:" + clientIp(servletRequest), 3, Duration.ofMinutes(10));
+            rateLimitService.check("register:" + clientIp(servletRequest), 10, Duration.ofMinutes(5));
             User user = userService.registerWithKeycloak(request);
             return ResponseEntity.ok(user);
         } catch (IllegalArgumentException e) {
@@ -153,8 +159,8 @@ public class UserController {
 
     @GetMapping("/active")
     public List<User> getActiveUsers() {
-        // Reduced to 2 minutes for real-time accuracy. 
-        // The frontend sends heartbeats every 30 seconds.
+        // Reduced to 2 minutes for real-time accuracy
+        // The frontend sends heartbeats every 30 seconds
         java.time.OffsetDateTime threshold = java.time.OffsetDateTime.now().minusMinutes(2);
         return userService.getAllUsers().stream()
                 .filter(u -> u.getLastActiveAt() != null && u.getLastActiveAt().isAfter(threshold))

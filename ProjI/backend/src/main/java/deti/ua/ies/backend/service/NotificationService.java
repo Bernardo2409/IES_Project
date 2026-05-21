@@ -2,6 +2,7 @@ package deti.ua.ies.backend.service;
 
 import deti.ua.ies.backend.model.Notification;
 import deti.ua.ies.backend.repository.NotificationRepository;
+import deti.ua.ies.backend.repository.UserRepository;
 import deti.ua.ies.backend.exception.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,12 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final RestTemplate restTemplate;
+    
+    @org.springframework.beans.factory.annotation.Autowired
+    private AuditLogService auditLogService;
+    
+    @org.springframework.beans.factory.annotation.Autowired
+    private UserRepository userRepository;
 
     @Value("${emailjs.service_id}")
     private String serviceId;
@@ -68,7 +75,11 @@ public class NotificationService {
     }
 
     public Notification saveNotification(Notification notification) {
-        return notificationRepository.save(notification);
+        Notification saved = notificationRepository.save(notification);
+        String userEmail = userRepository.findById(saved.getUserId()).map(u -> u.getEmail()).orElse("SYSTEM");
+        auditLogService.log("NOTIFICATION_SENT", "SYSTEM", "NOTIFICATION", saved.getId(), 
+            "Notification sent to: " + saved.getEmailContact() + " for user: " + userEmail);
+        return saved;
     }
 
     public List<Notification> getAllNotifications() {

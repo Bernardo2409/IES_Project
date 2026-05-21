@@ -21,6 +21,10 @@ public class User {
     @JsonProperty("id")
     private Integer id;
 
+    @Column(nullable = false, unique = true)
+    @JsonProperty("username")
+    private String username;
+
     @Column(name = "first_name", nullable = false)
     @JsonProperty("first_name")
     private String firstName;
