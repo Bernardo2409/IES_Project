@@ -2,6 +2,7 @@ import requests
 import time
 import random
 import datetime
+from zoneinfo import ZoneInfo
 import os
 import pika
 import json
@@ -59,8 +60,8 @@ def simulate_emergency(channel, user_ids, emergency_values=[130, 140, 150]):
  
     print(f"\n  [EMERGENCY SIMULATION] Sending {len(emergency_values)} consecutive unsafe readings...")
     for i, hr_value in enumerate(emergency_values):
-        now = datetime.datetime.now(datetime.timezone.utc)
-        measured_at = now.isoformat().replace("+00:00", "Z")
+        now = datetime.datetime.now(ZoneInfo("Europe/Lisbon"))
+        measured_at = now.isoformat()
 
         for user_id in user_ids:
             payload = {
@@ -105,8 +106,8 @@ def main():
 
             user_ids = get_active_user_ids()
             
-            now = datetime.datetime.now(datetime.timezone.utc)
-            measured_at = now.isoformat().replace("+00:00", "Z")
+            now = datetime.datetime.now(ZoneInfo("Europe/Lisbon"))
+            measured_at = now.isoformat()
 
             for user_id in user_ids:
                 if user_id not in user_heart_rates:
