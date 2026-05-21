@@ -1,12 +1,14 @@
 import { Card } from "../ui/card";
+import { Badge } from "../ui/badge";
 
 interface AchievementProps {
   title: string;
   description: string;
   tier: "Silver" | "Gold" | "Platinum";
+  category?: string;
 }
 
-export function AchievementCard({ title, description, tier }: AchievementProps) {
+export function AchievementCard({ title, description, tier, category }: AchievementProps) {
   const borderColors = {
     Platinum: "border-[#D1D5DB]",
     Gold: "border-[#FDE047]",
@@ -25,7 +27,12 @@ export function AchievementCard({ title, description, tier }: AchievementProps) 
         {tier}
       </div>
       <div className="mt-2">
-        <h3 className="text-[14px] font-semibold text-[#273240] leading-tight mb-1">{title}</h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-[14px] font-semibold text-[#273240] leading-tight mb-1">{title}</h3>
+          {category && (
+            <Badge variant="outline" className="text-[11px]">{category}</Badge>
+          )}
+        </div>
         <p className="text-[11px] text-[#627B87] line-clamp-2">{description}</p>
       </div>
     </Card>

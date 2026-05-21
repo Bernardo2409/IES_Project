@@ -276,6 +276,7 @@ export default function Recap() {
                                     title={achievement.title}
                                     description={achievement.description}
                                     tier={achievement.tier}
+                                    category={achievement.category}
                                   />
                                 ))}
                               </div>
