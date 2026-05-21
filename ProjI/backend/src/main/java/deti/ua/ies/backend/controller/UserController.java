@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @CrossOrigin
@@ -143,9 +144,31 @@ public class UserController {
     @GetMapping("/me")
     public ResponseEntity<?> getMe(@AuthenticationPrincipal Jwt jwt) {
         String email = jwt.getClaimAsString("email");
-        return userService.findByEmail(email)
-                .<ResponseEntity<?>>map(ResponseEntity::ok)
-                .orElse(ResponseEntity.status(404).body(Map.of("message", "User profile not found.")));
+        Optional<User> userOpt = userService.findByEmail(email);
+
+        if (userOpt.isPresent()) {
+            return ResponseEntity.ok(userOpt.get());
+        }
+
+        // Auto-sync user if it exists in Keycloak but not in local DB
+        try {
+            String username = jwt.getClaimAsString("preferred_username");
+            String firstName = jwt.getClaimAsString("given_name");
+            String lastName = jwt.getClaimAsString("family_name");
+
+            User newUser = new User();
+            newUser.setEmail(email);
+            newUser.setUsername(username != null ? username : email);
+            newUser.setFirstName(firstName != null ? firstName : "User");
+            newUser.setLastName(lastName != null ? lastName : "");
+            // Default birth date for synced users if not in JWT
+            newUser.setBirthDate(java.time.LocalDate.of(1990, 1, 1));
+            
+            User saved = userService.registerUser(newUser);
+            return ResponseEntity.ok(saved);
+        } catch (Exception e) {
+            return ResponseEntity.status(404).body(Map.of("message", "User profile not found and auto-sync failed."));
+        }
     }
 
     @PutMapping("/{id}/heartbeat")
