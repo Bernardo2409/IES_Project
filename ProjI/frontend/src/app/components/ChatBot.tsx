@@ -12,6 +12,8 @@ import {
 import { motion, AnimatePresence } from "motion/react";
 import { Button } from "./ui/button";
 
+import {getAuthenticatedUser} from "../api";
+
 interface Message {
   id: string;
   text: string;
@@ -20,19 +22,53 @@ interface Message {
 }
 
 export default function ChatBot() {
+  const user = getAuthenticatedUser();
+  const weeklyStepsGoal = user?.weekly_steps_goal || 70000;
+  
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
-      text: "Hello! I am the EvoBlast virtual assistant. How can I help with your health journey today?",
+      text: "Hello! I am the EvoBlast virtual assistant. How can I help with your health journey today? \nType HELP for more information...",
       sender: "bot",
       timestamp: new Date(),
     },
   ]);
   const [isTyping, setIsTyping] = useState(false);
+  const [avgHeartRate, setAvgHeartRate] = useState<number>(65);
+  const [avgSleep, setAvgSleep] = useState<string>("7h 00m");
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    async function fetchAverages() {
+      if (!user?.id) return;
+      try {
+        const { readingApi, sleepApi } = await import("../api");
+        
+        // Heart Rate Average (last 7 days)
+        const hrData = await readingApi.getHistory('HEART_RATE', user.id);
+        if (hrData && hrData.length > 0) {
+          const sum = hrData.reduce((acc: number, curr: any) => acc + curr.value, 0);
+          setAvgHeartRate(Math.round(sum / hrData.length));
+        }
+
+        // Sleep Average (last 7 days)
+        const sleepData = await sleepApi.getSleepByUserId(user.id, 7);
+        if (sleepData && sleepData.length > 0) {
+          const totalMins = sleepData.reduce((acc: number, curr: any) => acc + (curr.duration_minutes || 0), 0);
+          const avgMins = Math.round(totalMins / sleepData.length);
+          const h = Math.floor(avgMins / 60);
+          const m = avgMins % 60;
+          setAvgSleep(`${h}h ${m}m`);
+        }
+      } catch (err) {
+        console.error("ChatBot: Error fetching metrics", err);
+      }
+    }
+    fetchAverages();
+  }, [user?.id]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -72,14 +108,16 @@ export default function ChatBot() {
   const getBotResponse = (query: string): string => {
     const q = query.toLowerCase();
     if (q.includes("steps")) 
-      return "You can see your step progress on the main Dashboard or the Weekly Progress page. Your current goal is 10,000 steps per day!";
+      return "You can see your step progress on the main Dashboard or the Weekly Progress page. Your current goal is " + weeklyStepsGoal + " steps per week!";
     if (q.includes("sleep"))
-      return "Sleep tracking shows you averaged 7h15m last week. Try to keep a regular schedule to improve your recovery.";
+      return "Sleep tracking shows you averaged " + avgSleep + " per night this week. Try to keep a regular schedule to improve your recovery.";
     if (q.includes("heart") || q.includes("bpm"))
-      return "Your resting heart rate is 65 BPM, which is excellent. During exercise, avoid exceeding 160 BPM.";
+      return "Your average heart rate is " + avgHeartRate + " BPM. During exercise, avoid exceeding 160 BPM.";
     if (q.includes("hello") || q.includes("hi") || q.includes("hey") || q.includes("hello there"))
       return "Hello! I'm your EvoBlast assistant. I can help with information about your workouts, sleep, nutrition, or health metrics.";
-    return "Interesting! As your EvoBlast assistant, I recommend tracking these metrics regularly. Would you like to see your weekly report?";
+    if (q.includes("HELP") || q.includes("help") || q.includes("Help"))
+      return "Available options:\nsteps / sleep / heart"
+    return "Available options:\nsteps / sleep / heart";
   };
 
   return (
@@ -140,7 +178,9 @@ export default function ChatBot() {
                         ? "bg-[#333333] text-white rounded-tr-none" 
                         : "bg-white text-[#333333] border border-[#E9ECEF] rounded-tl-none shadow-sm"
                     }`}>
-                      {msg.text}
+                      <div className="whitespace-pre-wrap">
+                        {msg.text}
+                      </div>
                       <div className={`text-[10px] mt-1 opacity-50 ${msg.sender === "user" ? "text-right" : "text-left"}`}>
                         {msg.timestamp.toLocaleTimeString("en-GB", { hour: '2-digit', minute: '2-digit' })}
                       </div>
