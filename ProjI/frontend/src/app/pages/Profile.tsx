@@ -3,6 +3,7 @@ import { getAuthenticatedUser, userApi, emergencyContactApi, User, authApi } fro
 import { Trash2, Plus, UserPlus, ArrowLeft, ShieldAlert } from "lucide-react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Skeleton } from "../components/ui/skeleton";
+import { toast } from "sonner";
 
 export default function Profile() {
   const { id: profileId } = useParams();
@@ -20,6 +21,16 @@ export default function Profile() {
   const [newContact, setNewContact] = useState({ first_name: "", last_name: "", relationship: "", email: "" });
 
   const [hasLoadError, setHasLoadError] = useState(false);
+
+  useEffect(() => {
+    if (!message.text) return;
+
+    const timeout = window.setTimeout(() => {
+      setMessage({ type: "", text: "" });
+    }, 3000);
+
+    return () => window.clearTimeout(timeout);
+  }, [message.text]);
 
   useEffect(() => {
     const loadUser = async () => {
@@ -82,7 +93,7 @@ export default function Profile() {
       setContacts([...contacts, added]);
       setIsAddingContact(false);
       setNewContact({ first_name: "", last_name: "", relationship: "", email: "" });
-      setMessage({ type: "success", text: "Emergency contact added successfully!" });
+      toast.success("Emergency contact added successfully!");
     } else {
       setMessage({ type: "error", text: "Failed to add emergency contact." });
     }
@@ -94,7 +105,7 @@ export default function Profile() {
     const success = await emergencyContactApi.deleteContact(id);
     if (success) {
       setContacts(contacts.filter(c => c.id !== id));
-      setMessage({ type: "success", text: "Contact removed." });
+      toast.success("Contact removed.");
     } else {
       setMessage({ type: "error", text: "Failed to remove contact." });
     }
@@ -126,7 +137,7 @@ export default function Profile() {
       if (updated) {
         setUser({ ...user, ...formData });
         setIsEditing(false);
-        setMessage({ type: "success", text: "Profile updated successfully!" });
+        toast.success("Profile updated successfully!");
 
         // Update local storage so the navbar reflects changes immediately
         const currentUserData = getAuthenticatedUser();
@@ -141,7 +152,6 @@ export default function Profile() {
       setMessage({ type: "error", text: "An error occurred while updating." });
     } finally {
       setIsLoading(false);
-      setTimeout(() => setMessage({ type: "", text: "" }), 3000);
     }
   };
 
@@ -229,9 +239,19 @@ export default function Profile() {
         )}
       </div>
 
-      {message.text && (
-        <div className={`p-4 rounded-xl mb-6 font-medium ${message.type === 'success' ? 'bg-[#E8F5E9] text-[#2E7D32]' : 'bg-[#FFEBEE] text-[#C62828]'}`}>
-          {message.text}
+      {message.text && message.type === "error" && (
+        <div className="fixed left-1/2 top-6 z-[80] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 animate-in fade-in slide-in-from-top-4 duration-300">
+          <div className="rounded-2xl border border-[#F3B4B4] bg-[#FFEBEE] px-4 py-3 text-[#C62828] shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/70 text-[#C62828]">
+                <ShieldAlert className="h-4 w-4" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">Error</p>
+                <p className="mt-0.5 text-sm text-[#8E1B1B]">{message.text}</p>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

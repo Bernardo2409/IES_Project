@@ -5,6 +5,7 @@ import Navbar from "../components/Navbar";
 import ChatBot from "../components/ChatBot";
 import { HeartRateEmergencyAlert } from "../components/dashboard/HeartRateEmergencyAlert";
 import { userApi, getCurrentUserId, authApi, readingApi } from "../api";
+import { Toaster } from "sonner";
 
 export default function Root() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -61,6 +62,7 @@ export default function Root() {
         <NavigationSidebar isOpen={sidebarOpen} onToggle={() => setSidebarOpen(!sidebarOpen)} />
       </div>
       <div className="flex-1 overflow-auto bg-white flex flex-col relative">
+        <Toaster richColors closeButton position="top-right" />
         <Navbar />
         
         {isUnsafe && (
