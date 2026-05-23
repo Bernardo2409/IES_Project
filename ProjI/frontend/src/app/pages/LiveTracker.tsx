@@ -5,12 +5,15 @@ import { activityApi, readingApi, userApi, getCurrentUserId } from "../api";
 import { Card } from "../components/ui/card";
 import { Footprints, Activity } from "lucide-react";
 
+
 export default function LiveTracker() {
   const [appState, setAppState] = useState<'selection' | 'running' | 'summary'>('selection');
   const [selectedType, setSelectedType] = useState<'WALKING' | 'RUNNING'>('RUNNING');
   const [seconds, setSeconds] = useState(0);
   const [reportData, setReportData] = useState<any>(null);
   const [currentPace, setCurrentPace] = useState<string>("0:00");
+  const [startTime, setStartTime] = useState<string | null>(null);
+  const [hrList, setHrList] = useState<number[]>([]);
 
   const [activeActivity, setActiveActivity] = useState<any>(null);
   const userId = getCurrentUserId();
@@ -40,16 +43,12 @@ export default function LiveTracker() {
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
 
-  const startWorkout = async (type: 'WALKING' | 'RUNNING') => {
-    try {
-      setSelectedType(type);
-      setCurrentPace(calculatePace(type));
-      const newActivity = await activityApi.startActivity(userId, type);
-      setActiveActivity(newActivity);
-      setAppState('running');
-    } catch (error) {
-      console.error("Error starting workout in the backend:", error);
-    }
+  const startWorkout = (type: 'WALKING' | 'RUNNING') => {
+    setSelectedType(type);
+    setCurrentPace(calculatePace(type));
+    setStartTime(new Date().toISOString());
+    setHrList([]); 
+    setAppState('running');
   };
 
   useEffect(() => {
@@ -62,7 +61,6 @@ export default function LiveTracker() {
     return () => clearInterval(interval);
   }, [appState]);
 
-  // Update pace every 10 seconds for more realism
   useEffect(() => {
     if (appState === 'running' && seconds > 0 && seconds % 10 === 0) {
       setCurrentPace(calculatePace(selectedType));
@@ -72,8 +70,7 @@ export default function LiveTracker() {
   useEffect(() => {
     let hrInterval: any = null;
     
-    if (appState === 'running' && activeActivity) {
-      // Lê os limites dinâmicos do backend. Se o backend ainda estiver a carregar, usa fallbacks seguros (60-160)
+    if (appState === 'running') {
       const maxLimit = userProfile?.heart_rate_max ? Number(userProfile.heart_rate_max) : 160;
       const minLimit = userProfile?.heart_rate_min ? Number(userProfile.heart_rate_min) : 60;
 
@@ -82,39 +79,24 @@ export default function LiveTracker() {
         let max = 120;
 
         if (selectedType === 'RUNNING') {
-          min = Math.floor(maxLimit * 0.75); // 75% do teu máximo
-          max = Math.floor(maxLimit * 1.03); // Até 103% do teu máximo (ótimo para testar o AlertController!)
+          min = Math.floor(maxLimit * 0.75);
+          max = Math.floor(maxLimit * 1.03);
         } else {
-          min = minLimit + 15; // Passos normais
-          max = Math.floor(maxLimit * 0.65); // Zona de baixo impacto
+          min = minLimit + 15;
+          max = Math.floor(maxLimit * 0.65);
         }
 
         const simulatedHR = Math.floor(Math.random() * (max - min + 1)) + min;
         
-        readingApi.postReading(simulatedHR, 'HEART_RATE', activeActivity.id)
+        setHrList(prev => [...prev, simulatedHR]);
+        
+        readingApi.postReading(simulatedHR, 'HEART_RATE')
           .catch(err => console.error("Error sending heart rate:", err));
       }, 5000); 
     }
     
     return () => clearInterval(hrInterval);
-  }, [appState, activeActivity, userId, selectedType, userProfile]);
-
-  
-  useEffect(() => {
-    const handleBeforeUnload = () => {
-      if (appState === 'running' && activeActivity?.id) {
-        const url = `http://localhost:8080/api/activities/${activeActivity.id}/abort`;
-        
-        navigator.sendBeacon(url);
-      }
-    };
-
-    window.addEventListener("beforeunload", handleBeforeUnload);
-
-    return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload);
-    };
-  }, [appState, activeActivity]);
+  }, [appState, userId, selectedType, userProfile]);
 
   const formatTime = (totalSeconds: number) => {
     const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
@@ -122,37 +104,33 @@ export default function LiveTracker() {
     return `${m}:${s}`;
   };
 
-  const handleStop = async () => {
+ const handleStop = async () => {
     const dist = seconds * (selectedType === 'RUNNING' ? 0.003 : 0.0015);
     const calories = Math.floor(seconds * (selectedType === 'RUNNING' ? 0.2 : 0.08));
     const steps = Math.floor(seconds * (selectedType === 'RUNNING' ? 2.6 : 1.8)); 
     
     let avgHr = selectedType === 'RUNNING' ? 145 : 100;
 
-    if (activeActivity) {
-      try {
-        const activityReadings = await readingApi.getActivityReadings(activeActivity.id);
-        const hrReadings = activityReadings.filter((r: any) => r.reading_type === 'HEART_RATE');
-        
-        if (hrReadings.length > 0) {
-          const sum = hrReadings.reduce((acc: number, r: any) => acc + Number(r.value), 0);
-          avgHr = Math.round(sum / hrReadings.length);
-        }
+    if (hrList.length > 0) {
+      const sum = hrList.reduce((acc, val) => acc + val, 0);
+      avgHr = Math.round(sum / hrList.length);
+    }
 
-        await activityApi.endActivity(activeActivity.id, {
+    try {
+      const finishedActivity = await activityApi.createFinishedActivity(
+        userId, 
+        selectedType, 
+        startTime!,
+        {
           distanceKm: parseFloat(dist.toFixed(2)),
           caloriesBurned: calories,
           steps: steps,
           avgHeartRate: avgHr
-        });
-        
-        const updatedActivities = await activityApi.getUserActivities(userId);
-        const current = updatedActivities.find((a: any) => a.id === activeActivity.id);
-        if (current) setActiveActivity(current);
-
-      } catch (error) {
-        console.error("Error finishing workout in the backend:", error);
-      }
+        }
+      );
+      setActiveActivity(finishedActivity);
+    } catch (error) {
+      console.error("Error finishing workout in the backend:", error);
     }
     
     setReportData({
