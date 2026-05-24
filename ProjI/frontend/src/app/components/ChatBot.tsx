@@ -39,6 +39,8 @@ export default function ChatBot() {
   const [isTyping, setIsTyping] = useState(false);
   const [avgHeartRate, setAvgHeartRate] = useState<number>(65);
   const [avgSleep, setAvgSleep] = useState<string>("7h 00m");
+  const [todaySteps, setTodaySteps] = useState<number>(0);
+  const [todayCalories, setTodayCalories] = useState<number>(0);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -54,6 +56,7 @@ export default function ChatBot() {
           setAvgHeartRate(Math.round(sum / hrData.length));
         }
 
+
         // Sleep Average (last 7 days)
         const sleepData = await sleepApi.getSleepByUserId(user.id, 7);
         if (sleepData && sleepData.length > 0) {
@@ -63,6 +66,28 @@ export default function ChatBot() {
           const m = avgMins % 60;
           setAvgSleep(`${h}h ${m}m`);
         }
+
+        const stepsData = await readingApi.getHistory('STEPS', user.id, 2000);
+        if (stepsData && stepsData.length > 0) {
+          const startOfToday = new Date();
+          startOfToday.setHours(0, 0, 0, 0);
+          
+          const todayStepsRaw = stepsData.filter((r: any) => new Date(r.measured_at) >= startOfToday);
+          const sortedTodaySteps = [...todayStepsRaw].sort((a: any, b: any) => new Date(a.measured_at).getTime() - new Date(b.measured_at).getTime());
+          
+          let currentSteps = 0;
+          let lastStepValue = 0;
+          sortedTodaySteps.forEach((r: any) => {
+            const val = Number(r.value);
+            if (val > lastStepValue) currentSteps += (val - lastStepValue);
+            else if (val < lastStepValue) currentSteps += val;
+            lastStepValue = val;
+          });
+          
+          setTodaySteps(currentSteps);
+          setTodayCalories(Math.round(currentSteps * 0.04));
+        }
+
       } catch (err) {
         console.error("ChatBot: Error fetching metrics", err);
       }
@@ -107,17 +132,38 @@ export default function ChatBot() {
 
   const getBotResponse = (query: string): string => {
     const q = query.toLowerCase();
-    if (q.includes("steps")) 
-      return "You can see your step progress on the main Dashboard or the Weekly Progress page. Your current goal is " + weeklyStepsGoal + " steps per week!";
-    if (q.includes("sleep"))
-      return "Sleep tracking shows you averaged " + avgSleep + " per night this week. Try to keep a regular schedule to improve your recovery.";
+    
+    if (q.includes("steps") || q.includes("step")) 
+      return `You have taken ${todaySteps.toLocaleString()} steps today! Your current weekly goal is ${weeklyStepsGoal.toLocaleString()} steps. Keep it up!`;
+    
+    if (q.includes("sleep") || q.includes("rest"))
+      return `Sleep tracking shows you averaged ${avgSleep} per night this week. Try to keep a regular schedule to improve your recovery.`;
+    
     if (q.includes("heart") || q.includes("bpm"))
-      return "Your average heart rate is " + avgHeartRate + " BPM. During exercise, avoid exceeding 160 BPM.";
-    if (q.includes("hello") || q.includes("hi") || q.includes("hey") || q.includes("hello there"))
+      return `Your average heart rate is ${avgHeartRate} BPM. During exercise, avoid exceeding 160 BPM.`;
+      
+    if (q.includes("workout") || q.includes("activity") || q.includes("training") || q.includes("run"))
+      return "You can start a new live workout from the Activity page. Make sure to end it when you're done to save the report!";
+      
+    if (q.includes("achievement") || q.includes("medal") || q.includes("trophy") || q.includes("reward"))
+      return "Check your Recap page to view your unlocked achievements! Keep hitting your goals to unlock Diamond tier badges.";
+      
+    if (q.includes("calorie") || q.includes("burn"))
+      return `You have burned approximately ${todayCalories.toLocaleString()} kcal today. Check the Monthly Recap for your total weekly burn!`;
+      
+    if (q.includes("emergency") || q.includes("alert") || q.includes("contact"))
+      return "If your heart rate goes outside safe thresholds, EvoBlast automatically triggers an email alert to your designated emergency contacts.";
+      
+    if (q.includes("profile") || q.includes("settings") || q.includes("account"))
+      return "You can update your personal details, baseline metrics, and emergency contacts in the Profile tab.";
+      
+    if (q.includes("hello") || q.includes("hi") || q.includes("hey") || q.includes("greetings"))
       return "Hello! I'm your EvoBlast assistant. I can help with information about your workouts, sleep, nutrition, or health metrics.";
-    if (q.includes("HELP") || q.includes("help") || q.includes("Help"))
-      return "Available options:\nsteps / sleep / heart"
-    return "Available options:\nsteps / sleep / heart";
+      
+    if (q.includes("help") || q.includes("options") || q.includes("menu"))
+      return "Available keywords:\n- steps\n- sleep\n- heart\n- workout\n- achievements\n- calories\n- emergency\n- profile";
+      
+    return "I'm not sure about that. Try asking about:\nsteps, sleep, heart, workout, achievements, calories, or emergency.";
   };
 
   return (
