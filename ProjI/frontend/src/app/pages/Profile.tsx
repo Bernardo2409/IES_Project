@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { getAuthenticatedUser, userApi, emergencyContactApi, User, authApi } from "../api";
-import { Trash2, Plus, UserPlus, ArrowLeft, ShieldAlert } from "lucide-react";
+import { Trash2, Plus, UserPlus, ArrowLeft, ShieldAlert, Edit2 } from "lucide-react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Skeleton } from "../components/ui/skeleton";
 import { toast } from "sonner";
@@ -18,6 +18,7 @@ export default function Profile() {
 
   const [contacts, setContacts] = useState<any[]>([]);
   const [isAddingContact, setIsAddingContact] = useState(false);
+  const [editingContactId, setEditingContactId] = useState<number | null>(null);
   const [newContact, setNewContact] = useState({ first_name: "", last_name: "", relationship: "", email: "" });
 
   const [hasLoadError, setHasLoadError] = useState(false);
@@ -74,28 +75,41 @@ export default function Profile() {
     loadUser();
   }, [profileId]);
 
-  const handleAddContact = async (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
 
-    if (contacts.length >= 1) {
-      setMessage({ type: "error", text: "You can only have one emergency contact." });
-      return;
-    }
+    if (editingContactId !== null) {
+      const payload = {
+        ...newContact,
+        user_id: user.id
+      };
 
-    const payload = {
-      ...newContact,
-      user_id: user.id
-    };
-
-    const added = await emergencyContactApi.addContact(payload);
-    if (added) {
-      setContacts([...contacts, added]);
-      setIsAddingContact(false);
-      setNewContact({ first_name: "", last_name: "", relationship: "", email: "" });
-      toast.success("Emergency contact added successfully!");
+      const updated = await emergencyContactApi.updateContact(editingContactId, payload);
+      if (updated) {
+        setContacts(contacts.map(c => c.id === editingContactId ? updated : c));
+        setEditingContactId(null);
+        setIsAddingContact(false);
+        setNewContact({ first_name: "", last_name: "", relationship: "", email: "" });
+        toast.success("Emergency contact updated successfully!");
+      } else {
+        setMessage({ type: "error", text: "Failed to update emergency contact." });
+      }
     } else {
-      setMessage({ type: "error", text: "Failed to add emergency contact." });
+      const payload = {
+        ...newContact,
+        user_id: user.id
+      };
+
+      const added = await emergencyContactApi.addContact(payload);
+      if (added) {
+        setContacts([...contacts, added]);
+        setIsAddingContact(false);
+        setNewContact({ first_name: "", last_name: "", relationship: "", email: "" });
+        toast.success("Emergency contact added successfully!");
+      } else {
+        setMessage({ type: "error", text: "Failed to add emergency contact." });
+      }
     }
   };
 
@@ -404,7 +418,7 @@ export default function Profile() {
             <h2 className="text-xl font-bold text-[#1B3A4B]">Emergency Contacts</h2>
             <p className="text-sm text-[#627B87] mt-1">People to notify in case of high stress or heart rate anomalies.</p>
           </div>
-          {!isAddingContact && contacts.length === 0 && (
+          {!isAddingContact && (
             <button
               onClick={() => setIsAddingContact(true)}
               className="flex items-center gap-2 px-4 py-2 bg-[#F0F5F7] text-[#1B3A4B] rounded-xl hover:bg-[#E0E9ED] focus:ring-4 focus:ring-[#1B3A4B]/10 transition-all font-medium text-sm active:scale-[0.97]"
@@ -416,9 +430,10 @@ export default function Profile() {
         </div>
 
         {isAddingContact && (
-          <form onSubmit={handleAddContact} className="bg-[#F8FAFB] p-6 rounded-2xl mb-8 border border-[#E0E9ED] animate-in slide-in-from-top-4 duration-300">
+          <form onSubmit={handleContactSubmit} className="bg-[#F8FAFB] p-6 rounded-2xl mb-8 border border-[#E0E9ED] animate-in slide-in-from-top-4 duration-300">
             <h3 className="font-semibold text-[#1B3A4B] mb-4 flex items-center gap-2">
-              <Plus className="w-4 h-4" /> New Contact
+              {editingContactId !== null ? <Edit2 className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              {editingContactId !== null ? "Edit Contact" : "New Contact"}
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
               <div>
@@ -468,7 +483,11 @@ export default function Profile() {
             <div className="flex gap-4 justify-end mt-6">
               <button
                 type="button"
-                onClick={() => setIsAddingContact(false)}
+                onClick={() => {
+                  setIsAddingContact(false);
+                  setEditingContactId(null);
+                  setNewContact({ first_name: "", last_name: "", relationship: "", email: "" });
+                }}
                 className="px-6 py-2 rounded-xl font-medium text-[#627B87] hover:bg-[#E0E9ED] transition-all active:scale-[0.97]"
               >
                 Cancel
@@ -510,13 +529,31 @@ export default function Profile() {
                   </span>
                 )}
               </div>
-              <button
-                onClick={() => handleDeleteContact(contact.id)}
-                className="p-2 text-[#EF5350] hover:bg-[#FFEBEE] rounded-xl transition-all active:scale-[0.9] opacity-0 group-hover:opacity-100 focus:opacity-100"
-                title="Remove Contact"
-              >
-                <Trash2 className="w-5 h-5" />
-              </button>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => {
+                    setNewContact({
+                      first_name: contact.first_name,
+                      last_name: contact.last_name,
+                      relationship: contact.relationship || "",
+                      email: contact.email,
+                    });
+                    setEditingContactId(contact.id);
+                    setIsAddingContact(true);
+                  }}
+                  className="p-2 text-[#4CAF82] hover:bg-[#E8F5E9] rounded-xl transition-all active:scale-[0.9] opacity-0 group-hover:opacity-100 focus:opacity-100"
+                  title="Edit Contact"
+                >
+                  <Edit2 className="w-5 h-5" />
+                </button>
+                <button
+                  onClick={() => handleDeleteContact(contact.id)}
+                  className="p-2 text-[#EF5350] hover:bg-[#FFEBEE] rounded-xl transition-all active:scale-[0.9] opacity-0 group-hover:opacity-100 focus:opacity-100"
+                  title="Remove Contact"
+                >
+                  <Trash2 className="w-5 h-5" />
+                </button>
+              </div>
             </div>
           ))}
         </div>
