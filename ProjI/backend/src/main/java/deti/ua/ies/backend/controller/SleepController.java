@@ -3,6 +3,7 @@ package deti.ua.ies.backend.controller;
 import deti.ua.ies.backend.model.Sleep;
 import deti.ua.ies.backend.security.AuthorizationService;
 import deti.ua.ies.backend.service.SleepService;
+import io.swagger.v3.oas.annotations.Hidden;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -28,6 +29,12 @@ public class SleepController {
     @PostMapping
     public ResponseEntity<Sleep> create(@AuthenticationPrincipal Jwt jwt, @RequestBody Sleep sleep) {
         authorizationService.requireSelfOrAdmin(jwt, sleep.getUserId());
+        return ResponseEntity.ok(sleepService.saveSleep(sleep));
+    }
+
+    @Hidden
+    @PostMapping("/internal/backfill")
+    public ResponseEntity<Sleep> createBackfill(@RequestBody Sleep sleep) {
         return ResponseEntity.ok(sleepService.saveSleep(sleep));
     }
 

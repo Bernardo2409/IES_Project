@@ -163,13 +163,12 @@ services:
   sleep-generator:
     image: python:3.12-slim
     working_dir: /app
-    command: sh -c "pip install --no-cache-dir requests && python /app/sleep_generator.py"
+    command: sh -c "pip install --no-cache-dir requests && python -u /app/sleep_generator.py"
     volumes:
       - ./sensors:/app
     environment:
       - BACKEND_BASE=http://backend:8080/api
-      - ALL_USERS_URL=http://backend:8080/api/users
-      - USER_ID=3
+      - CHECK_INTERVAL_SECONDS=90
     depends_on:
       - backend
     restart: "no"
