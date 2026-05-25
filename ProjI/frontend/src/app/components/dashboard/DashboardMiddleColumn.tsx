@@ -27,8 +27,8 @@ export function DashboardMiddleColumn({
         size="sm"
         onClick={async () => {
           try {
-            const baseBoost = 150 + Math.floor(Math.random() * 21);
-            const values = [baseBoost, baseBoost + 1, baseBoost + 2];
+            const emergencyTrigger = maxSafe + 10;
+            const values = [emergencyTrigger, emergencyTrigger + 1, emergencyTrigger + 2];
 
             // Clear cooldown so the test always triggers the email
             localStorage.removeItem('lastEmergencyNotificationTime');
@@ -61,7 +61,7 @@ export function DashboardMiddleColumn({
         className="w-full border-red-200 text-red-600 hover:bg-red-50 font-bold rounded-xl flex gap-2 h-10 shadow-sm"
       >
         <AlertTriangle className="w-4 h-4" />
-        Test Emergency (150 BPM)
+        Test Emergency ({maxSafe + 10} BPM)
       </Button>
 
       <HeartRateCard

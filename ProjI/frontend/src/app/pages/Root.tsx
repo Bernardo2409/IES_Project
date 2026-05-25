@@ -4,16 +4,14 @@ import NavigationSidebar from "../components/NavigationSidebar";
 import Navbar from "../components/Navbar";
 import ChatBot from "../components/ChatBot";
 import { HeartRateEmergencyAlert } from "../components/dashboard/HeartRateEmergencyAlert";
-import { userApi, getCurrentUserId, authApi, readingApi } from "../api";
+import { userApi, getCurrentUserId, authApi, readingApi, User } from "../api";
 import { Toaster } from "sonner";
 
 export default function Root() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [currentHeartRate, setCurrentHeartRate] = useState<number>(0);
+  const [userProfile, setUserProfile] = useState<User | null>(null);
   const userId = getCurrentUserId();
-
-  const MIN_SAFE_HR = 50;
-  const MAX_SAFE_HR = 120;
 
   useEffect(() => {
     const validate = async () => {
@@ -22,6 +20,15 @@ export default function Root() {
     validate();
 
     if (userId) {
+      // Load user profile once so root alert thresholds match the persisted user settings.
+      userApi.getUserById(userId)
+        .then((user) => {
+          if (user) setUserProfile(user);
+        })
+        .catch((error) => {
+          console.error("Failed to load user profile for root alert thresholds:", error);
+        });
+
       // Send initial heartbeat
       userApi.sendHeartbeat(userId);
 
@@ -52,6 +59,8 @@ export default function Root() {
     }
   }, [userId]);
 
+  const MIN_SAFE_HR = userProfile?.heart_rate_min ?? 50;
+  const MAX_SAFE_HR = userProfile?.heart_rate_max ?? 120;
   const isUnsafe = currentHeartRate > 0 && (currentHeartRate < MIN_SAFE_HR || currentHeartRate > MAX_SAFE_HR);
 
   return (

@@ -3,8 +3,7 @@ import { DashboardHeader } from "../components/dashboard/DashboardHeader";
 import { DashboardLeftColumn } from "../components/dashboard/DashboardLeftColumn";
 import { DashboardMiddleColumn } from "../components/dashboard/DashboardMiddleColumn";
 import { DashboardRightColumn } from "../components/dashboard/DashboardRightColumn";
-import { HeartRateEmergencyAlert } from "../components/dashboard/HeartRateEmergencyAlert";
-import { readingApi, getCurrentUserId, sleepApi } from "../api";
+import { readingApi, getCurrentUserId, sleepApi, userApi } from "../api";
 import { motion } from "motion/react";
 import Spinner from "../components/ui/Spinner";
 import ErrorBanner from "../components/ui/ErrorBanner";
@@ -42,12 +41,12 @@ export default function Dashboard() {
   const [spo2Metrics, setSpo2Metrics] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [userProfile, setUserProfile] = useState<any>(null);
 
   const userId = getCurrentUserId();
 
-  const MIN_SAFE_HR = 50;
-  const MAX_SAFE_HR = 120;
-  const isUnsafe = heartRate > 0 && (heartRate < MIN_SAFE_HR || heartRate > MAX_SAFE_HR);
+  const MIN_SAFE_HR = userProfile?.heart_rate_min ?? 50;
+  const MAX_SAFE_HR = userProfile?.heart_rate_max ?? 120;
 
   async function loadDashboardData(showLoading = false) {
     if (showLoading) setIsLoading(true);
@@ -165,6 +164,16 @@ export default function Dashboard() {
   }
 
   useEffect(() => {
+    if (!userId) return;
+
+    userApi.getUserById(userId)
+      .then((profile) => {
+        if (profile) setUserProfile(profile);
+      })
+      .catch((error) => {
+        console.error("Failed to load dashboard user profile:", error);
+      });
+
     loadDashboardData(true);
     
     const interval = setInterval(() => {
@@ -240,4 +249,92 @@ export default function Dashboard() {
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
