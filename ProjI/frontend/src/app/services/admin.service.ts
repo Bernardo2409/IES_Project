@@ -22,5 +22,16 @@ export const adminApi = {
       console.error("adminApi.getAuditLogs Error:", error);
       return [];
     }
+  },
+  clearAuditLogs: async (): Promise<boolean> => {
+    try {
+      const response = await apiFetch(`${API_ADMIN_URL}/audit-logs`, {
+        method: "DELETE"
+      });
+      return response.ok;
+    } catch (error) {
+      console.error("adminApi.clearAuditLogs Error:", error);
+      return false;
+    }
   }
 };

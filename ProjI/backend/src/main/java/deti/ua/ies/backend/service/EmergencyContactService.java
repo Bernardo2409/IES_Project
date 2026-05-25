@@ -49,19 +49,33 @@ public class EmergencyContactService {
     public EmergencyContact updateContact(Integer id, EmergencyContact newContact) {
         EmergencyContact existing = getById(id);
         String userEmail = getUserEmail(existing.getUserId());
-        String oldName = existing.getFirstName() + " " + existing.getLastName();
+        StringBuilder details = new StringBuilder("Emergency Contact Update: ");
+        boolean changed = false;
+
+        if (newContact.getFirstName() != null && !newContact.getFirstName().equals(existing.getFirstName())) {
+            details.append("FirstName (").append(existing.getFirstName()).append(" -> ").append(newContact.getFirstName()).append("), ");
+            existing.setFirstName(newContact.getFirstName());
+            changed = true;
+        }
+        if (newContact.getLastName() != null && !newContact.getLastName().equals(existing.getLastName())) {
+            details.append("LastName (").append(existing.getLastName()).append(" -> ").append(newContact.getLastName()).append("), ");
+            existing.setLastName(newContact.getLastName());
+            changed = true;
+        }
+        if (newContact.getEmail() != null && !newContact.getEmail().equals(existing.getEmail())) {
+            details.append("Email (").append(existing.getEmail()).append(" -> ").append(newContact.getEmail()).append("), ");
+            existing.setEmail(newContact.getEmail());
+            changed = true;
+        }
         
         existing.setUserId(newContact.getUserId());
-        existing.setFirstName(newContact.getFirstName());
-        existing.setLastName(newContact.getLastName());
         existing.setRelationship(newContact.getRelationship());
-        existing.setEmail(newContact.getEmail());
         
         EmergencyContact updated = repository.save(existing);
-        String newName = updated.getFirstName() + " " + updated.getLastName();
         
-        auditLogService.log("EMERGENCY_CONTACT_UPDATED", userEmail, "EMERGENCY_CONTACT", updated.getId(), 
-            "Updated contact: " + oldName + " -> " + newName);
+        if (changed) {
+            auditLogService.log("EMERGENCY_CONTACT_UPDATED", userEmail, "EMERGENCY_CONTACT", updated.getId(), details.toString());
+        }
         return updated;
     }
 

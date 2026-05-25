@@ -22,4 +22,10 @@ public class AuditLogController {
     public List<AuditLog> getAuditLogs() {
         return auditLogService.getAllLogs();
     }
+
+    @org.springframework.web.bind.annotation.DeleteMapping
+    @PreAuthorize("hasRole('admin')")
+    public void clearAuditLogs() {
+        auditLogService.deleteAllLogs();
+    }
 }

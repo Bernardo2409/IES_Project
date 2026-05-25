@@ -105,28 +105,28 @@ public class UserService {
 
     public User updateUser(Integer id, User newUser) {
         User existing = getUserById(id);
-        StringBuilder details = new StringBuilder("Updated: ");
+        StringBuilder details = new StringBuilder("Profile Update: ");
+        boolean changed = false;
         
         if (newUser.getFirstName() != null && !newUser.getFirstName().equals(existing.getFirstName())) {
-            details.append("firstName (").append(existing.getFirstName()).append(" -> ").append(newUser.getFirstName()).append("), ");
+            details.append("FirstName (").append(existing.getFirstName()).append(" -> ").append(newUser.getFirstName()).append("), ");
             existing.setFirstName(newUser.getFirstName());
+            changed = true;
         }
         if (newUser.getLastName() != null && !newUser.getLastName().equals(existing.getLastName())) {
-            details.append("lastName (").append(existing.getLastName()).append(" -> ").append(newUser.getLastName()).append("), ");
+            details.append("LastName (").append(existing.getLastName()).append(" -> ").append(newUser.getLastName()).append("), ");
             existing.setLastName(newUser.getLastName());
+            changed = true;
         }
         if (newUser.getEmail() != null && !newUser.getEmail().equals(existing.getEmail())) {
-            details.append("email (").append(existing.getEmail()).append(" -> ").append(newUser.getEmail()).append("), ");
+            details.append("Email (").append(existing.getEmail()).append(" -> ").append(newUser.getEmail()).append("), ");
             existing.setEmail(newUser.getEmail());
+            changed = true;
         }
         
         if (newUser.getBirthDate() != null && !newUser.getBirthDate().equals(existing.getBirthDate())) {
-            details.append("birthDate (").append(existing.getBirthDate()).append(" -> ").append(newUser.getBirthDate()).append("), ");
             existing.setBirthDate(newUser.getBirthDate());
-            
-            // Recalcula a idade
             existing.setAge(java.time.Period.between(newUser.getBirthDate(), java.time.LocalDate.now()).getYears());
-            
             calculateAndSetSafeHeartRate(existing);
         }
         
@@ -135,7 +135,9 @@ public class UserService {
         if (newUser.getWeeklyActiveMinutesGoal() != null) existing.setWeeklyActiveMinutesGoal(newUser.getWeeklyActiveMinutesGoal());
 
         User updated = userRepository.save(existing);
-        auditLogService.log("USER_PROFILE_UPDATED", updated.getEmail(), "USER", updated.getId(), details.toString());
+        if (changed) {
+            auditLogService.log("USER_PROFILE_UPDATED", updated.getEmail(), "USER", updated.getId(), details.toString());
+        }
         return updated;
     }
 

@@ -100,12 +100,19 @@ export default function ChatBot() {
     
     // Listen for user changes or manual refresh events
     const handleRefresh = () => fetchAverages();
+    const handleOpen = () => {
+      setIsOpen(true);
+      setIsMinimized(false);
+    };
+
     window.addEventListener("userChanged", handleRefresh);
     window.addEventListener("readingAdded", handleRefresh); // Refresh when new data comes in
+    window.addEventListener("openChatBot", handleOpen);
     
     return () => {
       window.removeEventListener("userChanged", handleRefresh);
       window.removeEventListener("readingAdded", handleRefresh);
+      window.removeEventListener("openChatBot", handleOpen);
     };
   }, []);
 
