@@ -7,9 +7,14 @@ import time
 import math
 import json
 
+from sensor_common import (
+    get_active_user_ids,
+    get_rabbitmq_connection,
+    publish_with_retry,
+)
+
 # Configuration
 BACKEND_BASE = os.getenv("BACKEND_BASE", "http://backend:8080/api")
-ACTIVE_USERS_URL = os.getenv("ACTIVE_USERS_URL", BACKEND_BASE + "/users/active")
 CHECK_INTERVAL_SECONDS = int(os.getenv("CHECK_INTERVAL_SECONDS", "120"))
 
 
@@ -17,18 +22,7 @@ def seeded_random(user_id, date_value):
     seed = f"{user_id}-{date_value.isoformat()}"
     return random.Random(seed)
 
-def get_all_user_ids():
-    try:
-        resp = requests.get(ACTIVE_USERS_URL, timeout=2)
-        if resp.status_code == 200:
-            users = resp.json()
-            return [int(user["id"]) for user in users]
-        print(f"Error fetching active users: HTTP {resp.status_code} {resp.text}")
-    except Exception as e:
-        print("Error fetching active users:", e)
-    return []
-
-def create_sleep_entry(user_id, date, fell_asleep, woke_up, duration_minutes, light_minutes, deep_minutes, rem_minutes, awake_minutes, sleep_score):
+def create_sleep_entry(channel, user_id, date, fell_asleep, woke_up, duration_minutes, light_minutes, deep_minutes, rem_minutes, awake_minutes, sleep_score):
     payload = {
         "user_id": user_id,
         "sleep_date": date,
@@ -42,38 +36,23 @@ def create_sleep_entry(user_id, date, fell_asleep, woke_up, duration_minutes, li
         "sleep_score": sleep_score,
         "recovery_signals": json.dumps(build_recovery_signals(sleep_score, awake_minutes), separators=(",", ":"))
     }
-    try:
-        resp = requests.post(f"{BACKEND_BASE}/sleep/internal/backfill", json=payload, timeout=3)
-        if resp.status_code == 200:
-            print(f"Created sleep for user {user_id} on {date}")
-            return True
-        else:
-            print(f"Failed to create sleep for {user_id}: {resp.status_code} {resp.text}")
-    except Exception as e:
-        print("Error creating sleep entry:", e)
+    if publish_with_retry(channel, payload, "sensor.sleep"):
+        print(f"Created sleep for user {user_id} on {date}")
+        return True
     return False
 
 
-def update_sleep_entry(sleep_id, payload):
+def fetch_sleep_dates(user_id, from_date, to_date):
     try:
-        resp = requests.put(f"{BACKEND_BASE}/sleep/{sleep_id}", json=payload, timeout=3)
+        resp = requests.get(
+            f"{BACKEND_BASE}/sleep/internal/dates?userId={user_id}&from={from_date}&to={to_date}",
+            timeout=3,
+        )
         if resp.status_code == 200:
-            print(f"Updated sleep {sleep_id}")
-            return True
-        print(f"Failed to update sleep {sleep_id}: {resp.status_code} {resp.text}")
+            return set(resp.json())
     except Exception as e:
-        print("Error updating sleep entry:", e)
-    return False
-
-
-def fetch_sleep_entries(user_id):
-    try:
-        resp = requests.get(f"{BACKEND_BASE}/sleep?userId={user_id}&limit=1000", timeout=3)
-        if resp.status_code == 200:
-            return resp.json()
-    except Exception as e:
-        print("Error fetching sleep entries:", e)
-    return []
+        print("Error fetching sleep dates:", e)
+    return set()
 
 
 def build_recovery_signals(sleep_score, awake_minutes):
@@ -98,34 +77,14 @@ def build_recovery_signals(sleep_score, awake_minutes):
     return points
 
 
-def make_sleep_payload(entry, recovery_signals):
-    return {
-        "user_id": entry["user_id"],
-        "sleep_date": entry["sleep_date"],
-        "fell_asleep_at": entry["fell_asleep_at"],
-        "woke_up_at": entry["woke_up_at"],
-        "duration_minutes": entry["duration_minutes"],
-        "light_minutes": entry.get("light_minutes"),
-        "deep_minutes": entry.get("deep_minutes"),
-        "rem_minutes": entry.get("rem_minutes"),
-        "awake_minutes": entry.get("awake_minutes"),
-        "sleep_score": entry.get("sleep_score"),
-        "recovery_signals": json.dumps(recovery_signals, separators=(",", ":")),
-    }
+def ensure_sleep_history_for_user(channel, uid, today_lisbon):
+    start_date = today_lisbon - datetime.timedelta(days=6)
+    end_date = today_lisbon
+    existing_dates = fetch_sleep_dates(uid, start_date.isoformat(), end_date.isoformat())
 
-
-def extract_existing_sleep_dates(entries):
-    existing_dates = set()
-    for entry in entries:
-        sleep_date = entry.get("sleep_date")
-        if sleep_date:
-            existing_dates.add(str(sleep_date))
-    return existing_dates
-
-
-def ensure_sleep_history_for_user(uid, today_lisbon):
-    existing_entries = fetch_sleep_entries(uid)
-    existing_dates = extract_existing_sleep_dates(existing_entries)
+    if len(existing_dates) >= 7:
+        print(f"Sleep already complete for user {uid} in last 7 days.")
+        return
 
     for days_ago in range(6, -1, -1):
         sleep_date = today_lisbon - datetime.timedelta(days=days_ago)
@@ -156,31 +115,36 @@ def ensure_sleep_history_for_user(uid, today_lisbon):
         awake = max(0, duration - light - deep - rem)
         score = int(max(55, min(98, 60 + (deep / max(duration, 1)) * 120 + rng.randint(0, 12))))
 
-        create_sleep_entry(uid, sleep_date_str, fell, woke, duration, light, deep, rem, awake, score)
-
-    for entry in existing_entries:
-        recovery_signals = entry.get("recovery_signals")
-        if recovery_signals:
-            continue
-
-        recovery_points = build_recovery_signals(int(entry.get("sleep_score") or 0), int(entry.get("awake_minutes") or 0))
-        update_sleep_entry(entry["id"], make_sleep_payload(entry, recovery_points))
+        create_sleep_entry(channel, uid, sleep_date_str, fell, woke, duration, light, deep, rem, awake, score)
 
 def main():
     print(f"Starting sleep backfill loop every {CHECK_INTERVAL_SECONDS}s...")
+
+    connection, channel = get_rabbitmq_connection()
+    retry_attempt = 0
 
     while True:
         now_lisbon = datetime.datetime.now(ZoneInfo("Europe/Lisbon"))
         today_lisbon = now_lisbon.date()
 
-        users = get_all_user_ids()
+        if connection is None or connection.is_closed:
+            connection, channel = get_rabbitmq_connection(retry_attempt)
+            if connection is None:
+                retry_attempt += 1
+                time.sleep(2)
+                continue
+            retry_attempt = 0
+
+        users = get_active_user_ids()
         if not users:
-            print("No users found.")
-        else:
-            print(f"Checking {len(users)} user(s) for missing sleep data: {users}")
+            print("No active users available; skipping this cycle.")
+            time.sleep(CHECK_INTERVAL_SECONDS)
+            continue
+
+        print(f"Checking {len(users)} user(s) for missing sleep data: {users}")
 
         for uid in users:
-            ensure_sleep_history_for_user(uid, today_lisbon)
+            ensure_sleep_history_for_user(channel, uid, today_lisbon)
 
         time.sleep(CHECK_INTERVAL_SECONDS)
 
