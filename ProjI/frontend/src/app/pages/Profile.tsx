@@ -55,6 +55,8 @@ export default function Profile() {
               weekly_steps_goal: fullProfile.weekly_steps_goal,
               weekly_calories_goal: fullProfile.weekly_calories_goal,
               weekly_active_minutes_goal: fullProfile.weekly_active_minutes_goal,
+              heart_rate_min: fullProfile.heart_rate_min,
+              heart_rate_max: fullProfile.heart_rate_max,
             });
             const userContacts = await emergencyContactApi.getContactsByUserId(effectiveId);
             setContacts(userContacts);
@@ -112,7 +114,9 @@ export default function Profile() {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.type === 'number' ? Number(e.target.value) : e.target.value;
+    const value = e.target.type === 'number'
+      ? (e.target.value === "" ? undefined : Number(e.target.value))
+      : e.target.value;
     setFormData({ ...formData, [e.target.name]: value });
   };
 
@@ -123,6 +127,11 @@ export default function Profile() {
     setMessage({ type: "", text: "" });
 
     try {
+      if (formData.heart_rate_min != null && formData.heart_rate_max != null && formData.heart_rate_min >= formData.heart_rate_max) {
+        setMessage({ type: "error", text: "Minimum heart rate must be lower than maximum heart rate." });
+        setIsLoading(false);
+        return;
+      }
       const payload = {
         firstName: formData.firstName,
         lastName: formData.lastName,
@@ -131,6 +140,8 @@ export default function Profile() {
         weekly_steps_goal: formData.weekly_steps_goal,
         weekly_calories_goal: formData.weekly_calories_goal,
         weekly_active_minutes_goal: formData.weekly_active_minutes_goal,
+        heart_rate_min: formData.heart_rate_min,
+        heart_rate_max: formData.heart_rate_max,
       };
 
       const updated = await userApi.updateUser(user.id, payload);
@@ -353,6 +364,34 @@ export default function Profile() {
                     className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] focus:ring-4 focus:ring-[#4CAF82]/10 disabled:bg-[#F8FAFB] disabled:text-[#627B87] transition-all"
                   />
                 </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-[#627B87] mb-1">Safe Heart Rate Min (BPM)</label>
+                    <input
+                      type="number"
+                      name="heart_rate_min"
+                      min={30}
+                      max={220}
+                      value={formData.heart_rate_min ?? ""}
+                      onChange={handleChange}
+                      disabled={!isEditing}
+                      className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] focus:ring-4 focus:ring-[#4CAF82]/10 disabled:bg-[#F8FAFB] disabled:text-[#627B87] transition-all"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-[#627B87] mb-1">Safe Heart Rate Max (BPM)</label>
+                    <input
+                      type="number"
+                      name="heart_rate_max"
+                      min={30}
+                      max={220}
+                      value={formData.heart_rate_max ?? ""}
+                      onChange={handleChange}
+                      disabled={!isEditing}
+                      className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] focus:ring-4 focus:ring-[#4CAF82]/10 disabled:bg-[#F8FAFB] disabled:text-[#627B87] transition-all"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -378,6 +417,8 @@ export default function Profile() {
                       weekly_steps_goal: user.weekly_steps_goal,
                       weekly_calories_goal: user.weekly_calories_goal,
                       weekly_active_minutes_goal: user.weekly_active_minutes_goal,
+                      heart_rate_min: user.heart_rate_min,
+                      heart_rate_max: user.heart_rate_max,
                     });
                   }}
                   className="px-6 py-3 rounded-xl border border-[#E0E9ED] text-[#627B87] font-semibold hover:bg-[#F8FAFB] focus:ring-4 focus:ring-[#E0E9ED]/50 transition-all active:scale-[0.97]"
