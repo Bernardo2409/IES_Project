@@ -33,6 +33,39 @@ const formatLisbonDayLabel = (value: Date) =>
     month: "short",
   });
 
+const extractMeasuredAt = (reading: any) => reading?.measured_at || reading?.measuredAt;
+
+const buildDailyTotal = (readings: any[], dayKey: string) => {
+  const sorted = [...readings]
+    .map((reading) => ({
+      ...reading,
+      measured_at: extractMeasuredAt(reading),
+    }))
+    .filter((reading) => reading.measured_at)
+    .sort((a, b) => new Date(a.measured_at).getTime() - new Date(b.measured_at).getTime());
+
+  let total = 0;
+  let lastValue = 0;
+
+  sorted.forEach((reading) => {
+    const measuredAt = new Date(reading.measured_at);
+    const readingDayKey = formatLisbonDayKey(measuredAt);
+    if (readingDayKey !== dayKey) return;
+
+    const currentValue = Number(reading.value);
+    if (Number.isNaN(currentValue)) return;
+
+    if (currentValue >= lastValue) {
+      total += currentValue - lastValue;
+    } else {
+      total += currentValue; // sensor reset within the day
+    }
+    lastValue = currentValue;
+  });
+
+  return total;
+};
+
 export default function Dashboard() {
   const [heartRate, setHeartRate] = useState<number>(0);
   const [steps, setSteps] = useState<number>(0);
@@ -67,23 +100,16 @@ export default function Dashboard() {
         setHeartRate(0);
       }
 
-      // 2. Steps
-      const stepsData = await readingApi.getHistory('STEPS', userId);
+      const todayKey = formatLisbonDayKey(new Date());
 
-      if (stepsData && stepsData.length > 0) {
-        setSteps(stepsData[0].value);
-      } else {
-        setSteps(0);
-      }
+      // 2. Steps (daily cumulative)
+      const stepsData = await readingApi.getHistory('STEPS', userId, 5000);
+      setSteps(buildDailyTotal(stepsData || [], todayKey));
 
-      // 3. Distance
-      const distanceData = await readingApi.getHistory('DISTANCE', userId);
-
-      if (distanceData && distanceData.length > 0) {
-        setDistance(distanceData[0].value);
-      } else {
-        setDistance(0);
-      }
+      // 3. Distance (daily cumulative)
+      const distanceData = await readingApi.getHistory('DISTANCE', userId, 5000);
+      const dailyDistance = buildDailyTotal(distanceData || [], todayKey);
+      setDistance(Math.round(dailyDistance * 100) / 100);
 
       // 4. SpO2
       const spo2Data = await readingApi.getHistory('SPO2', userId);
