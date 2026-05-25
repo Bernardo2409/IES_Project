@@ -58,7 +58,7 @@ export default function NavigationSidebar({ isOpen, onToggle }: NavigationSideba
             <NavLink
               key={item.path}
               to={item.path}
-              end={item.path === "/"}
+              end
               className={({ isActive }) =>
                 `flex items-center gap-3 px-5 py-3 rounded-lg transition-all ${
                   isActive
@@ -95,6 +95,7 @@ export default function NavigationSidebar({ isOpen, onToggle }: NavigationSideba
             <NavLink
               key={item.path}
               to={item.path}
+              end
               className={({ isActive }) =>
                 `flex items-center gap-3 px-5 py-3 rounded-lg transition-all ${
                   isActive

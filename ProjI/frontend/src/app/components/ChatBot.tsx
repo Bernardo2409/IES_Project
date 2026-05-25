@@ -22,9 +22,6 @@ interface Message {
 }
 
 export default function ChatBot() {
-  const user = getAuthenticatedUser();
-  const weeklyStepsGoal = user?.weekly_steps_goal || 70000;
-  
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
   const [input, setInput] = useState("");
@@ -41,24 +38,36 @@ export default function ChatBot() {
   const [avgSleep, setAvgSleep] = useState<string>("7h 00m");
   const [todaySteps, setTodaySteps] = useState<number>(0);
   const [todayCalories, setTodayCalories] = useState<number>(0);
+  const [weeklyStepsGoal, setWeeklyStepsGoal] = useState<number>(70000);
+  
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    async function fetchAverages() {
-      if (!user?.id) return;
+  const fetchAverages = async () => {
+    try {
+      const { readingApi, sleepApi, getCurrentUserId } = await import("../api");
+      const userId = getCurrentUserId();
+      if (!userId) return;
+
+      const user = getAuthenticatedUser();
+      if (user?.weekly_steps_goal) {
+        setWeeklyStepsGoal(user.weekly_steps_goal);
+      }
+      
+      // Heart Rate Average (last 7 days)
       try {
-        const { readingApi, sleepApi } = await import("../api");
-        
-        // Heart Rate Average (last 7 days)
-        const hrData = await readingApi.getHistory('HEART_RATE', user.id);
+        const hrData = await readingApi.getHistory('HEART_RATE', userId);
         if (hrData && hrData.length > 0) {
-          const sum = hrData.reduce((acc: number, curr: any) => acc + curr.value, 0);
+          const sum = hrData.reduce((acc: number, curr: any) => acc + Number(curr.value || 0), 0);
           setAvgHeartRate(Math.round(sum / hrData.length));
         }
+      } catch (e) {
+        console.error("ChatBot: Error fetching HR", e);
+      }
 
 
-        // Sleep Average (last 7 days)
-        const sleepData = await sleepApi.getSleepByUserId(user.id, 7);
+      // Sleep Average (last 7 days)
+      try {
+        const sleepData = await sleepApi.getSleepByUserId(userId, 7);
         if (sleepData && sleepData.length > 0) {
           const totalMins = sleepData.reduce((acc: number, curr: any) => acc + (curr.duration_minutes || 0), 0);
           const avgMins = Math.round(totalMins / sleepData.length);
@@ -66,34 +75,53 @@ export default function ChatBot() {
           const m = avgMins % 60;
           setAvgSleep(`${h}h ${m}m`);
         }
-
-        const stepsData = await readingApi.getHistory('STEPS', user.id, 2000);
-        if (stepsData && stepsData.length > 0) {
-          const startOfToday = new Date();
-          startOfToday.setHours(0, 0, 0, 0);
-          
-          const todayStepsRaw = stepsData.filter((r: any) => new Date(r.measured_at) >= startOfToday);
-          const sortedTodaySteps = [...todayStepsRaw].sort((a: any, b: any) => new Date(a.measured_at).getTime() - new Date(b.measured_at).getTime());
-          
-          let currentSteps = 0;
-          let lastStepValue = 0;
-          sortedTodaySteps.forEach((r: any) => {
-            const val = Number(r.value);
-            if (val > lastStepValue) currentSteps += (val - lastStepValue);
-            else if (val < lastStepValue) currentSteps += val;
-            lastStepValue = val;
-          });
-          
-          setTodaySteps(currentSteps);
-          setTodayCalories(Math.round(currentSteps * 0.04));
-        }
-
-      } catch (err) {
-        console.error("ChatBot: Error fetching metrics", err);
+      } catch (e) {
+        console.error("ChatBot: Error fetching sleep", e);
       }
+
+      try {
+        const stepsData = await readingApi.getHistory('STEPS', userId, 2000);
+        if (stepsData && stepsData.length > 0) {
+          const latestSteps = Number(stepsData[0].value || 0);
+          setTodaySteps(latestSteps);
+          setTodayCalories(Math.round(latestSteps * 0.04));
+        }
+      } catch (e) {
+        console.error("ChatBot: Error fetching steps", e);
+      }
+
+    } catch (err) {
+      console.error("ChatBot: Error importing API", err);
     }
+  };
+
+  useEffect(() => {
     fetchAverages();
-  }, [user?.id]);
+    
+    // Listen for user changes or manual refresh events
+    const handleRefresh = () => fetchAverages();
+    const handleOpen = () => {
+      setIsOpen(true);
+      setIsMinimized(false);
+    };
+
+    window.addEventListener("userChanged", handleRefresh);
+    window.addEventListener("readingAdded", handleRefresh); // Refresh when new data comes in
+    window.addEventListener("openChatBot", handleOpen);
+    
+    return () => {
+      window.removeEventListener("userChanged", handleRefresh);
+      window.removeEventListener("readingAdded", handleRefresh);
+      window.removeEventListener("openChatBot", handleOpen);
+    };
+  }, []);
+
+  // Also refresh when opened to ensure fresh data
+  useEffect(() => {
+    if (isOpen) {
+      fetchAverages();
+    }
+  }, [isOpen]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });

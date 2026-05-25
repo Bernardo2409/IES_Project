@@ -26,7 +26,9 @@ export default function Help() {
 
       {activeSupportOption === "resources" && <ResourcesSection />}
 
-      {activeSupportOption === "contact" && <ContactSection />}
+      {activeSupportOption === "contact" && (
+        <ContactSection onSwitchTab={setActiveSupportOption} />
+      )}
     </div>
   );
 }

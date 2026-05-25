@@ -21,4 +21,8 @@ public class AuditLogService {
     public List<AuditLog> getAllLogs() {
         return auditLogRepository.findAllByOrderByCreatedAtDesc();
     }
+
+    public void deleteAllLogs() {
+        auditLogRepository.deleteAll();
+    }
 }

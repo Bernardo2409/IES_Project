@@ -89,7 +89,7 @@ public class ReadingService {
                 params.put("user_name", user.getFirstName() + " " + user.getLastName());
                 params.put("heart_rate", heartRate);
                 params.put("alert_type", alertType);
-                params.put("time", java.time.OffsetDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")));
+                params.put("time", java.time.OffsetDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")));
                 
                 try {
                     notificationService.sendEmail(params);

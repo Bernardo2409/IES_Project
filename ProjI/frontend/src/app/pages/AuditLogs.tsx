@@ -32,6 +32,17 @@ export default function AuditLogs() {
     }
   };
 
+  const handleClearHistory = async () => {
+    if (window.confirm("Are you sure you want to clear the entire audit log history? This cannot be undone.")) {
+      const success = await adminApi.clearAuditLogs();
+      if (success) {
+        setLogs([]);
+      } else {
+        alert("Failed to clear audit logs.");
+      }
+    }
+  };
+
   useEffect(() => {
     fetchLogs();
   }, []);
@@ -52,17 +63,23 @@ export default function AuditLogs() {
   };
 
   const filteredLogs = logs.filter(log => {
+    // Show Profile and Emergency Contact updates (including added/deleted)
+    const relevantActions = [
+      "USER_PROFILE_UPDATED", 
+      "EMERGENCY_CONTACT_UPDATED",
+      "EMERGENCY_CONTACT_ADDED",
+      "EMERGENCY_CONTACT_DELETED"
+    ];
+    const isRelevantAction = relevantActions.includes(log.action);
+    if (!isRelevantAction) return false;
+
     const matchesSearch = 
       log.action.toLowerCase().includes(searchTerm.toLowerCase()) ||
       log.performed_by.toLowerCase().includes(searchTerm.toLowerCase()) ||
       log.details.toLowerCase().includes(searchTerm.toLowerCase());
     
-    const matchesFilter = filterAction === "ALL" || log.action.includes(filterAction);
-    
-    return matchesSearch && matchesFilter;
+    return matchesSearch;
   });
-
-  const uniqueActions = Array.from(new Set(logs.map(log => log.action.split('_')[0]))).sort();
 
   return (
     <div className="p-8 bg-white min-h-screen">
@@ -73,7 +90,7 @@ export default function AuditLogs() {
             <h1 className="text-[32px] font-bold text-[#1B3A4B]">Audit Logs</h1>
           </div>
           <p className="text-[#627B87] text-[14px]">
-            Track all system activities and administrative changes.
+            Track profile updates and emergency contact changes.
           </p>
         </div>
         
@@ -95,33 +112,15 @@ export default function AuditLogs() {
           >
             <RefreshCw className={`w-5 h-5 text-[#1B3A4B] ${isLoading ? 'animate-spin' : ''}`} />
           </button>
-        </div>
-      </div>
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        <button 
-          onClick={() => setFilterAction("ALL")}
-          className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
-            filterAction === "ALL" 
-              ? 'bg-[#1B3A4B] text-white' 
-              : 'bg-[#F1F5F7] text-[#627B87] hover:bg-[#E0E9ED]'
-          }`}
-        >
-          ALL
-        </button>
-        {uniqueActions.map(action => (
           <button 
-            key={action}
-            onClick={() => setFilterAction(action)}
-            className={`px-4 py-2 rounded-full text-xs font-bold transition-all ${
-              filterAction === action 
-                ? 'bg-[#1B3A4B] text-white' 
-                : 'bg-[#F1F5F7] text-[#627B87] hover:bg-[#E0E9ED]'
-            }`}
+            onClick={handleClearHistory}
+            className="px-4 py-2 rounded-xl bg-red-50 text-red-600 border border-red-100 hover:bg-red-100 transition-colors text-sm font-bold flex items-center gap-2"
           >
-            {action}
+            <History className="w-4 h-4" />
+            Clear History
           </button>
-        ))}
+        </div>
       </div>
 
       <div className="space-y-4">
@@ -144,7 +143,11 @@ export default function AuditLogs() {
                         ID: {log.id}
                       </Badge>
                     </div>
-                    <p className="text-[#627B87] text-sm mb-2">{log.details}</p>
+                    <div className="bg-[#F8FAFB] p-3 rounded-lg border border-[#E0E9ED] my-3">
+                      <p className="text-[#1B3A4B] text-sm font-medium leading-relaxed">
+                        {log.details}
+                      </p>
+                    </div>
                     <div className="flex flex-wrap items-center gap-4 text-xs">
                       <div className="flex items-center gap-1.5 text-[#1B3A4B] font-medium">
                         <UserIcon className="w-3 h-3" />

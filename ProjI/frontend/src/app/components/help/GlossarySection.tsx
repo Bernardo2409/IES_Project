@@ -40,25 +40,21 @@ const glossaryCards = [
     ],
   },
   {
-    title: "Oxygen & Activity",
+    title: "Safety & Assistance",
     items: [
       {
-        term: "SpO2",
-        definition: "Blood oxygen saturation percentage captured by your wearable sensor.",
+        term: "Emergency Alert",
+        definition: "An automated notification system that contacts your emergency list if critical heart rate thresholds are exceeded.",
       },
       {
-        term: "Active Minutes",
-        definition: "Minutes where your heart rate is above resting levels due to moderate or intense movement.",
+        term: "EvoBot",
+        definition: "EvoBlast's AI assistant that provides instant access to your health metrics and general fitness advice.",
       },
     ],
     ranges: [
       {
-        metric: "Blood oxygen (SpO2)",
-        value: "95-100%",
-      },
-      {
-        metric: "Daily active minutes",
-        value: "30+ min/day",
+        metric: "Anomaly detection",
+        value: "2+ consecutive readings",
       },
     ],
   },
@@ -77,15 +73,6 @@ export default function GlossarySection() {
                 <div key={item.term} className="pb-3 border-b border-[#E5E7EB] last:border-b-0 last:pb-0">
                   <p className="text-[14px] font-semibold text-[#273240] mb-1">{item.term}</p>
                   <p className="text-[13px] text-[#627B87] leading-relaxed">{item.definition}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="space-y-2">
-              {card.ranges.map((range) => (
-                <div key={range.metric} className="p-3 rounded-lg bg-[#F8F9FC] border border-[#E5E7EB]">
-                  <p className="text-[12px] text-[#627B87]">{range.metric}</p>
-                  <p className="text-[14px] text-[#4E5DC8] font-semibold mt-1">{range.value}</p>
                 </div>
               ))}
             </div>
