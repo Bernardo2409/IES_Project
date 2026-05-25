@@ -19,6 +19,8 @@ export default function LiveTracker() {
   const userId = getCurrentUserId();
 
   const [userProfile, setUserProfile] = useState<any>(null);
+  const FALLBACK_MIN_SAFE_HR = 50;
+  const FALLBACK_MAX_SAFE_HR = 120;
 
   useEffect(() => {
     if (userId) {
@@ -71,8 +73,8 @@ export default function LiveTracker() {
     let hrInterval: any = null;
     
     if (appState === 'running') {
-      const maxLimit = userProfile?.heart_rate_max ? Number(userProfile.heart_rate_max) : 160;
-      const minLimit = userProfile?.heart_rate_min ? Number(userProfile.heart_rate_min) : 60;
+      const maxLimit = userProfile?.heart_rate_max ? Number(userProfile.heart_rate_max) : FALLBACK_MAX_SAFE_HR;
+      const minLimit = userProfile?.heart_rate_min ? Number(userProfile.heart_rate_min) : FALLBACK_MIN_SAFE_HR;
 
       hrInterval = setInterval(() => {
         let min = 80;

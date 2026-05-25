@@ -12,6 +12,10 @@ interface BackendUser {
   email: string;
   birth_date?: string;
   birthDate?: string;
+  heart_rate_min?: number;
+  heartRateMin?: number;
+  heart_rate_max?: number;
+  heartRateMax?: number;
   last_active_at?: string;
   lastActiveAt?: string;
   weekly_steps_goal?: number;
@@ -30,7 +34,9 @@ export const userApi = {
         firstName: u.first_name || u.firstName || "",
         lastName: u.last_name || u.lastName || "",
         birthDate: u.birth_date || u.birthDate,
-        lastActiveAt: u.last_active_at || u.lastActiveAt
+        lastActiveAt: u.last_active_at || u.lastActiveAt,
+        heart_rate_min: u.heart_rate_min ?? u.heartRateMin,
+        heart_rate_max: u.heart_rate_max ?? u.heartRateMax,
       } as User));
     } catch (error) {
       console.error("userApi.getAllUsers Error:", error);
@@ -47,7 +53,9 @@ export const userApi = {
         firstName: u.first_name || u.firstName,
         lastName: u.last_name || u.lastName,
         birthDate: u.birth_date || u.birthDate,
-        lastActiveAt: u.last_active_at || u.lastActiveAt
+        lastActiveAt: u.last_active_at || u.lastActiveAt,
+        heart_rate_min: u.heart_rate_min ?? u.heartRateMin,
+        heart_rate_max: u.heart_rate_max ?? u.heartRateMax,
       };
     } catch (error) {
       console.error("userApi.getUserById Error:", error);
@@ -78,7 +86,9 @@ export const userApi = {
         firstName: u.first_name || u.firstName,
         lastName: u.last_name || u.lastName,
         birthDate: u.birth_date || u.birthDate,
-        lastActiveAt: u.last_active_at || u.lastActiveAt
+        lastActiveAt: u.last_active_at || u.lastActiveAt,
+        heart_rate_min: u.heart_rate_min ?? u.heartRateMin,
+        heart_rate_max: u.heart_rate_max ?? u.heartRateMax,
       };
     } catch (error) {
       console.error("userApi.updateUser Error:", error);
