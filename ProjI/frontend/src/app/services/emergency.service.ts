@@ -38,5 +38,19 @@ export const emergencyContactApi = {
       console.error("emergencyContactApi.deleteContact Error:", error);
       return false;
     }
+  },
+
+  updateContact: async (id: number, contact: Partial<EmergencyContact>): Promise<EmergencyContact | null> => {
+    try {
+      const response = await apiFetch(`${BASE_URL}/emergency-contacts/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(contact),
+      });
+      if (!response.ok) throw new Error("Error updating emergency contact");
+      return await response.json();
+    } catch (error) {
+      console.error("emergencyContactApi.updateContact Error:", error);
+      return null;
+    }
   }
 };

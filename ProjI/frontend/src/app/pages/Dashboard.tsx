@@ -4,10 +4,12 @@ import { DashboardLeftColumn } from "../components/dashboard/DashboardLeftColumn
 import { DashboardMiddleColumn } from "../components/dashboard/DashboardMiddleColumn";
 import { DashboardRightColumn } from "../components/dashboard/DashboardRightColumn";
 import { HeartRateEmergencyAlert } from "../components/dashboard/HeartRateEmergencyAlert";
-import { readingApi, getCurrentUserId, sleepApi } from "../api";
-import { motion } from "motion/react";
+import { readingApi, getCurrentUserId, sleepApi, emergencyContactApi } from "../api";
+import { motion, AnimatePresence } from "motion/react";
 import Spinner from "../components/ui/Spinner";
 import ErrorBanner from "../components/ui/ErrorBanner";
+import { AlertTriangle, X } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -29,6 +31,10 @@ export default function Dashboard() {
   const [spo2Metrics, setSpo2Metrics] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [hasEmergencyContact, setHasEmergencyContact] = useState<boolean | null>(null);
+  const [dismissedWarning, setDismissedWarning] = useState<boolean>(() => {
+    return localStorage.getItem('dismissedEmergencyWarning') === 'true';
+  });
 
   const userId = getCurrentUserId();
 
@@ -134,6 +140,10 @@ export default function Dashboard() {
         setSweatData([]);
       }
 
+      // 7. Emergency Contacts Check
+      const contacts = await emergencyContactApi.getContactsByUserId(userId);
+      setHasEmergencyContact(contacts && contacts.length > 0);
+
     } catch (error) {
       console.error("Error loading Dashboard data:", error);
       setError((error as Error).message || "Failed to load dashboard data.");
@@ -180,6 +190,44 @@ export default function Dashboard() {
         >
           <DashboardHeader />
         </motion.div>
+
+        <AnimatePresence>
+          {hasEmergencyContact === false && !dismissedWarning && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+              animate={{ opacity: 1, height: 'auto', marginBottom: 32 }}
+              exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="bg-[#FEF9C3] border border-[#FEF08A] rounded-2xl p-4 flex items-start sm:items-center justify-between gap-4 shadow-sm">
+                <div className="flex items-start sm:items-center gap-3">
+                  <div className="p-2 bg-[#FEF08A] rounded-full text-[#A16207] shrink-0 mt-1 sm:mt-0">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-[#854D0E] font-semibold">Missing Emergency Contact</h3>
+                    <p className="text-[#A16207] text-sm mt-0.5">
+                      For your safety, EvoBlast can automatically notify someone if your heart rate goes critically out of bounds. 
+                      <Link to="/dashboard/profile" className="font-bold underline ml-1 hover:text-[#854D0E] transition-colors">
+                        Add one now in your profile
+                      </Link>.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    setDismissedWarning(true);
+                    localStorage.setItem('dismissedEmergencyWarning', 'true');
+                  }}
+                  className="p-1.5 text-[#A16207] hover:bg-[#FEF08A] rounded-lg transition-colors shrink-0"
+                  aria-label="Dismiss warning"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
         
         {isLoading ? (
           <div className="flex flex-col items-center justify-center h-[60vh]">
