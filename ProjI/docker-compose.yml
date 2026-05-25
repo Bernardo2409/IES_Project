@@ -136,7 +136,7 @@ services:
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in your .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in your .env file}
       - USER_ID=3
-      - INTERVAL=10
+      - INTERVAL=5
     depends_on:
       - backend
       - rabbitmq
@@ -154,7 +154,7 @@ services:
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in your .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in your .env file}
       - USER_ID=3
-      - INTERVAL=20
+      - INTERVAL=10
     depends_on:
       - backend
       - rabbitmq
@@ -163,13 +163,12 @@ services:
   sleep-generator:
     image: python:3.12-slim
     working_dir: /app
-    command: sh -c "pip install --no-cache-dir requests && python /app/sleep_generator.py"
+    command: sh -c "pip install --no-cache-dir requests && python -u /app/sleep_generator.py"
     volumes:
       - ./sensors:/app
     environment:
       - BACKEND_BASE=http://backend:8080/api
-      - ALL_USERS_URL=http://backend:8080/api/users
-      - USER_ID=3
+      - CHECK_INTERVAL_SECONDS=90
     depends_on:
       - backend
     restart: "no"

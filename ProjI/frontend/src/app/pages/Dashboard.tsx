@@ -20,6 +20,19 @@ const calculateRecoveryScore = (totalHours: number, deepHours: number, remHours:
   return Math.round(clamp(baseHours + physicalRepair + mentalRepair, 0, 100));
 };
 
+const LISBON_TIME_ZONE = "Europe/Lisbon";
+
+const formatLisbonDayKey = (value: Date) =>
+  value.toLocaleDateString("en-CA", { timeZone: LISBON_TIME_ZONE });
+
+const formatLisbonDayLabel = (value: Date) =>
+  value.toLocaleDateString("en-GB", {
+    timeZone: LISBON_TIME_ZONE,
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+  });
+
 export default function Dashboard() {
   const [heartRate, setHeartRate] = useState<number>(0);
   const [steps, setSteps] = useState<number>(0);
@@ -113,21 +126,30 @@ export default function Dashboard() {
       }
 
       // 6. Sweat (For the chart)
-      const sweatHistory = await readingApi.getHistory('SWEAT', userId);
+      const sweatHistory = await readingApi.getHistory('SWEAT', userId, 1000);
 
       if (sweatHistory && sweatHistory.length > 0) {
-        // Group by day for the chart
-        const dailyTotals: Record<string, number> = {};
-        sweatHistory.forEach((s: any) => {
-          const day = s.measured_at.split('T')[0];
-          dailyTotals[day] = (dailyTotals[day] || 0) + (s.value || 0);
+        const totalsByDay: Record<string, number> = {};
+        sweatHistory.forEach((reading: any) => {
+          if (!reading?.measured_at) return;
+          const dayKey = reading.measured_at.split('T')[0];
+          totalsByDay[dayKey] = (totalsByDay[dayKey] || 0) + (Number(reading.value) || 0);
         });
-        
-        const sortedDays = Object.keys(dailyTotals).sort();
-        const groupedData = sortedDays.map(day => ({
-          day: new Date(day).toLocaleDateString('en-US', { weekday: 'short' }),
-          currentWeekMl: Math.round(dailyTotals[day]),
-        }));
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const groupedData = Array.from({ length: 7 }, (_, index) => {
+          const dayDate = new Date(today);
+          dayDate.setDate(today.getDate() - (6 - index));
+          const dayKey = formatLisbonDayKey(dayDate);
+
+          return {
+            day: formatLisbonDayLabel(dayDate),
+            date: dayKey,
+            currentWeekMl: Math.round(totalsByDay[dayKey] ?? 0),
+          };
+        });
         
         setSweatData(groupedData);
       } else {
