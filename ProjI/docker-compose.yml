@@ -136,7 +136,7 @@ services:
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in your .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in your .env file}
       - USER_ID=3
-      - INTERVAL=10
+      - INTERVAL=5
     depends_on:
       - backend
       - rabbitmq
@@ -154,7 +154,7 @@ services:
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in your .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in your .env file}
       - USER_ID=3
-      - INTERVAL=20
+      - INTERVAL=10
     depends_on:
       - backend
       - rabbitmq
