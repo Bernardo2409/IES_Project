@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @CrossOrigin
@@ -35,7 +36,20 @@ public class SleepController {
     @Hidden
     @PostMapping("/internal/backfill")
     public ResponseEntity<Sleep> createBackfill(@RequestBody Sleep sleep) {
-        return ResponseEntity.ok(sleepService.saveSleep(sleep));
+        return ResponseEntity.ok(sleepService.saveSleepIfMissing(sleep));
+    }
+
+    @Hidden
+    @GetMapping("/internal/dates")
+    public ResponseEntity<List<LocalDate>> getSleepDates(
+            @RequestParam Integer userId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        List<LocalDate> dates = sleepService.getSleepByUserAndDateRange(userId, from, to)
+                .stream()
+                .map(Sleep::getSleepDate)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(dates);
     }
 
     @GetMapping
