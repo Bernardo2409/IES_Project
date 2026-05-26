@@ -11,6 +11,7 @@ export interface User {
   weekly_active_minutes_goal?: number;
   birthDate?: string;
   lastActiveAt?: string;
+  avatar_url?: string;
 }
 
 export interface EmergencyContact {

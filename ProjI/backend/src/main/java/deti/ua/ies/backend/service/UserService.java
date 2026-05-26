@@ -123,6 +123,11 @@ public class UserService {
             existing.setEmail(newUser.getEmail());
             changed = true;
         }
+        if (newUser.getAvatarUrl() != null && !newUser.getAvatarUrl().equals(existing.getAvatarUrl())) {
+            details.append("Avatar updated, ");
+            existing.setAvatarUrl(newUser.getAvatarUrl());
+            changed = true;
+        }
         
         if (newUser.getBirthDate() != null && !newUser.getBirthDate().equals(existing.getBirthDate())) {
             existing.setBirthDate(newUser.getBirthDate());
