@@ -23,6 +23,72 @@ export default function Profile() {
 
   const [hasLoadError, setHasLoadError] = useState(false);
 
+  const [skinColor, setSkinColor] = useState("edb98a");
+  const [hairColor, setHairColor] = useState("2c1b18");
+  const [topStyle, setTopStyle] = useState("shortFlat");
+  const [clothing, setClothing] = useState("blazerAndShirt");
+  const [clothesColor, setClothesColor] = useState("262e33");
+  const [mouth, setMouth] = useState("smile");
+  const [eyes, setEyes] = useState("default");
+
+  const skinColors = [
+    { hex: "614335", name: "Dark Brown" },
+    { hex: "ae5d29", name: "Brown" },
+    { hex: "d08b5b", name: "Light Brown" },
+    { hex: "edb98a", name: "Tan" },
+    { hex: "f8d25c", name: "Yellow" },
+    { hex: "fd9841", name: "Orange" },
+    { hex: "ffdbb4", name: "Pale" }
+  ];
+
+  const hairColors = [
+    { hex: "2c1b18", name: "Black" }, { hex: "4a312c", name: "Dark Brown" },
+    { hex: "724133", name: "Brown" }, { hex: "a55728", name: "Auburn" },
+    { hex: "b58143", name: "Blonde" }, { hex: "c93305", name: "Red" },
+    { hex: "d6b370", name: "Light Blonde" }, { hex: "e8e1e1", name: "Silver" },
+    { hex: "ecdcbf", name: "Platinum" }, { hex: "f59797", name: "Pink" }
+  ];
+
+  const clothesColors = [
+    { hex: "3c4f5c", name: "Dark Blue" }, { hex: "65c9ff", name: "Light Blue" },
+    { hex: "262e33", name: "Black" }, { hex: "5199e4", name: "Blue" },
+    { hex: "25557c", name: "Navy" }, { hex: "929598", name: "Gray" },
+    { hex: "a7ffc4", name: "Mint" }, { hex: "b1e2ff", name: "Light Blue 2" },
+    { hex: "e6e6e6", name: "White" }, { hex: "ff5c5c", name: "Red" },
+    { hex: "ff488e", name: "Pink" }, { hex: "ffafb9", name: "Light Pink" },
+    { hex: "ffffb1", name: "Yellow" }, { hex: "ffffff", name: "Pure White" }
+  ];
+
+  const topStyles = [
+    "bigHair", "bob", "bun", "curly", "curvy", "dreads", "dreads01", "dreads02", 
+    "frida", "frizzle", "fro", "froBand", "hat", "hijab", "longButNotTooLong", 
+    "miaWallace", "shaggy", "shaggyMullet", "shavedSides", "shortCurly", 
+    "shortFlat", "shortRound", "shortWaved", "sides", "straight01", "straight02", 
+    "straightAndStrand", "theCaesar", "theCaesarAndSidePart", "turban", 
+    "winterHat1", "winterHat02", "winterHat03", "winterHat04"
+  ];
+
+  const clothingStyles = [
+    "blazerAndShirt", "blazerAndSweater", "collarAndSweater", "graphicShirt", 
+    "hoodie", "overall", "shirtCrewNeck", "shirtScoopNeck", "shirtVNeck"
+  ];
+
+  const mouths = [
+    "concerned", "default", "disbelief", "eating", "grimace", "sad", "screamOpen", 
+    "serious", "smile", "tongue", "twinkle"
+  ];
+
+  const eyesOptions = [
+    "closed", "cry", "default", "eyeRoll", "happy", "hearts", "side", "squint", 
+    "surprised", "wink", "winkWacky", "xDizzy"
+  ];
+
+  const updateAvatarUrl = (params: Partial<{ skinColor: string; hairColor: string; topStyle: string; clothing: string; clothesColor: string; mouth: string; eyes: string }>) => {
+    const p = { skinColor, hairColor, topStyle, clothing, clothesColor, mouth, eyes, ...params };
+    const url = `https://api.dicebear.com/9.x/avataaars/svg?accessoriesProbability=0&skinColor=${p.skinColor}&hairColor=${p.hairColor}&top=${p.topStyle}&clothing=${p.clothing}&clothesColor=${p.clothesColor}&mouth=${p.mouth}&eyes=${p.eyes}`;
+    setFormData((prev) => ({ ...prev, avatar_url: url }));
+  };
+
   useEffect(() => {
     if (!message.text) return;
 
@@ -56,9 +122,29 @@ export default function Profile() {
               weekly_steps_goal: fullProfile.weekly_steps_goal,
               weekly_calories_goal: fullProfile.weekly_calories_goal,
               weekly_active_minutes_goal: fullProfile.weekly_active_minutes_goal,
+              avatar_url: fullProfile.avatar_url,
               heart_rate_min: fullProfile.heart_rate_min,
               heart_rate_max: fullProfile.heart_rate_max,
             });
+            if (fullProfile.avatar_url) {
+              try {
+                const url = new URL(fullProfile.avatar_url);
+                const pSkin = url.searchParams.get("skinColor");
+                const pHair = url.searchParams.get("hairColor");
+                const pTop = url.searchParams.get("top");
+                const pClothing = url.searchParams.get("clothing");
+                const pClothesColor = url.searchParams.get("clothesColor");
+                const pMouth = url.searchParams.get("mouth");
+                const pEyes = url.searchParams.get("eyes");
+                if (pSkin) setSkinColor(pSkin);
+                if (pHair) setHairColor(pHair);
+                if (pTop) setTopStyle(pTop);
+                if (pClothing) setClothing(pClothing);
+                if (pClothesColor) setClothesColor(pClothesColor);
+                if (pMouth) setMouth(pMouth);
+                if (pEyes) setEyes(pEyes);
+              } catch (e) {}
+            }
             const userContacts = await emergencyContactApi.getContactsByUserId(effectiveId);
             setContacts(userContacts);
             setHasLoadError(false);
@@ -154,6 +240,7 @@ export default function Profile() {
         weekly_steps_goal: formData.weekly_steps_goal,
         weekly_calories_goal: formData.weekly_calories_goal,
         weekly_active_minutes_goal: formData.weekly_active_minutes_goal,
+        avatar_url: formData.avatar_url,
         heart_rate_min: formData.heart_rate_min,
         heart_rate_max: formData.heart_rate_max,
       };
@@ -282,9 +369,15 @@ export default function Profile() {
 
       <div className="bg-white rounded-3xl p-8 border border-[#E0E9ED] shadow-sm">
         <div className="flex items-center gap-6 mb-8 pb-8 border-b border-[#E0E9ED]">
-          <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-[#1B3A4B] to-[#4CAF82] flex items-center justify-center text-3xl text-white font-bold shadow-lg">
-            {`${user.firstName?.charAt(0) || ""}${user.lastName?.charAt(0) || ""}`.toUpperCase() || "?"}
-          </div>
+          {user.avatar_url ? (
+            <div className="w-24 h-24 rounded-full overflow-hidden border-4 border-[#E0E9ED] shadow-sm bg-[#F8FAFB]">
+              <img src={user.avatar_url} alt="Profile" className="w-full h-full object-cover" />
+            </div>
+          ) : (
+            <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-[#1B3A4B] to-[#4CAF82] flex items-center justify-center text-3xl text-white font-bold shadow-lg">
+              {`${user.firstName?.charAt(0) || ""}${user.lastName?.charAt(0) || ""}`.toUpperCase() || "?"}
+            </div>
+          )}
           <div>
             <h2 className="text-2xl font-bold text-[#1B3A4B]">{user.firstName} {user.lastName}</h2>
             <p className="text-[#627B87]">{user.email}</p>
@@ -408,6 +501,141 @@ export default function Profile() {
                 </div>
               </div>
             </div>
+
+            {/* Avatar Customization */}
+            <div className="md:col-span-2">
+              <h3 className="text-lg font-bold text-[#1B3A4B] mb-4 flex items-center gap-2">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+                Avatar Customization
+              </h3>
+              <div className="flex flex-col md:flex-row gap-8 items-center bg-[#F8FAFB] p-6 rounded-2xl border border-[#E0E9ED]">
+                <div className="w-32 h-32 shrink-0 bg-white rounded-full overflow-hidden border-4 border-[#4CAF82] shadow-sm">
+                  <img src={`https://api.dicebear.com/9.x/avataaars/svg?accessoriesProbability=0&skinColor=${skinColor}&hairColor=${hairColor}&top=${topStyle}&clothing=${clothing}&clothesColor=${clothesColor}&mouth=${mouth}&eyes=${eyes}`} alt="Avatar Preview" className="w-full h-full object-cover" />
+                </div>
+                <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 w-full">
+                  
+                  <div className="space-y-3">
+                    <label className="block text-sm font-medium text-[#627B87]">Skin Color</label>
+                    <div className="flex flex-wrap gap-2">
+                      {skinColors.map((c) => (
+                        <button
+                          key={c.hex}
+                          type="button"
+                          disabled={!isEditing}
+                          onClick={() => { setSkinColor(c.hex); updateAvatarUrl({ skinColor: c.hex }); }}
+                          className={`w-8 h-8 rounded-full border-2 transition-transform ${skinColor === c.hex ? 'border-[#1B3A4B] scale-110 shadow-md' : 'border-transparent hover:scale-105'} disabled:opacity-50`}
+                          style={{ backgroundColor: `#${c.hex}` }}
+                          title={c.name}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <label className="block text-sm font-medium text-[#627B87]">Hair Color</label>
+                    <div className="flex flex-wrap gap-2">
+                      {hairColors.map((c) => (
+                        <button
+                          key={c.hex}
+                          type="button"
+                          disabled={!isEditing}
+                          onClick={() => { setHairColor(c.hex); updateAvatarUrl({ hairColor: c.hex }); }}
+                          className={`w-8 h-8 rounded-full border-2 transition-transform ${hairColor === c.hex ? 'border-[#1B3A4B] scale-110 shadow-md' : 'border-transparent hover:scale-105'} disabled:opacity-50`}
+                          style={{ backgroundColor: `#${c.hex}` }}
+                          title={c.name}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <label className="block text-sm font-medium text-[#627B87]">Clothes Color</label>
+                    <div className="flex flex-wrap gap-2">
+                      {clothesColors.map((c) => (
+                        <button
+                          key={c.hex}
+                          type="button"
+                          disabled={!isEditing}
+                          onClick={() => { setClothesColor(c.hex); updateAvatarUrl({ clothesColor: c.hex }); }}
+                          className={`w-8 h-8 rounded-full border-2 transition-transform ${clothesColor === c.hex ? 'border-[#1B3A4B] scale-110 shadow-md' : 'border-gray-200 hover:scale-105'} disabled:opacity-50`}
+                          style={{ backgroundColor: `#${c.hex}` }}
+                          title={c.name}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-[#627B87] mb-1">Hair Style</label>
+                    <select
+                      disabled={!isEditing}
+                      value={topStyle}
+                      onChange={(e) => {
+                        setTopStyle(e.target.value);
+                        updateAvatarUrl({ topStyle: e.target.value });
+                      }}
+                      className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] focus:ring-4 focus:ring-[#4CAF82]/10 disabled:bg-[#E0E9ED] disabled:text-[#627B87] transition-all bg-white"
+                    >
+                      {topStyles.map(style => (
+                        <option key={style} value={style}>{style.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-[#627B87] mb-1">Clothing</label>
+                    <select
+                      disabled={!isEditing}
+                      value={clothing}
+                      onChange={(e) => {
+                        setClothing(e.target.value);
+                        updateAvatarUrl({ clothing: e.target.value });
+                      }}
+                      className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] focus:ring-4 focus:ring-[#4CAF82]/10 disabled:bg-[#E0E9ED] disabled:text-[#627B87] transition-all bg-white"
+                    >
+                      {clothingStyles.map(style => (
+                        <option key={style} value={style}>{style.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-[#627B87] mb-1">Mouth Expression</label>
+                    <select
+                      disabled={!isEditing}
+                      value={mouth}
+                      onChange={(e) => {
+                        setMouth(e.target.value);
+                        updateAvatarUrl({ mouth: e.target.value });
+                      }}
+                      className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] focus:ring-4 focus:ring-[#4CAF82]/10 disabled:bg-[#E0E9ED] disabled:text-[#627B87] transition-all bg-white"
+                    >
+                      {mouths.map(m => (
+                        <option key={m} value={m}>{m.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-[#627B87] mb-1">Eyes</label>
+                    <select
+                      disabled={!isEditing}
+                      value={eyes}
+                      onChange={(e) => {
+                        setEyes(e.target.value);
+                        updateAvatarUrl({ eyes: e.target.value });
+                      }}
+                      className="w-full px-4 py-3 rounded-xl border border-[#E0E9ED] text-[#1B3A4B] focus:outline-none focus:border-[#4CAF82] focus:ring-4 focus:ring-[#4CAF82]/10 disabled:bg-[#E0E9ED] disabled:text-[#627B87] transition-all bg-white"
+                    >
+                      {eyesOptions.map(e => (
+                        <option key={e} value={e}>{e.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="mt-8 pt-6 border-t border-[#E0E9ED] flex justify-end gap-4">
@@ -431,9 +659,29 @@ export default function Profile() {
                       weekly_steps_goal: user.weekly_steps_goal,
                       weekly_calories_goal: user.weekly_calories_goal,
                       weekly_active_minutes_goal: user.weekly_active_minutes_goal,
+                      avatar_url: user.avatar_url,
                       heart_rate_min: user.heart_rate_min,
                       heart_rate_max: user.heart_rate_max,
                     });
+                    if (user.avatar_url) {
+                      try {
+                        const url = new URL(user.avatar_url);
+                        const pSkin = url.searchParams.get("skinColor");
+                        const pHair = url.searchParams.get("hairColor");
+                        const pTop = url.searchParams.get("top");
+                        const pClothing = url.searchParams.get("clothing");
+                        const pClothesColor = url.searchParams.get("clothesColor");
+                        const pMouth = url.searchParams.get("mouth");
+                        const pEyes = url.searchParams.get("eyes");
+                        if (pSkin) setSkinColor(pSkin);
+                        if (pHair) setHairColor(pHair);
+                        if (pTop) setTopStyle(pTop);
+                        if (pClothing) setClothing(pClothing);
+                        if (pClothesColor) setClothesColor(pClothesColor);
+                        if (pMouth) setMouth(pMouth);
+                        if (pEyes) setEyes(pEyes);
+                      } catch (e) {}
+                    }
                   }}
                   className="px-6 py-3 rounded-xl border border-[#E0E9ED] text-[#627B87] font-semibold hover:bg-[#F8FAFB] focus:ring-4 focus:ring-[#E0E9ED]/50 transition-all active:scale-[0.97]"
                 >
