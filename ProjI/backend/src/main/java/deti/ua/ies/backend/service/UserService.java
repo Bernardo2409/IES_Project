@@ -132,18 +132,40 @@ public class UserService {
         if (newUser.getBirthDate() != null && !newUser.getBirthDate().equals(existing.getBirthDate())) {
             existing.setBirthDate(newUser.getBirthDate());
             existing.setAge(java.time.Period.between(newUser.getBirthDate(), java.time.LocalDate.now()).getYears());
-            calculateAndSetSafeHeartRate(existing);
+            if (newUser.getHeartRateMin() == null && newUser.getHeartRateMax() == null) {
+                calculateAndSetSafeHeartRate(existing);
+            }
+            changed = true;
+        }
+
+        if (newUser.getHeartRateMin() != null && !newUser.getHeartRateMin().equals(existing.getHeartRateMin())) {
+            details.append("HeartRateMin (").append(existing.getHeartRateMin()).append(" -> ").append(newUser.getHeartRateMin()).append("), ");
+            existing.setHeartRateMin(newUser.getHeartRateMin());
+            changed = true;
+        }
+        if (newUser.getHeartRateMax() != null && !newUser.getHeartRateMax().equals(existing.getHeartRateMax())) {
+            details.append("HeartRateMax (").append(existing.getHeartRateMax()).append(" -> ").append(newUser.getHeartRateMax()).append("), ");
+            existing.setHeartRateMax(newUser.getHeartRateMax());
+            changed = true;
+        }
+        if (newUser.getHeartRateMin() != null && newUser.getHeartRateMax() != null && newUser.getHeartRateMin() >= newUser.getHeartRateMax()) {
+            throw new IllegalArgumentException("Safe heart rate minimum must be lower than the maximum.");
         }
         
         if (newUser.getWeeklyStepsGoal() != null) existing.setWeeklyStepsGoal(newUser.getWeeklyStepsGoal());
         if (newUser.getWeeklyCaloriesGoal() != null) existing.setWeeklyCaloriesGoal(newUser.getWeeklyCaloriesGoal());
         if (newUser.getWeeklyActiveMinutesGoal() != null) existing.setWeeklyActiveMinutesGoal(newUser.getWeeklyActiveMinutesGoal());
 
+        
         User updated = userRepository.save(existing);
         if (changed) {
             auditLogService.log("USER_PROFILE_UPDATED", updated.getEmail(), "USER", updated.getId(), details.toString());
         }
         return updated;
+
+
+
+        
     }
 
     public Optional<User> findByEmail(String email) {

@@ -6,6 +6,8 @@ export interface User {
   lastName: string;
   email: string;
   age?: number;
+  heart_rate_min?: number;
+  heart_rate_max?: number;
   weekly_steps_goal?: number;
   weekly_calories_goal?: number;
   weekly_active_minutes_goal?: number;

@@ -33,6 +33,16 @@ public class ReadingService {
     }
 
     public Reading saveReading(Reading reading) {
+        if (reading.getUserId() != null && reading.getReadingType() != null && reading.getMeasuredAt() != null) {
+            var existing = readingRepository.findFirstByUserIdAndReadingTypeAndMeasuredAt(
+                    reading.getUserId(),
+                    reading.getReadingType(),
+                    reading.getMeasuredAt()
+            );
+            if (existing.isPresent()) {
+                return existing.get();
+            }
+        }
         Reading saved = readingRepository.save(reading);
 
         // Emergency detection logic for Heart Rate using dynamic thresholds

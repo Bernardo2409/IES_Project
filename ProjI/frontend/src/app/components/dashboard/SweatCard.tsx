@@ -16,7 +16,9 @@ type SweatCardProps = {
 
 export function SweatCard({ history }: SweatCardProps) {
   const hasData = history && history.length > 0;
-  const yesterday = hasData ? history[history.length - 1] : { currentWeekMl: 0, lastWeekMl: 0 };
+  const weeklyTotal = hasData
+    ? history.reduce((sum, entry) => sum + (Number(entry?.currentWeekMl) || 0), 0)
+    : 0;
 
   return (
     <Card className="p-6 border border-[#E5E7EB] rounded-xl bg-white shadow-sm h-[350px] flex flex-col justify-between group transition-all hover:shadow-lg">
@@ -32,9 +34,10 @@ export function SweatCard({ history }: SweatCardProps) {
       </div>
 
       <div className="mt-4">
-        <div className="flex items-baseline gap-2">
+        <div className="flex flex-col gap-1">
+          <span className="text-[14px] text-[#627B87] font-normal">Current Week</span>
           <p className="text-[24px] font-bold text-[#707FDD]">
-            {yesterday.currentWeekMl}
+            {Math.round(weeklyTotal)}
             <span className="text-[14px] text-[#627B87] font-normal ml-1">ML</span>
           </p>
         </div>
@@ -47,9 +50,13 @@ export function SweatCard({ history }: SweatCardProps) {
             <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" vertical={false} />
             <XAxis
               dataKey="day"
-              tick={{ fill: "#627B87", fontSize: 10, fontWeight: 600 }}
+              tick={{ fill: "#627B87", fontSize: 8, fontWeight: 600 }}
               axisLine={false}
               tickLine={false}
+              interval={0}
+              tickFormatter={(value, index) =>
+                index === 0 || index === history.length - 1 ? value : ""
+              }
             />
             <YAxis hide />
             <Tooltip
