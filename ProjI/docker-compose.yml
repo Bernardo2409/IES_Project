@@ -99,7 +99,6 @@ services:
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
-      - USER_ID=4
       - INTERVAL=1
     depends_on:
       - backend
@@ -117,7 +116,6 @@ services:
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
-      - USER_ID=4
       - INTERVAL=2
     depends_on:
       - backend
@@ -135,7 +133,6 @@ services:
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
-      - USER_ID=3
       - INTERVAL=5
     depends_on:
       - backend
@@ -153,7 +150,6 @@ services:
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
-      - USER_ID=3
       - INTERVAL=10
     depends_on:
       - backend
@@ -173,7 +169,6 @@ services:
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
-      - USER_ID=3
     depends_on:
       - backend
       - rabbitmq

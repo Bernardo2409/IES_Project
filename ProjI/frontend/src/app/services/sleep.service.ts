@@ -14,7 +14,8 @@ export const sleepApi = {
     try {
       const response = await apiFetch(`${BASE_URL}/sleep/user/${userId}/date/${date}`);
       if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
-      return await response.json();
+      const text = await response.text();
+      return text ? JSON.parse(text) : null;
     } catch (error) {
       console.error("Error loading sleep by date:", error);
       return null;
@@ -28,7 +29,8 @@ export const sleepApi = {
         body: JSON.stringify(sleepObj)
       });
       if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
-      return await response.json();
+      const text = await response.text();
+      return text ? JSON.parse(text) : {};
     } catch (error) {
       console.error("Error creating sleep entry:", error);
       throw error;

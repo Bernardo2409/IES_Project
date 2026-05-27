@@ -22,7 +22,8 @@ export const readingApi = {
         throw new Error(`HTTP Error: ${response.status}`);
       }
 
-      return await response.json();
+      const text = await response.text();
+      return text ? JSON.parse(text) : {};
     } catch (error) {
       console.error(`Error saving ${type} reading:`, error);
       throw error;
@@ -44,7 +45,8 @@ export const readingApi = {
     try {
       const response = await apiFetch(`${API_READINGS_URL}?activityId=${activityId}`);
       if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
-      return await response.json();
+      const text = await response.text();
+      return text ? JSON.parse(text) : [];
     } catch (error) {
       console.error(`Error loading activity readings:`, error);
       return [];

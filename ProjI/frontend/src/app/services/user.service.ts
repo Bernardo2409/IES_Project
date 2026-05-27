@@ -28,7 +28,8 @@ export const userApi = {
     try {
       const response = await apiFetch(API_USERS_URL);
       if (!response.ok) throw new Error("Error fetching users");
-      const data = await response.json() as BackendUser[];
+      const text = await response.text();
+      const data = (text ? JSON.parse(text) : []) as BackendUser[];
       return data.map((u) => ({
         ...u,
         firstName: u.first_name || u.firstName || "",
@@ -47,7 +48,9 @@ export const userApi = {
     try {
       const response = await apiFetch(`${API_USERS_URL}/${id}`);
       if (!response.ok) throw new Error("Error fetching user");
-      const u = await response.json();
+      const text = await response.text();
+      const u = text ? JSON.parse(text) : null;
+      if (!u) return null;
       return {
         ...u,
         firstName: u.first_name || u.firstName,
@@ -80,7 +83,9 @@ export const userApi = {
         body: JSON.stringify(payload),
       });
       if (!response.ok) throw new Error("Error updating user");
-      const u = await response.json();
+      const text = await response.text();
+      const u = text ? JSON.parse(text) : null;
+      if (!u) return null;
       return {
         ...u,
         firstName: u.first_name || u.firstName,

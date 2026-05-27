@@ -12,12 +12,13 @@ export const authApi = {
       body: JSON.stringify({ username, password }),
     });
 
+    const text = await response.text();
+    const data = text ? JSON.parse(text) : {};
+
     if (!response.ok) {
-      const err = await response.json();
-      throw new Error(err.message || "Login failed");
+      throw new Error(data.message || "Login failed");
     }
 
-    const data = await response.json();
     localStorage.setItem("current_roles", JSON.stringify(data.roles || []));
 
     try {
@@ -61,11 +62,15 @@ export const authApi = {
         credentials: "include",
         headers: { "Content-Type": "application/json" },
       });
+
+      const text = await response.text();
+      const data = text ? JSON.parse(text) : {};
+
       if (!response.ok) {
         authApi.logout();
         return null;
       }
-      const data = await response.json();
+      
       localStorage.setItem("current_roles", JSON.stringify(data.roles || []));
       return data.authenticated ? "cookie" : null;
     } catch {
@@ -116,10 +121,16 @@ export const authApi = {
       await authApi.logout();
       return null;
     }
+
+    const text = await response.text();
+    const data = text ? JSON.parse(text) : null;
+
     if (!response.ok) {
       throw new Error("Could not fetch user profile");
     }
-    const data = await response.json();
+
+    if (!data) return null;
+
     return {
       ...data,
       firstName: data.first_name || data.firstName,
@@ -151,11 +162,13 @@ export const authApi = {
       body: JSON.stringify(payload),
     });
 
+    const text = await response.text();
+    const data = text ? JSON.parse(text) : {};
+
     if (!response.ok) {
-      const err = await response.json().catch(() => ({}));
-      throw new Error(err.message || "Registration failed");
+      throw new Error(data.message || "Registration failed");
     }
 
-    return await response.json();
+    return data;
   },
 };

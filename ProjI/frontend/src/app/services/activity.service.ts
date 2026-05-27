@@ -20,7 +20,8 @@ export const activityApi = {
         avg_heart_rate: metrics.avgHeartRate
       }),
     });
-    return response.json();
+    const text = await response.text();
+    return text ? JSON.parse(text) : {};
   },
   
   startActivity: async (userId: number, type: string) => {
@@ -32,7 +33,8 @@ export const activityApi = {
         started_at: new Date().toISOString()
       }),
     });
-    return response.json();
+    const text = await response.text();
+    return text ? JSON.parse(text) : {};
   },
 
   endActivity: async (activityId: number, metrics?: { distanceKm?: number, caloriesBurned?: number, steps?: number, avgHeartRate?: number, customName?: string }) => {
@@ -47,7 +49,8 @@ export const activityApi = {
         custom_name: metrics?.customName
       }),
     });
-    return response.json();
+    const text = await response.text();
+    return text ? JSON.parse(text) : {};
   },
 
   abortActivity: async (activityId: number) => {
@@ -66,7 +69,8 @@ export const activityApi = {
     try {
       const response = await apiFetch(`${BASE_URL}/activities/user/${userId}`);
       if (!response.ok) return [];
-      return await response.json();
+      const text = await response.text();
+      return text ? JSON.parse(text) : [];
     } catch (error) {
       console.error("Error fetching activities:", error);
       return [];

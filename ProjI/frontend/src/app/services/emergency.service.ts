@@ -6,7 +6,8 @@ export const emergencyContactApi = {
     try {
       const response = await apiFetch(`${BASE_URL}/emergency-contacts/user/${userId}`);
       if (!response.ok) throw new Error("Error fetching emergency contacts");
-      return await response.json();
+      const text = await response.text();
+      return text ? JSON.parse(text) : [];
     } catch (error) {
       console.error("emergencyContactApi.getContactsByUserId Error:", error);
       return [];
@@ -20,7 +21,8 @@ export const emergencyContactApi = {
         body: JSON.stringify(contact),
       });
       if (!response.ok) throw new Error("Error adding emergency contact");
-      return await response.json();
+      const text = await response.text();
+      return text ? JSON.parse(text) : null;
     } catch (error) {
       console.error("emergencyContactApi.addContact Error:", error);
       return null;
@@ -47,7 +49,8 @@ export const emergencyContactApi = {
         body: JSON.stringify(contact),
       });
       if (!response.ok) throw new Error("Error updating emergency contact");
-      return await response.json();
+      const text = await response.text();
+      return text ? JSON.parse(text) : null;
     } catch (error) {
       console.error("emergencyContactApi.updateContact Error:", error);
       return null;

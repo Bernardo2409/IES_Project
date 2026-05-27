@@ -59,53 +59,54 @@ export function SleepScheduleAdvisor({ profiles }: SleepScheduleAdvisorProps) {
   const emergencyBedForFourCycles = calculateBedtime(recommendedWake, 4);
 
   return (
-    <div className="p-3 flex flex-col flex-1 justify-center">
-      <div className="mb-3">
-        <h3 className="text-[16px] font-semibold text-[#273240]">Sleep Time Recommendation</h3>
-        <p className="text-[12px] text-[#627B87] mt-1">
-          Based on 90-minute cycles plus 15 minutes to fall asleep.
+    <div className="p-5 flex flex-col flex-1 justify-center bg-gradient-to-b from-white to-[#F8FAFC]">
+      <div className="mb-5">
+        <h3 className="text-[18px] font-bold text-[#273240] flex items-center gap-2">
+          <MoonStar className="w-5 h-5 text-[#707FDD]" />
+          Sleep Time Recommendation
+        </h3>
+        <p className="text-[13px] text-[#627B87] mt-1.5 leading-relaxed">
+          Based on 90-minute sleep cycles plus a 15-minute window to fall asleep.
         </p>
       </div>
 
-      <div className="flex items-center gap-4 border border-[#E5E7EB] bg-[#F8FAFC] rounded-lg p-3 mb-3">
-        <div className="flex-1 flex items-center gap-3">
-          <div className="p-2 bg-[#EEF2FF] rounded-lg">
-             <MoonStar className="w-5 h-5 text-[#3730A3]" />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        <div className="flex items-center gap-4 bg-white border border-[#E5E7EB] rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow group">
+          <div className="p-3 bg-[#EEF2FF] rounded-xl group-hover:bg-[#707FDD]/10 transition-colors">
+             <MoonStar className="w-6 h-6 text-[#3730A3]" />
           </div>
           <div>
-            <p className="text-[11px] uppercase tracking-wide text-[#5B21B6]">Best bedtime</p>
-            <p className="text-[18px] font-bold text-[#3730A3]">{formatMinutesToClock(idealBedForSixCycles)}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#5B21B6]">Best bedtime</p>
+            <p className="text-[22px] font-black text-[#3730A3]">{formatMinutesToClock(idealBedForSixCycles)}</p>
           </div>
         </div>
         
-        <div className="w-[1px] h-10 bg-[#E5E7EB]"></div>
-        
-        <div className="flex-1 flex items-center gap-3">
-          <div className="p-2 bg-[#EFF6FF] rounded-lg">
-             <Sunrise className="w-5 h-5 text-[#1E3A8A]" />
+        <div className="flex items-center gap-4 bg-white border border-[#E5E7EB] rounded-2xl p-4 shadow-sm hover:shadow-md transition-shadow group">
+          <div className="p-3 bg-[#EFF6FF] rounded-xl group-hover:bg-[#3B82F6]/10 transition-colors">
+             <Sunrise className="w-6 h-6 text-[#1E3A8A]" />
           </div>
           <div>
-            <p className="text-[11px] uppercase tracking-wide text-[#1D4ED8]">Wake-up</p>
-            <p className="text-[18px] font-bold text-[#1E3A8A]">{formatMinutesToClock(recommendedWake)}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8]">Usual Wake-up</p>
+            <p className="text-[22px] font-black text-[#1E3A8A]">{formatMinutesToClock(recommendedWake)}</p>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[12px]">
-        <div className="rounded-lg border border-[#E5E7EB] bg-white p-2">
-          <p className="text-[#627B87] uppercase tracking-wide">6 cycles</p>
-          <p className="font-semibold text-[#273240] mt-1">{formatMinutesToClock(idealBedForSixCycles)}</p>
-          <p className="text-[#627B87] mt-1">About 9 hours total</p>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="rounded-xl border border-[#E5E7EB] bg-white p-3 hover:border-[#707FDD] transition-colors">
+          <p className="text-[#627B87] text-[10px] font-bold uppercase tracking-widest">6 cycles</p>
+          <p className="font-bold text-[15px] text-[#273240] mt-1">{formatMinutesToClock(idealBedForSixCycles)}</p>
+          <p className="text-[#627B87] text-[11px] mt-1">9h total · Optimal</p>
         </div>
-        <div className="rounded-lg border border-[#E5E7EB] bg-white p-2">
-          <p className="text-[#627B87] uppercase tracking-wide">5 cycles</p>
-          <p className="font-semibold text-[#273240] mt-1">{formatMinutesToClock(sweetSpotBedForFiveCycles)}</p>
-          <p className="text-[#627B87] mt-1">About 7.5 hours total</p>
+        <div className="rounded-xl border border-[#E5E7EB] bg-white p-3 hover:border-[#707FDD] transition-colors">
+          <p className="text-[#627B87] text-[10px] font-bold uppercase tracking-widest">5 cycles</p>
+          <p className="font-bold text-[15px] text-[#273240] mt-1">{formatMinutesToClock(sweetSpotBedForFiveCycles)}</p>
+          <p className="text-[#627B87] text-[11px] mt-1">7.5h total · Healthy</p>
         </div>
-        <div className="rounded-lg border border-[#E5E7EB] bg-white p-2">
-          <p className="text-[#627B87] uppercase tracking-wide">4 cycles</p>
-          <p className="font-semibold text-[#273240] mt-1">{formatMinutesToClock(emergencyBedForFourCycles)}</p>
-          <p className="text-[#B45309] mt-1">Not recommended</p>
+        <div className="rounded-xl border border-[#FEF3C7] bg-[#FFFBEB] p-3 border-dashed">
+          <p className="text-[#B45309] text-[10px] font-bold uppercase tracking-widest">4 cycles</p>
+          <p className="font-bold text-[15px] text-[#B45309] mt-1">{formatMinutesToClock(emergencyBedForFourCycles)}</p>
+          <p className="text-[#B45309] text-[11px] mt-1 opacity-80">6h · Minimal</p>
         </div>
       </div>
     </div>
