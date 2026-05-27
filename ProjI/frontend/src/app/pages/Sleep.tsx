@@ -279,7 +279,7 @@ export default function Sleep() {
           <h1 className="text-[28px] font-bold text-[#273240] mb-1">Sleep Tracking</h1>
         </div>
         <Card className="p-8 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
-          <p className="text-[#627B87]">No sleep data available yet for user {userId}.</p>
+          <p className="text-[#627B87]">Loading Sleep data...</p>
         </Card>
       </div>
     );
