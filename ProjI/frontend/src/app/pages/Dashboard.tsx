@@ -3,11 +3,13 @@ import { DashboardHeader } from "../components/dashboard/DashboardHeader";
 import { DashboardLeftColumn } from "../components/dashboard/DashboardLeftColumn";
 import { DashboardMiddleColumn } from "../components/dashboard/DashboardMiddleColumn";
 import { DashboardRightColumn } from "../components/dashboard/DashboardRightColumn";
+import { readingApi, getCurrentUserId, sleepApi, userApi, emergencyContactApi } from "../api";
+import { motion, AnimatePresence } from "motion/react";
 import { HeartRateEmergencyAlert } from "../components/dashboard/HeartRateEmergencyAlert";
-import { readingApi, getCurrentUserId, sleepApi } from "../api";
-import { motion } from "motion/react";
 import Spinner from "../components/ui/Spinner";
 import ErrorBanner from "../components/ui/ErrorBanner";
+import { AlertTriangle, X } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -20,6 +22,52 @@ const calculateRecoveryScore = (totalHours: number, deepHours: number, remHours:
   return Math.round(clamp(baseHours + physicalRepair + mentalRepair, 0, 100));
 };
 
+const LISBON_TIME_ZONE = "Europe/Lisbon";
+
+const formatLisbonDayKey = (value: Date) =>
+  value.toLocaleDateString("en-CA", { timeZone: LISBON_TIME_ZONE });
+
+const formatLisbonDayLabel = (value: Date) =>
+  value.toLocaleDateString("en-GB", {
+    timeZone: LISBON_TIME_ZONE,
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+  });
+
+const extractMeasuredAt = (reading: any) => reading?.measured_at || reading?.measuredAt;
+
+const buildDailyTotal = (readings: any[], dayKey: string) => {
+  const sorted = [...readings]
+    .map((reading) => ({
+      ...reading,
+      measured_at: extractMeasuredAt(reading),
+    }))
+    .filter((reading) => reading.measured_at)
+    .sort((a, b) => new Date(a.measured_at).getTime() - new Date(b.measured_at).getTime());
+
+  let total = 0;
+  let lastValue = 0;
+
+  sorted.forEach((reading) => {
+    const measuredAt = new Date(reading.measured_at);
+    const readingDayKey = formatLisbonDayKey(measuredAt);
+    if (readingDayKey !== dayKey) return;
+
+    const currentValue = Number(reading.value);
+    if (Number.isNaN(currentValue)) return;
+
+    if (currentValue >= lastValue) {
+      total += currentValue - lastValue;
+    } else {
+      total += currentValue; // sensor reset within the day
+    }
+    lastValue = currentValue;
+  });
+
+  return total;
+};
+
 export default function Dashboard() {
   const [heartRate, setHeartRate] = useState<number>(0);
   const [steps, setSteps] = useState<number>(0);
@@ -29,12 +77,16 @@ export default function Dashboard() {
   const [spo2Metrics, setSpo2Metrics] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [userProfile, setUserProfile] = useState<any>(null);
+  const [hasEmergencyContact, setHasEmergencyContact] = useState<boolean | null>(null);
+  const [dismissedWarning, setDismissedWarning] = useState<boolean>(() => {
+    return localStorage.getItem('dismissedEmergencyWarning') === 'true';
+  });
 
   const userId = getCurrentUserId();
 
-  const MIN_SAFE_HR = 50;
-  const MAX_SAFE_HR = 120;
-  const isUnsafe = heartRate > 0 && (heartRate < MIN_SAFE_HR || heartRate > MAX_SAFE_HR);
+  const MIN_SAFE_HR = userProfile?.heart_rate_min ?? 50;
+  const MAX_SAFE_HR = userProfile?.heart_rate_max ?? 120;
 
   async function loadDashboardData(showLoading = false) {
     if (showLoading) setIsLoading(true);
@@ -54,23 +106,16 @@ export default function Dashboard() {
         setHeartRate(0);
       }
 
-      // 2. Steps
-      const stepsData = await readingApi.getHistory('STEPS', userId);
+      const todayKey = formatLisbonDayKey(new Date());
 
-      if (stepsData && stepsData.length > 0) {
-        setSteps(stepsData[0].value);
-      } else {
-        setSteps(0);
-      }
+      // 2. Steps (daily cumulative)
+      const stepsData = await readingApi.getHistory('STEPS', userId, 5000);
+      setSteps(buildDailyTotal(stepsData || [], todayKey));
 
-      // 3. Distance
-      const distanceData = await readingApi.getHistory('DISTANCE', userId);
-
-      if (distanceData && distanceData.length > 0) {
-        setDistance(distanceData[0].value);
-      } else {
-        setDistance(0);
-      }
+      // 3. Distance (daily cumulative)
+      const distanceData = await readingApi.getHistory('DISTANCE', userId, 5000);
+      const dailyDistance = buildDailyTotal(distanceData || [], todayKey);
+      setDistance(Math.round(dailyDistance * 100) / 100);
 
       // 4. SpO2
       const spo2Data = await readingApi.getHistory('SPO2', userId);
@@ -113,26 +158,39 @@ export default function Dashboard() {
       }
 
       // 6. Sweat (For the chart)
-      const sweatHistory = await readingApi.getHistory('SWEAT', userId);
+      const sweatHistory = await readingApi.getHistory('SWEAT', userId, 1000);
 
       if (sweatHistory && sweatHistory.length > 0) {
-        // Group by day for the chart
-        const dailyTotals: Record<string, number> = {};
-        sweatHistory.forEach((s: any) => {
-          const day = s.measured_at.split('T')[0];
-          dailyTotals[day] = (dailyTotals[day] || 0) + (s.value || 0);
+        const totalsByDay: Record<string, number> = {};
+        sweatHistory.forEach((reading: any) => {
+          if (!reading?.measured_at) return;
+          const dayKey = reading.measured_at.split('T')[0];
+          totalsByDay[dayKey] = (totalsByDay[dayKey] || 0) + (Number(reading.value) || 0);
         });
-        
-        const sortedDays = Object.keys(dailyTotals).sort();
-        const groupedData = sortedDays.map(day => ({
-          day: new Date(day).toLocaleDateString('en-US', { weekday: 'short' }),
-          currentWeekMl: Math.round(dailyTotals[day]),
-        }));
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const groupedData = Array.from({ length: 7 }, (_, index) => {
+          const dayDate = new Date(today);
+          dayDate.setDate(today.getDate() - (6 - index));
+          const dayKey = formatLisbonDayKey(dayDate);
+
+          return {
+            day: formatLisbonDayLabel(dayDate),
+            date: dayKey,
+            currentWeekMl: Math.round(totalsByDay[dayKey] ?? 0),
+          };
+        });
         
         setSweatData(groupedData);
       } else {
         setSweatData([]);
       }
+
+      // 7. Emergency Contacts Check
+      const contacts = await emergencyContactApi.getContactsByUserId(userId);
+      setHasEmergencyContact(contacts && contacts.length > 0);
 
     } catch (error) {
       console.error("Error loading Dashboard data:", error);
@@ -143,6 +201,16 @@ export default function Dashboard() {
   }
 
   useEffect(() => {
+    if (!userId) return;
+
+    userApi.getUserById(userId)
+      .then((profile) => {
+        if (profile) setUserProfile(profile);
+      })
+      .catch((error) => {
+        console.error("Failed to load dashboard user profile:", error);
+      });
+
     loadDashboardData(true);
     
     const interval = setInterval(() => {
@@ -180,6 +248,44 @@ export default function Dashboard() {
         >
           <DashboardHeader />
         </motion.div>
+
+        <AnimatePresence>
+          {hasEmergencyContact === false && !dismissedWarning && (
+            <motion.div
+              initial={{ opacity: 0, height: 0, marginBottom: 0 }}
+              animate={{ opacity: 1, height: 'auto', marginBottom: 32 }}
+              exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+              className="overflow-hidden"
+            >
+              <div className="bg-[#FEF9C3] border border-[#FEF08A] rounded-2xl p-4 flex items-start sm:items-center justify-between gap-4 shadow-sm">
+                <div className="flex items-start sm:items-center gap-3">
+                  <div className="p-2 bg-[#FEF08A] rounded-full text-[#A16207] shrink-0 mt-1 sm:mt-0">
+                    <AlertTriangle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-[#854D0E] font-semibold">Missing Emergency Contact</h3>
+                    <p className="text-[#A16207] text-sm mt-0.5">
+                      For your safety, EvoBlast can automatically notify someone if your heart rate goes critically out of bounds. 
+                      <Link to="/dashboard/profile" className="font-bold underline ml-1 hover:text-[#854D0E] transition-colors">
+                        Add one now in your profile
+                      </Link>.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    setDismissedWarning(true);
+                    localStorage.setItem('dismissedEmergencyWarning', 'true');
+                  }}
+                  className="p-1.5 text-[#A16207] hover:bg-[#FEF08A] rounded-lg transition-colors shrink-0"
+                  aria-label="Dismiss warning"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
         
         {isLoading ? (
           <div className="flex flex-col items-center justify-center h-[60vh]">
@@ -218,4 +324,5 @@ export default function Dashboard() {
     </div>
   );
 }
+
 

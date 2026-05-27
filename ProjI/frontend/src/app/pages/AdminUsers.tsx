@@ -7,11 +7,23 @@ import {
   Activity, 
   ShieldCheck, 
   Search,
-  ArrowRight
+  ArrowRight,
+  Trash2
 } from "lucide-react";
 import { Card } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
 import { Input } from "../components/ui/input";
+import { 
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "../components/ui/alert-dialog";
 import { useNavigate } from "react-router-dom";
 
 export default function AdminUsers() {
@@ -20,22 +32,36 @@ export default function AdminUsers() {
   const [searchTerm, setSearchTerm] = useState("");
   const navigate = useNavigate();
 
+  const fetchUsers = async () => {
+    try {
+      const data = await userApi.getAllUsers();
+      setUsers(data);
+    } catch (error) {
+      console.error("Failed to fetch users:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const data = await userApi.getAllUsers();
-        setUsers(data);
-      } catch (error) {
-        console.error("Failed to fetch users:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
     fetchUsers();
     
     const interval = setInterval(fetchUsers, 10000); // Refresh list every 10 seconds
     return () => clearInterval(interval);
   }, []);
+
+  const handleDeleteUser = async (id: number) => {
+    try {
+      const success = await userApi.deleteUser(id);
+      if (success) {
+        setUsers(users.filter(u => u.id !== id));
+      } else {
+        alert("Failed to delete user. Make sure you have admin permissions.");
+      }
+    } catch (error) {
+      console.error("Delete error:", error);
+    }
+  };
 
   const isUserOnline = (lastActiveAt?: string) => {
     if (!lastActiveAt) return false;
@@ -119,12 +145,36 @@ export default function AdminUsers() {
                           {online ? 'Online' : 'Offline'}
                         </span>
                       </div>
-                      <button 
-                        onClick={() => navigate(`/dashboard/admin/users/${user.id}`)}
-                        className="text-xs font-bold text-[#1B3A4B] flex items-center gap-1 hover:gap-2 transition-all"
-                      >
-                        VIEW PROFILE <ArrowRight className="w-3 h-3" />
-                      </button>
+                      <div className="flex items-center gap-3">
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <button className="p-2 text-[#627B87] hover:text-red-500 transition-colors" title="Delete Account">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete User Account?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to delete {user.firstName}'s account? This action cannot be undone and all associated data will be removed.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDeleteUser(user.id)} className="bg-red-500 hover:bg-red-600">
+                                Delete Account
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+
+                        <button 
+                          onClick={() => navigate(`/dashboard/admin/users/${user.id}`)}
+                          className="text-xs font-bold text-[#1B3A4B] flex items-center gap-1 hover:gap-2 transition-all"
+                        >
+                          VIEW PROFILE <ArrowRight className="w-3 h-3" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </Card>

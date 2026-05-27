@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { BarChart3, Activity, FileText, Moon, HelpCircle, Settings, Menu, ShieldCheck } from "lucide-react";
+import { BarChart3, Activity, FileText, Moon, HelpCircle, Settings, Menu, ShieldCheck, History } from "lucide-react";
 import { authApi } from "../api";
 
 const menuItems = [
@@ -12,6 +12,7 @@ const menuItems = [
 const otherItems = [
   { path: "/dashboard/help", label: "Help", icon: HelpCircle },
   { path: "/dashboard/admin/users", label: "Admin Users", icon: ShieldCheck },
+  { path: "/dashboard/admin/logs", label: "Audit Logs", icon: History },
 ];
 
 interface NavigationSidebarProps {
@@ -57,7 +58,7 @@ export default function NavigationSidebar({ isOpen, onToggle }: NavigationSideba
             <NavLink
               key={item.path}
               to={item.path}
-              end={item.path === "/"}
+              end
               className={({ isActive }) =>
                 `flex items-center gap-3 px-5 py-3 rounded-lg transition-all ${
                   isActive
@@ -85,7 +86,7 @@ export default function NavigationSidebar({ isOpen, onToggle }: NavigationSideba
         <nav className="space-y-2">
           {otherItems
             .filter(item => {
-              if (item.path === "/dashboard/admin/users") {
+              if (item.path.startsWith("/dashboard/admin")) {
                 return authApi.getRoles().includes("admin");
               }
               return true;
@@ -94,6 +95,7 @@ export default function NavigationSidebar({ isOpen, onToggle }: NavigationSideba
             <NavLink
               key={item.path}
               to={item.path}
+              end
               className={({ isActive }) =>
                 `flex items-center gap-3 px-5 py-3 rounded-lg transition-all ${
                   isActive

@@ -1,45 +1,18 @@
-import requests
 import time
 import random
 import datetime
 import os
-import pika
-import json
+from sensor_common import (
+    get_active_user_ids,
+    get_rabbitmq_connection,
+    maybe_flush_buffer,
+    utc_now_iso,
+)
 
 # Configuration
-ACTIVE_USERS_URL = os.getenv("ACTIVE_USERS_URL", "http://backend:8080/api/users/active")
-RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "rabbitmq")
 INTERVAL = float(os.getenv("INTERVAL", "2"))
-DEFAULT_USER_ID = os.getenv("USER_ID")
 
 STRIDE_LENGTH_M = 0.762
-
-def get_active_user_ids():
-    try:
-        response = requests.get(ACTIVE_USERS_URL, timeout=2)
-        if response.status_code == 200:
-            users = response.json()
-            return [user['id'] for user in users]
-        else:
-            print(f"Error fetching active users: Status {response.status_code}")
-    except Exception as e:
-        print(f"Connection error to backend: {e}")
-    
-    # Fallback to DEFAULT_USER_ID if provided
-    if DEFAULT_USER_ID:
-        return [int(DEFAULT_USER_ID)]
-    return []
-
-def get_rabbitmq_connection():
-    try:
-        connection = pika.BlockingConnection(pika.ConnectionParameters(host=RABBITMQ_HOST, connection_attempts=3, retry_delay=2))
-        channel = connection.channel()
-        channel.exchange_declare(exchange='sensor_exchange', exchange_type='topic', durable=True)
-        return connection, channel
-    except Exception as e:
-        print(f"Error connecting to RabbitMQ at {RABBITMQ_HOST}: {e}. Retrying in 5s...")
-        time.sleep(5)
-        return None, None
 
 def generate_movement(current_state, total_steps, total_distance_km, interval_seconds):
     rand = random.random()
@@ -68,16 +41,22 @@ def main():
     print(f"Starting Multi-User Movement Sensor (On-Demand)...")
     
     connection, channel = get_rabbitmq_connection()
+    retry_attempt = 0
+    buffer = []
+    last_flush = time.monotonic()
     
     try:
         while True:
             if connection is None or connection.is_closed:
-                connection, channel = get_rabbitmq_connection()
-                if connection is None: continue
+                connection, channel = get_rabbitmq_connection(retry_attempt)
+                if connection is None:
+                    retry_attempt += 1
+                    buffer.clear()
+                    continue
+                retry_attempt = 0
 
             user_ids = get_active_user_ids()
-            now = datetime.datetime.now(datetime.timezone.utc)
-            measured_at = now.isoformat().replace("+00:00", "Z")
+            measured_at = utc_now_iso()
             
             if user_ids:
                 for user_id in user_ids:
@@ -91,13 +70,10 @@ def main():
                     if channel and channel.is_open:
                         for r_type, val in [("STEPS", new_steps), ("DISTANCE", new_dist)]:
                             payload = {"user_id": user_id, "reading_type": r_type, "value": val, "measured_at": measured_at}
-                            channel.basic_publish(
-                                exchange='sensor_exchange',
-                                routing_key=f'sensor.{r_type.lower()}',
-                                body=json.dumps(payload),
-                                properties=pika.BasicProperties(content_type='application/json', delivery_mode=2)
-                            )
+                            buffer.append((payload, f'sensor.{r_type.lower()}'))
                 print(f"[{datetime.datetime.now().strftime('%H:%M:%S')}] Movement sent for {len(user_ids)} active users.")
+
+            last_flush = maybe_flush_buffer(channel, buffer, last_flush)
             
             time.sleep(INTERVAL)
             

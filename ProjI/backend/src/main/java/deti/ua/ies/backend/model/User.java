@@ -21,6 +21,10 @@ public class User {
     @JsonProperty("id")
     private Integer id;
 
+    @Column(nullable = false, unique = true)
+    @JsonProperty("username")
+    private String username;
+
     @Column(name = "first_name", nullable = false)
     @JsonProperty("first_name")
     private String firstName;
@@ -76,4 +80,8 @@ public class User {
     @Column(name = "last_active_at")
     @JsonProperty("last_active_at")
     private OffsetDateTime lastActiveAt;
+
+    @Column(name = "avatar_url")
+    @JsonProperty("avatar_url")
+    private String avatarUrl;
 }

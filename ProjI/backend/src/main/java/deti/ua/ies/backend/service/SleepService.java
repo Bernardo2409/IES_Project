@@ -21,6 +21,16 @@ public class SleepService {
         return sleepRepository.save(sleep);
     }
 
+    public Sleep saveSleepIfMissing(Sleep sleep) {
+        if (sleep.getUserId() != null && sleep.getSleepDate() != null) {
+            var existing = sleepRepository.findByUserIdAndSleepDate(sleep.getUserId(), sleep.getSleepDate());
+            if (existing.isPresent()) {
+                return existing.get();
+            }
+        }
+        return sleepRepository.save(sleep);
+    }
+
     public List<Sleep> getAllSleep(Integer limit) {
         return sleepRepository.findAll(org.springframework.data.domain.PageRequest.of(0, limit, org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "sleepDate"))).getContent();
     }

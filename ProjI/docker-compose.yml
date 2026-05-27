@@ -6,7 +6,7 @@ services:
       - "5432:5432"
     environment:
       POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env file}
       POSTGRES_DB: ${DB_NAME:-ies_project}
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -18,8 +18,8 @@ services:
       - "5672:5672"   # AMQP port
       - "15672:15672" # Management UI
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
 
   backend:
     build: ./backend
@@ -28,9 +28,22 @@ services:
     environment:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-ies_project}
       - SPRING_DATASOURCE_USERNAME=${DB_USER:-postgres}
-      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:-postgres}
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD:?Set DB_PASSWORD in .env file}
       - SPRING_JPA_HIBERNATE_DDL_AUTO=update
       - SPRING_RABBITMQ_HOST=rabbitmq
+      - SPRING_RABBITMQ_USERNAME=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
+      - SPRING_RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
+      - KEYCLOAK_BASE_URL=http://keycloak:8080
+      - KEYCLOAK_REALM=${KEYCLOAK_REALM:-ies-evoblast}
+      - KEYCLOAK_ADMIN_USER=${KEYCLOAK_ADMIN_USER:?Set KEYCLOAK_ADMIN_USER in .env file}
+      - KEYCLOAK_ADMIN_PASSWORD=${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in .env file}
+      - KEYCLOAK_CLIENT_ID=${KEYCLOAK_CLIENT_ID:-ies-backend}
+      - KEYCLOAK_CLIENT_SECRET=${KEYCLOAK_CLIENT_SECRET:?Set KEYCLOAK_CLIENT_SECRET in .env file}
+      - EMAILJS_SERVICE_ID=${EMAILJS_SERVICE_ID:?Set EMAILJS_SERVICE_ID in .env file}
+      - EMAILJS_TEMPLATE_ID=${EMAILJS_TEMPLATE_ID:?Set EMAILJS_TEMPLATE_ID in .env file}
+      - EMAILJS_PUBLIC_KEY=${EMAILJS_PUBLIC_KEY:?Set EMAILJS_PUBLIC_KEY in .env file}
+      - EMAILJS_PRIVATE_KEY=${EMAILJS_PRIVATE_KEY:?Set EMAILJS_PRIVATE_KEY in .env file}
+      - SECURE_COOKIES=${SECURE_COOKIES:-false}
     depends_on:
       db:
         condition: service_started
@@ -42,12 +55,13 @@ services:
     container_name: keycloak
     command: start-dev --import-realm
     environment:
-      KEYCLOAK_ADMIN: admin
-      KEYCLOAK_ADMIN_PASSWORD: admin
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN_USER:?Set KEYCLOAK_ADMIN_USER in .env file}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in .env file}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Set KEYCLOAK_CLIENT_SECRET in .env file}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://db:5432/ies_project
       KC_DB_USERNAME: ${DB_USER:-postgres}
-      KC_DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      KC_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env file}
     ports:
       - "8081:8080"
     volumes:
@@ -57,10 +71,10 @@ services:
       - rabbitmq
     healthcheck:
       test: ["CMD-SHELL", "cat /dev/null > /dev/tcp/localhost/8080 || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 15
-      start_period: 40s
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
 
   frontend:
     build: ./frontend
@@ -74,7 +88,7 @@ services:
     stdin_open: true
     tty: true
 
-  sensor:
+  heart-sensor:
     image: python:3.12-slim
     working_dir: /app
     command: sh -c "pip install --no-cache-dir requests pika && python /app/heart_rate_sensor.py"
@@ -83,7 +97,8 @@ services:
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
       - RABBITMQ_HOST=rabbitmq
-      - USER_ID=4
+      - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
       - INTERVAL=1
     depends_on:
       - backend
@@ -99,7 +114,8 @@ services:
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
       - RABBITMQ_HOST=rabbitmq
-      - USER_ID=4
+      - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
       - INTERVAL=2
     depends_on:
       - backend
@@ -115,8 +131,9 @@ services:
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
       - RABBITMQ_HOST=rabbitmq
-      - USER_ID=3
-      - INTERVAL=10
+      - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
+      - INTERVAL=5
     depends_on:
       - backend
       - rabbitmq
@@ -131,8 +148,9 @@ services:
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
       - RABBITMQ_HOST=rabbitmq
-      - USER_ID=3
-      - INTERVAL=20
+      - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
+      - INTERVAL=10
     depends_on:
       - backend
       - rabbitmq
@@ -141,15 +159,19 @@ services:
   sleep-generator:
     image: python:3.12-slim
     working_dir: /app
-    command: sh -c "pip install --no-cache-dir requests && python /app/sleep_generator.py"
+    command: sh -c "pip install --no-cache-dir requests pika && python -u /app/sleep_generator.py"
     volumes:
       - ./sensors:/app
     environment:
+      - ACTIVE_USERS_URL=http://backend:8080/api/users/active
       - BACKEND_BASE=http://backend:8080/api
-      - ALL_USERS_URL=http://backend:8080/api/users
-      - USER_ID=3
+      - CHECK_INTERVAL_SECONDS=30
+      - RABBITMQ_HOST=rabbitmq
+      - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
+      - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
     depends_on:
       - backend
+      - rabbitmq
     restart: "no"
 
 volumes:

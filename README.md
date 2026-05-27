@@ -1,11 +1,10 @@
-﻿# ies2526-group-project-G503
-
+# EvoBlast (ies2526-G503)
 
 ## Project abstract
-**[EvoBlast]**
 This product is designed to facilitate the measurement of common daily health metrics in an accessible and efficient way, helping the average user maintain a clear understanding of their health statistics. The system monitors the user’s physical state throughout the day, ranging from rest and sleep to active periods of running or walking. 
 
 By analysing data from wearables, the system classifies health into quality tiers and provides a history system for long-term wellness tracking. It features an automated emergency protocol to notify designated contacts if anomalous values are detected and generates weekly/monthly recaps to summarise activity trends.
+
 
 ## Project team
 
@@ -17,12 +16,16 @@ By analysing data from wearables, the system classifies health into quality tier
 | 125059 | Bernardo Coelho | bernardomcoelho@ua.pt | [Bernardo2409 ](https://github.com/Bernardo2409) | DevOps Master |
 
 
-## Architeture Diagram
-![Architecture Diagram](./architecture-diagram.png)
+## Architecture Diagram 
+![Architecture Diagram](reports/architecture-diagram.png)
 
 ## [Project] Bookmarks
 * **Management Board (Backlog):** [GitHub Projects Board](https://github.com/orgs/detiuaveiro/projects/206)
 * **Project Report (Cloud):** [Google Docs Report](https://docs.google.com/document/d/1uMxXV7Tdxcwq_b4ELE5UtShMr1-6lRgo/edit?usp=sharing)
+* **API Documentation (Swagger):** [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
+* **Frontend (Interface):** [http://localhost:5173](http://localhost:5173)
+* **RabbitMQ Management UI:** [http://localhost:15672](http://localhost:15672)
+
 ## Setup and Running (Docker)
 
 The project is fully containerized, meaning **you do not need to install Java, Node.js, or PostgreSQL** on your local machine. Everything is handled by Docker.
@@ -62,4 +65,3 @@ Once the containers are running, you can access the services at:
 - **Backend API:** [http://localhost:8080](http://localhost:8080)
 - **Swagger Documentation:** [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
 - **RabbitMQ Management UI:** [http://localhost:15672](http://localhost:15672)
-

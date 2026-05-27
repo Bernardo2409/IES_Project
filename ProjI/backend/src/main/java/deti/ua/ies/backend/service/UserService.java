@@ -6,6 +6,8 @@ import deti.ua.ies.backend.repository.UserRepository;
 import deti.ua.ies.backend.exception.ResourceNotFoundException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -19,10 +21,19 @@ import java.util.Optional;
 @Service
 public class UserService {
 
-    private static final String KEYCLOAK_BASE       = "http://keycloak:8080";
-    private static final String KEYCLOAK_REALM      = "ies-evoblast";
-    private static final String KEYCLOAK_ADMIN_USER = "admin";
-    private static final String KEYCLOAK_ADMIN_PASS = "admin";
+    private static final int MIN_PASSWORD_LENGTH = 6;
+
+    @Value("${keycloak.base-url}")
+    private String keycloakBaseUrl;
+
+    @Value("${keycloak.realm}")
+    private String keycloakRealm;
+
+    @Value("${keycloak.admin-user}")
+    private String keycloakAdminUser;
+
+    @Value("${keycloak.admin-password}")
+    private String keycloakAdminPassword;
 
     @Value("${keycloak.client-id}")
     private String clientId;
@@ -31,6 +42,11 @@ public class UserService {
     private String clientSecret;
 
     private final UserRepository userRepository;
+    
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private AuditLogService auditLogService;
+    
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final RestClient restClient = RestClient.create();
 
@@ -51,22 +67,105 @@ public class UserService {
     }
 
     public void deleteUser(Integer id) {
+        User user = getUserById(id);
+        String userEmail = user.getEmail();
+        
+        try {
+            String adminToken = fetchAdminToken();
+            deleteKeycloakUser(adminToken, userEmail);
+        } catch (Exception e) {
+            System.err.println("Failed to delete user from Keycloak: " + e.getMessage());
+            // We continue to delete from DB anyway, or you might want to throw an error
+        }
+
         userRepository.deleteById(id);
+        auditLogService.log("USER_DELETED", "ADMIN", "USER", id, "Account deleted for email: " + userEmail);
+    }
+
+    private void deleteKeycloakUser(String adminToken, String email) {
+        // 1. Find user ID by email
+        List<Map<String, Object>> users = restClient.get()
+                .uri(keycloakBaseUrl + "/admin/realms/" + keycloakRealm + "/users?email=" + email)
+                .header("Authorization", "Bearer " + adminToken)
+                .retrieve()
+                .body(List.class);
+
+        if (users != null && !users.isEmpty()) {
+            String keycloakUserId = (String) users.get(0).get("id");
+            
+            // 2. Delete user by Keycloak ID
+            restClient.delete()
+                    .uri(keycloakBaseUrl + "/admin/realms/" + keycloakRealm + "/users/" + keycloakUserId)
+                    .header("Authorization", "Bearer " + adminToken)
+                    .retrieve()
+                    .toBodilessEntity();
+            System.out.println("User " + email + " deleted from Keycloak.");
+        }
     }
 
     public User updateUser(Integer id, User newUser) {
         User existing = getUserById(id);
+        StringBuilder details = new StringBuilder("Profile Update: ");
+        boolean changed = false;
         
-        if (newUser.getFirstName() != null) existing.setFirstName(newUser.getFirstName());
-        if (newUser.getLastName() != null) existing.setLastName(newUser.getLastName());
-        if (newUser.getEmail() != null) existing.setEmail(newUser.getEmail());
-        if (newUser.getBirthDate() != null) existing.setBirthDate(newUser.getBirthDate());
+        if (newUser.getFirstName() != null && !newUser.getFirstName().equals(existing.getFirstName())) {
+            details.append("FirstName (").append(existing.getFirstName()).append(" -> ").append(newUser.getFirstName()).append("), ");
+            existing.setFirstName(newUser.getFirstName());
+            changed = true;
+        }
+        if (newUser.getLastName() != null && !newUser.getLastName().equals(existing.getLastName())) {
+            details.append("LastName (").append(existing.getLastName()).append(" -> ").append(newUser.getLastName()).append("), ");
+            existing.setLastName(newUser.getLastName());
+            changed = true;
+        }
+        if (newUser.getEmail() != null && !newUser.getEmail().equals(existing.getEmail())) {
+            details.append("Email (").append(existing.getEmail()).append(" -> ").append(newUser.getEmail()).append("), ");
+            existing.setEmail(newUser.getEmail());
+            changed = true;
+        }
+        if (newUser.getAvatarUrl() != null && !newUser.getAvatarUrl().equals(existing.getAvatarUrl())) {
+            details.append("Avatar updated, ");
+            existing.setAvatarUrl(newUser.getAvatarUrl());
+            changed = true;
+        }
+        
+        if (newUser.getBirthDate() != null && !newUser.getBirthDate().equals(existing.getBirthDate())) {
+            existing.setBirthDate(newUser.getBirthDate());
+            existing.setAge(java.time.Period.between(newUser.getBirthDate(), java.time.LocalDate.now()).getYears());
+            if (newUser.getHeartRateMin() == null && newUser.getHeartRateMax() == null) {
+                calculateAndSetSafeHeartRate(existing);
+            }
+            changed = true;
+        }
+
+        if (newUser.getHeartRateMin() != null && !newUser.getHeartRateMin().equals(existing.getHeartRateMin())) {
+            details.append("HeartRateMin (").append(existing.getHeartRateMin()).append(" -> ").append(newUser.getHeartRateMin()).append("), ");
+            existing.setHeartRateMin(newUser.getHeartRateMin());
+            changed = true;
+        }
+        if (newUser.getHeartRateMax() != null && !newUser.getHeartRateMax().equals(existing.getHeartRateMax())) {
+            details.append("HeartRateMax (").append(existing.getHeartRateMax()).append(" -> ").append(newUser.getHeartRateMax()).append("), ");
+            existing.setHeartRateMax(newUser.getHeartRateMax());
+            changed = true;
+        }
+        if (newUser.getHeartRateMin() != null && newUser.getHeartRateMax() != null && newUser.getHeartRateMin() >= newUser.getHeartRateMax()) {
+            throw new IllegalArgumentException("Safe heart rate minimum must be lower than the maximum.");
+        }
         
         if (newUser.getWeeklyStepsGoal() != null) existing.setWeeklyStepsGoal(newUser.getWeeklyStepsGoal());
         if (newUser.getWeeklyCaloriesGoal() != null) existing.setWeeklyCaloriesGoal(newUser.getWeeklyCaloriesGoal());
         if (newUser.getWeeklyActiveMinutesGoal() != null) existing.setWeeklyActiveMinutesGoal(newUser.getWeeklyActiveMinutesGoal());
 
-        return userRepository.save(existing);
+        
+        User updated = userRepository.save(existing);
+        if (changed) {
+            auditLogService.log("USER_PROFILE_UPDATED", updated.getEmail(), "USER", updated.getId(), details.toString());
+        }
+        return updated;
+
+
+
+        
     }
 
     public Optional<User> findByEmail(String email) {
@@ -77,36 +176,73 @@ public class UserService {
         if (userRepository.findByEmail(user.getEmail()).isPresent()) {
             throw new IllegalArgumentException("Email already registered: " + user.getEmail());
         }
-        return userRepository.save(user);
+
+        if (user.getBirthDate() != null) {
+            user.setAge(java.time.Period.between(user.getBirthDate(), java.time.LocalDate.now()).getYears());
+        }
+        
+        calculateAndSetSafeHeartRate(user);
+
+        User registered = userRepository.save(user);
+        auditLogService.log("USER_REGISTERED", registered.getEmail(), "USER", registered.getId(), "New user account created");
+        return registered;
     }
 
     public User registerWithKeycloak(RegisterRequest request) {
         if (request.getPassword() == null || request.getPassword().trim().isEmpty()) {
             throw new IllegalArgumentException("Password is required.");
         }
+        if (request.getPassword().length() < MIN_PASSWORD_LENGTH) {
+            throw new IllegalArgumentException("Password must be at least " + MIN_PASSWORD_LENGTH + " characters long.");
+        }
+        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+            throw new IllegalArgumentException("User with the same email already exists.");
+        }
+        if (userRepository.findByUsername(request.getUsername()).isPresent()) {
+            throw new IllegalArgumentException("User with the same username already exists.");
+        }
         
         String adminToken = fetchAdminToken();
-        createKeycloakUser(adminToken, request);
+        try {
+            createKeycloakUser(adminToken, request);
+        } catch (Exception e) {
+            // If Keycloak creation fails, we don't need to do anything else.
+            throw e;
+        }
 
         User user = new User();
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
+        user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
         user.setBirthDate(LocalDate.parse(request.getBirthDate()));
 
-        return registerUser(user);
+        try {
+            return registerUser(user);
+        } catch (Exception e) {
+            // If local DB save fails, we must roll back the Keycloak user.
+            System.err.println("Local user creation failed. Rolling back Keycloak user.");
+            try {
+                deleteKeycloakUser(adminToken, request.getEmail());
+            } catch (Exception rollbackEx) {
+                System.err.println("FATAL: Keycloak user rollback failed for " + request.getEmail());
+            }
+            // Re-throw the original exception
+            throw new RuntimeException("Failed to save user to local database after Keycloak registration.", e);
+        }
     }
 
     @SuppressWarnings("unchecked")
     public Map<String, Object> loginProxy(String username, String password) {
-        String formBody = "grant_type=password"
-                + "&client_id=" + clientId
-                + "&client_secret=" + clientSecret
-                + "&username=" + username
-                + "&password=" + password;
+        MultiValueMap<String, String> formBody = new LinkedMultiValueMap<>();
+        formBody.add("grant_type", "password");
+        formBody.add("client_id", clientId);
+        formBody.add("client_secret", clientSecret);
+        formBody.add("username", username);
+        formBody.add("password", password);
 
         return restClient.post()
-                .uri(KEYCLOAK_BASE + "/realms/" + KEYCLOAK_REALM + "/protocol/openid-connect/token")
+                .uri(keycloakBaseUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/token")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(formBody)
                 .retrieve()
@@ -115,13 +251,14 @@ public class UserService {
 
     @SuppressWarnings("unchecked")
     public Map<String, Object> refreshProxy(String refreshToken) {
-        String formBody = "grant_type=refresh_token"
-                + "&client_id=" + clientId
-                + "&client_secret=" + clientSecret
-                + "&refresh_token=" + refreshToken;
+        MultiValueMap<String, String> formBody = new LinkedMultiValueMap<>();
+        formBody.add("grant_type", "refresh_token");
+        formBody.add("client_id", clientId);
+        formBody.add("client_secret", clientSecret);
+        formBody.add("refresh_token", refreshToken);
 
         return restClient.post()
-                .uri(KEYCLOAK_BASE + "/realms/" + KEYCLOAK_REALM + "/protocol/openid-connect/token")
+                .uri(keycloakBaseUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/token")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(formBody)
                 .retrieve()
@@ -129,12 +266,13 @@ public class UserService {
     }
 
     public void logoutProxy(String refreshToken) {
-        String formBody = "client_id=" + clientId
-                + "&client_secret=" + clientSecret
-                + "&refresh_token=" + refreshToken;
+        MultiValueMap<String, String> formBody = new LinkedMultiValueMap<>();
+        formBody.add("client_id", clientId);
+        formBody.add("client_secret", clientSecret);
+        formBody.add("refresh_token", refreshToken);
 
         restClient.post()
-                .uri(KEYCLOAK_BASE + "/realms/" + KEYCLOAK_REALM + "/protocol/openid-connect/logout")
+                .uri(keycloakBaseUrl + "/realms/" + keycloakRealm + "/protocol/openid-connect/logout")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(formBody)
                 .retrieve()
@@ -143,13 +281,14 @@ public class UserService {
 
     @SuppressWarnings("unchecked")
     private String fetchAdminToken() {
-        String formBody = "grant_type=password"
-                + "&client_id=admin-cli"
-                + "&username=" + KEYCLOAK_ADMIN_USER
-                + "&password=" + KEYCLOAK_ADMIN_PASS;
+        MultiValueMap<String, String> formBody = new LinkedMultiValueMap<>();
+        formBody.add("grant_type", "password");
+        formBody.add("client_id", "admin-cli");
+        formBody.add("username", keycloakAdminUser);
+        formBody.add("password", keycloakAdminPassword);
 
         Map<String, Object> tokenData = restClient.post()
-                .uri(KEYCLOAK_BASE + "/realms/master/protocol/openid-connect/token")
+                .uri(keycloakBaseUrl + "/realms/master/protocol/openid-connect/token")
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(formBody)
                 .retrieve()
@@ -159,6 +298,23 @@ public class UserService {
             throw new RuntimeException("Failed to obtain admin token from Keycloak");
         }
         return (String) tokenData.get("access_token");
+    }
+
+    private void calculateAndSetSafeHeartRate(User user) {
+        if (user.getAge() != null) {
+            int age = user.getAge();
+            
+            // Fórmula de Tanaka: FCM = 208 - (0.7 * idade)
+            double maxHeartRatePossible = 208 - (0.7 * age);
+            
+            int safeMax = (int) Math.round(maxHeartRatePossible * 0.85);
+            
+            // limite mínimo padrão de segurança em repouso
+            int safeMin = 60; 
+
+            user.setHeartRateMin(safeMin);
+            user.setHeartRateMax(safeMax);
+        }
     }
 
     private void createKeycloakUser(String adminToken, RegisterRequest request) {
@@ -180,7 +336,7 @@ public class UserService {
 
         try {
             restClient.post()
-                    .uri(KEYCLOAK_BASE + "/admin/realms/" + KEYCLOAK_REALM + "/users")
+                    .uri(keycloakBaseUrl + "/admin/realms/" + keycloakRealm + "/users")
                     .header("Authorization", "Bearer " + adminToken)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(keycloakUser)

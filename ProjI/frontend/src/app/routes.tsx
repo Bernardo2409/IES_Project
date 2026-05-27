@@ -13,6 +13,7 @@ import LiveTracker from "./pages/LiveTracker";
 import HeartRateHistory from "./pages/HeartRateHistory";
 import Profile from "./pages/Profile";
 import AdminUsers from "./pages/AdminUsers";
+import AuditLogs from "./pages/AuditLogs";
 import { authApi } from "./api";
 
 /**
@@ -109,6 +110,14 @@ export const router = createBrowserRouter([
         element: (
           <RoleProtectedRoute requiredRole="admin">
             <Profile />
+          </RoleProtectedRoute>
+        ) 
+      },
+      { 
+        path: "admin/logs", 
+        element: (
+          <RoleProtectedRoute requiredRole="admin">
+            <AuditLogs />
           </RoleProtectedRoute>
         ) 
       },

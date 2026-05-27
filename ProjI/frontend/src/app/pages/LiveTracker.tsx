@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import { ActiveWorkout } from "../components/live-tracker/ActiveWorkout";
 import { WorkoutSummary } from "../components/live-tracker/WorkoutSummary";
-import { activityApi, readingApi, getCurrentUserId } from "../api";
+import { activityApi, readingApi, userApi, getCurrentUserId } from "../api"; 
 import { Card } from "../components/ui/card";
 import { Footprints, Activity } from "lucide-react";
+
 
 export default function LiveTracker() {
   const [appState, setAppState] = useState<'selection' | 'running' | 'summary'>('selection');
@@ -11,9 +12,23 @@ export default function LiveTracker() {
   const [seconds, setSeconds] = useState(0);
   const [reportData, setReportData] = useState<any>(null);
   const [currentPace, setCurrentPace] = useState<string>("0:00");
+  const [startTime, setStartTime] = useState<string | null>(null);
+  const [hrList, setHrList] = useState<number[]>([]);
 
   const [activeActivity, setActiveActivity] = useState<any>(null);
   const userId = getCurrentUserId();
+
+  const [userProfile, setUserProfile] = useState<any>(null);
+  const FALLBACK_MIN_SAFE_HR = 50;
+  const FALLBACK_MAX_SAFE_HR = 120;
+
+  useEffect(() => {
+    if (userId) {
+      userApi.getUserById(userId)
+        .then(data => setUserProfile(data))
+        .catch(err => console.error("Erro ao ir buscar limites cardíacos:", err));
+    }
+  }, [userId]);
 
   const calculatePace = (type: 'WALKING' | 'RUNNING') => {
     // Base speed in km/h
@@ -30,16 +45,12 @@ export default function LiveTracker() {
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
 
-  const startWorkout = async (type: 'WALKING' | 'RUNNING') => {
-    try {
-      setSelectedType(type);
-      setCurrentPace(calculatePace(type));
-      const newActivity = await activityApi.startActivity(userId, type);
-      setActiveActivity(newActivity);
-      setAppState('running');
-    } catch (error) {
-      console.error("Error starting workout in the backend:", error);
-    }
+  const startWorkout = (type: 'WALKING' | 'RUNNING') => {
+    setSelectedType(type);
+    setCurrentPace(calculatePace(type));
+    setStartTime(new Date().toISOString());
+    setHrList([]); 
+    setAppState('running');
   };
 
   useEffect(() => {
@@ -52,7 +63,6 @@ export default function LiveTracker() {
     return () => clearInterval(interval);
   }, [appState]);
 
-  // Update pace every 10 seconds for more realism
   useEffect(() => {
     if (appState === 'running' && seconds > 0 && seconds % 10 === 0) {
       setCurrentPace(calculatePace(selectedType));
@@ -61,18 +71,34 @@ export default function LiveTracker() {
 
   useEffect(() => {
     let hrInterval: any = null;
-    if (appState === 'running' && activeActivity) {
+    
+    if (appState === 'running') {
+      const maxLimit = userProfile?.heart_rate_max ? Number(userProfile.heart_rate_max) : FALLBACK_MAX_SAFE_HR;
+      const minLimit = userProfile?.heart_rate_min ? Number(userProfile.heart_rate_min) : FALLBACK_MIN_SAFE_HR;
+
       hrInterval = setInterval(() => {
-        const min = selectedType === 'RUNNING' ? 120 : 80;
-        const max = selectedType === 'RUNNING' ? 160 : 120;
+        let min = 80;
+        let max = 120;
+
+        if (selectedType === 'RUNNING') {
+          min = Math.floor(maxLimit * 0.75);
+          max = Math.floor(maxLimit * 1.03);
+        } else {
+          min = minLimit + 15;
+          max = Math.floor(maxLimit * 0.65);
+        }
+
         const simulatedHR = Math.floor(Math.random() * (max - min + 1)) + min;
-        readingApi.postReading(simulatedHR, 'HEART_RATE', activeActivity.id)
+        
+        setHrList(prev => [...prev, simulatedHR]);
+        
+        readingApi.postReading(simulatedHR, 'HEART_RATE')
           .catch(err => console.error("Error sending heart rate:", err));
       }, 5000); 
     }
+    
     return () => clearInterval(hrInterval);
-  }, [appState, activeActivity, userId, selectedType]);
-
+  }, [appState, userId, selectedType, userProfile]);
 
   const formatTime = (totalSeconds: number) => {
     const m = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
@@ -80,37 +106,33 @@ export default function LiveTracker() {
     return `${m}:${s}`;
   };
 
-  const handleStop = async () => {
+ const handleStop = async () => {
     const dist = seconds * (selectedType === 'RUNNING' ? 0.003 : 0.0015);
     const calories = Math.floor(seconds * (selectedType === 'RUNNING' ? 0.2 : 0.08));
     const steps = Math.floor(seconds * (selectedType === 'RUNNING' ? 2.6 : 1.8)); 
     
     let avgHr = selectedType === 'RUNNING' ? 145 : 100;
 
-    if (activeActivity) {
-      try {
-        const activityReadings = await readingApi.getActivityReadings(activeActivity.id);
-        const hrReadings = activityReadings.filter((r: any) => r.reading_type === 'HEART_RATE');
-        
-        if (hrReadings.length > 0) {
-          const sum = hrReadings.reduce((acc: number, r: any) => acc + Number(r.value), 0);
-          avgHr = Math.round(sum / hrReadings.length);
-        }
+    if (hrList.length > 0) {
+      const sum = hrList.reduce((acc, val) => acc + val, 0);
+      avgHr = Math.round(sum / hrList.length);
+    }
 
-        await activityApi.endActivity(activeActivity.id, {
+    try {
+      const finishedActivity = await activityApi.createFinishedActivity(
+        userId, 
+        selectedType, 
+        startTime!,
+        {
           distanceKm: parseFloat(dist.toFixed(2)),
           caloriesBurned: calories,
           steps: steps,
           avgHeartRate: avgHr
-        });
-        
-        const updatedActivities = await activityApi.getUserActivities(userId);
-        const current = updatedActivities.find((a: any) => a.id === activeActivity.id);
-        if (current) setActiveActivity(current);
-
-      } catch (error) {
-        console.error("Error finishing workout in the backend:", error);
-      }
+        }
+      );
+      setActiveActivity(finishedActivity);
+    } catch (error) {
+      console.error("Error finishing workout in the backend:", error);
     }
     
     setReportData({
