@@ -279,7 +279,7 @@ export default function Sleep() {
           <h1 className="text-[28px] font-bold text-[#273240] mb-1">Sleep Tracking</h1>
         </div>
         <Card className="p-8 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
-          <p className="text-[#627B87]">No sleep data available yet for user {userId}.</p>
+          <p className="text-[#627B87]">Loading Sleep data...</p>
         </Card>
       </div>
     );
@@ -320,13 +320,6 @@ export default function Sleep() {
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-5xl max-h-[85vh] overflow-y-auto p-4 sm:p-5">
-              <DialogHeader>
-                <DialogTitle>Compare Two Days</DialogTitle>
-                <DialogDescription>
-                  Open this view only when needed, while keeping the main sleep page focused on one day.
-                </DialogDescription>
-              </DialogHeader>
-
               <SleepComparisonPanel
                 nightProfiles={nightProfiles}
                 firstNightId={firstNightId}

@@ -6,8 +6,10 @@ import {
 
 export * from "./api-utils";
 
+let refreshPromise: Promise<string | null> | null = null;
+
 export const apiFetch = async (url: string, options: RequestInit = {}) => {
-  const response = await fetch(url, {
+  const doFetch = () => fetch(url, {
     ...options,
     credentials: "include",
     headers: {
@@ -16,9 +18,26 @@ export const apiFetch = async (url: string, options: RequestInit = {}) => {
     },
   });
 
+  let response = await doFetch();
+
   if (response.status === 401) {
-    await authApi.logout();
-    return response;
+    if (!refreshPromise) {
+      refreshPromise = authApi.refreshToken().finally(() => {
+        refreshPromise = null;
+      });
+    }
+
+    const hasRefreshed = await refreshPromise;
+    
+    if (hasRefreshed) {
+      // Retry the original request
+      response = await doFetch();
+    }
+
+    // If it's still 401 after retry, or if refresh failed
+    if (response.status === 401) {
+      await authApi.logout();
+    }
   }
 
   return response;

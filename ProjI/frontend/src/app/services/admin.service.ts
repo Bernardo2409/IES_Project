@@ -17,7 +17,8 @@ export const adminApi = {
     try {
       const response = await apiFetch(`${API_ADMIN_URL}/audit-logs`);
       if (!response.ok) throw new Error("Error fetching audit logs");
-      return await response.json();
+      const text = await response.text();
+      return text ? JSON.parse(text) : [];
     } catch (error) {
       console.error("adminApi.getAuditLogs Error:", error);
       return [];

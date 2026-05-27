@@ -49,15 +49,19 @@ public class UserController {
     @PostMapping("/login")
     public ResponseEntity<?> login(HttpServletRequest servletRequest, @RequestBody LoginRequest request) {
         try {
+            System.out.println("Login attempt for user: " + request.getUsername());
             rateLimitService.check("login:" + clientIp(servletRequest), 20, Duration.ofMinutes(5));
             Map<String, Object> tokenData = userService.loginProxy(request.getUsername(), request.getPassword());
+            System.out.println("Login successful for user: " + request.getUsername());
             return tokenCookieResponse(tokenData);
         } catch (org.springframework.web.server.ResponseStatusException e) {
+            System.err.println("Login rate limit or status exception: " + e.getMessage());
             return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", e.getReason()));
         } catch (org.springframework.web.client.HttpClientErrorException e) {
-            System.err.println("Keycloak Login Error: " + e.getResponseBodyAsString());
+            System.err.println("Keycloak Login Error: " + e.getStatusCode() + " - " + e.getResponseBodyAsString());
             return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", "Authentication failed: " + e.getStatusText()));
         } catch (Exception e) {
+            System.err.println("Internal error during login: " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.status(500).body(Map.of(
                 "message", "Internal server error during login",
@@ -144,13 +148,16 @@ public class UserController {
     @GetMapping("/me")
     public ResponseEntity<?> getMe(@AuthenticationPrincipal Jwt jwt) {
         String email = jwt.getClaimAsString("email");
+        System.out.println("Fetching profile for email: " + email);
         Optional<User> userOpt = userService.findByEmail(email);
 
         if (userOpt.isPresent()) {
+            System.out.println("User found in local DB: " + email);
             return ResponseEntity.ok(userOpt.get());
         }
 
         // Auto-sync user if it exists in Keycloak but not in local DB
+        System.out.println("User not found in local DB, attempting auto-sync for: " + email);
         try {
             String username = jwt.getClaimAsString("preferred_username");
             String firstName = jwt.getClaimAsString("given_name");
@@ -165,8 +172,11 @@ public class UserController {
             newUser.setBirthDate(java.time.LocalDate.of(1990, 1, 1));
             
             User saved = userService.registerUser(newUser);
+            System.out.println("Auto-sync successful for: " + email + " with ID: " + saved.getId());
             return ResponseEntity.ok(saved);
         } catch (Exception e) {
+            System.err.println("Auto-sync failed for: " + email + ". Error: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(404).body(Map.of("message", "User profile not found and auto-sync failed."));
         }
     }

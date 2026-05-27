@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { StartActivityBanner } from "../components/activity/StartActivityBanner";
 import { PastReportsBanner } from "../components/activity/PastReportsBanner";
-import { ImageWithFallback } from "../components/figma/ImageWithFallback";
 import { Alert, AlertDescription, AlertTitle } from "../components/ui/alert";
 import { Badge } from "../components/ui/badge";
 import { Card } from "../components/ui/card";
@@ -20,13 +19,10 @@ import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
 
 export default function Activity() {
-  const [activityMode, setActivityMode] = useState<'idle' | 'walking' | 'running'>('idle');
-  const [currentHR, setCurrentHR] = useState(72);
-  const isUnsafe = activityMode !== 'idle' && currentHR >= 160;
-
   const userId = getCurrentUserId();
   const [user, setUser] = useState<User | null>(null);
   const [todayActivities, setTodayActivities] = useState<any[]>([]);
+  const [currentHR, setCurrentHR] = useState<number | null>(null);
   
   // Weekly goals states
   const [isEditingGoals, setIsEditingGoals] = useState(false);
@@ -52,6 +48,11 @@ export default function Activity() {
       const activities = await activityApi.getUserActivities(userId);
       const stepsHistory = await readingApi.getHistory('STEPS', userId);
       const distanceHistory = await readingApi.getHistory('DISTANCE', userId);
+      const hrHistory = await readingApi.getHistory('HEART_RATE', userId);
+
+      if (hrHistory && hrHistory.length > 0) {
+        setCurrentHR(hrHistory[0].value);
+      }
 
       const now = new Date();
       // Calculate start of current week (Monday)
@@ -124,40 +125,9 @@ export default function Activity() {
 
   useEffect(() => {
     loadData();
+    const interval = setInterval(() => loadData(), 5000);
+    return () => clearInterval(interval);
   }, [userId]);
-
-  // Passive analysis during activity mode
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval> | undefined;
-
-    if (activityMode === 'walking') {
-      interval = setInterval(() => {
-        const nextHR = Math.floor(Math.random() * 45) + 65;
-        setCurrentHR(nextHR);
-      }, 3000);
-    } else if (activityMode === 'running') {
-      interval = setInterval(() => {
-        const nextHR = Math.floor(Math.random() * 50) + 120;
-        setCurrentHR(nextHR);
-      }, 3000);
-    } else {
-      setCurrentHR(72);
-    }
-
-    return () => {
-      if (interval) {
-        clearInterval(interval);
-      }
-    };
-  }, [activityMode]);
-
-  const toggleWalk = () => {
-    setActivityMode(prev => prev === 'walking' ? 'idle' : 'walking');
-  };
-
-  const toggleRun = () => {
-    setActivityMode(prev => prev === 'running' ? 'idle' : 'running');
-  };
 
   const saveGoals = async () => {
     if (!user) return;
@@ -208,42 +178,6 @@ export default function Activity() {
         </p>
       </div>
 
-      <div className="mb-6">
-        {activityMode !== 'idle' && (
-          <>
-            {isUnsafe && (
-              <div className="mb-4 rounded-xl border border-[#DC2626] bg-[#FEF2F2] p-4 text-center shadow-lg">
-                <p className="text-[#DC2626] text-xl font-extrabold uppercase tracking-wide">
-                  WARNING: the heart rate is outside safe values!
-                </p>
-                <p className="mt-2 text-[#9E1B1B] text-sm font-semibold">
-                  It is recommended that you stop and rest.
-                </p>
-              </div>
-            )}
-
-            <Alert className={isUnsafe ? "border-[#FCA5A5] bg-[#FEF2F2]" : "border-[#BFDBFE] bg-[#EFF6FF]"}>
-              {isUnsafe ? (
-                <AlertTriangle className="h-4 w-4 text-[#DC2626]" />
-              ) : (
-                <Heart className="h-4 w-4 text-[#2563EB]" />
-              )}
-              <AlertTitle className="flex items-center gap-2">
-                Heart Rate Monitor
-                <Badge variant={isUnsafe ? "destructive" : "secondary"}>
-                  {currentHR} bpm
-                </Badge>
-              </AlertTitle>
-              <AlertDescription>
-                {isUnsafe
-                  ? "WARNING: the heart rate is outside safe values!"
-                  : "Heart rate within safe range. Continue observing."}
-              </AlertDescription>
-            </Alert>
-          </>
-        )}
-      </div>
-
       <StartActivityBanner />
 
       <div className="mb-8">
@@ -267,7 +201,7 @@ export default function Activity() {
           )}
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {weeklyGoalsData.map((item, index) => {
             const percentage = Math.min((item.current / item.target) * 100, 100);
             return (
@@ -306,25 +240,6 @@ export default function Activity() {
               </Card>
             );
           })}
-          {!isEditingGoals && (
-            <Card className="p-6 border border-[#E5E7EB] rounded-xl bg-white shadow-sm flex flex-col items-center justify-center">
-              <div className="flex items-center gap-2">
-                <div className={`w-2 h-2 rounded-full ${activityMode !== 'idle' ? "bg-green-500 animate-pulse" : "bg-slate-300"}`}></div>
-                <p className="text-[12px] text-[#627B87] uppercase tracking-wider font-medium">Status</p>
-              </div>
-              <span className="text-[16px] font-bold text-[#273240] mt-1">
-                {activityMode !== 'idle' ? (isUnsafe ? "Risk" : activityMode === 'running' ? "Running" : "Walking") : "Standby"}
-              </span>
-              <div className="flex gap-2 mt-4">
-                <Button size="sm" variant="outline" onClick={toggleWalk} className="text-[10px] h-7 px-2">
-                  {activityMode === 'walking' ? 'Stop' : 'Walk'}
-                </Button>
-                <Button size="sm" variant="outline" onClick={toggleRun} className="text-[10px] h-7 px-2">
-                  {activityMode === 'running' ? 'Stop' : 'Run'}
-                </Button>
-              </div>
-            </Card>
-          )}
         </div>
       </div>
 
@@ -374,7 +289,7 @@ export default function Activity() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-8">
         <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm text-center">
           <p className="text-[20px] font-bold text-[#707FDD]">{totalDistance.toFixed(1)}</p>
           <p className="text-[12px] text-[#627B87] uppercase tracking-wider font-medium">km walked</p>
@@ -386,16 +301,6 @@ export default function Activity() {
         <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm text-center">
           <p className="text-[20px] font-bold text-[#4ECDC4]">{totalMinutes}</p>
           <p className="text-[12px] text-[#627B87] uppercase tracking-wider font-medium">active mins</p>
-        </Card>
-
-        <Card className="p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm flex flex-col items-center justify-center">
-          <div className="flex items-center gap-2">
-            <div className={`w-2 h-2 rounded-full ${activityMode !== 'idle' ? "bg-green-500 animate-pulse" : "bg-slate-300"}`}></div>
-            <p className="text-[12px] text-[#627B87] uppercase tracking-wider font-medium">Status</p>
-          </div>
-          <span className="text-[16px] font-bold text-[#273240] mt-1">
-            {activityMode !== 'idle' ? (isUnsafe ? "Risk" : activityMode === 'running' ? "Running" : "Walking") : "Standby"}
-          </span>
         </Card>
       </div>
       <PastReportsBanner />
