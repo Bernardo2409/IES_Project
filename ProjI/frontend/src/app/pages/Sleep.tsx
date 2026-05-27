@@ -320,13 +320,6 @@ export default function Sleep() {
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-5xl max-h-[85vh] overflow-y-auto p-4 sm:p-5">
-              <DialogHeader>
-                <DialogTitle>Compare Two Days</DialogTitle>
-                <DialogDescription>
-                  Open this view only when needed, while keeping the main sleep page focused on one day.
-                </DialogDescription>
-              </DialogHeader>
-
               <SleepComparisonPanel
                 nightProfiles={nightProfiles}
                 firstNightId={firstNightId}
