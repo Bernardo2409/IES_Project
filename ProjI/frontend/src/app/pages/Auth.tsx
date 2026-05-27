@@ -149,7 +149,40 @@ export default function Auth() {
   };
 
   const handleRegChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    e.target.setCustomValidity("");
     setRegForm({ ...regForm, [e.target.name]: e.target.value });
+  };
+
+  const handleInvalid = (e: React.InvalidEvent<HTMLInputElement>) => {
+    const target = e.target as HTMLInputElement;
+    
+    // Prevent infinite loop from reportValidity
+    if (target.dataset.customInvalid) return;
+    
+    e.preventDefault();
+    target.dataset.customInvalid = "true";
+    
+    // Clear to get native validity state
+    target.setCustomValidity("");
+    
+    if (target.validity.valueMissing) {
+      target.setCustomValidity("Please fill out this field.");
+    } else if (target.type === "email" && target.validity.typeMismatch) {
+      target.setCustomValidity(`Please include an '@' in the email address. '${target.value}' is missing an '@'.`);
+    } else if (target.validity.tooShort) {
+      target.setCustomValidity(`Please use at least ${target.minLength} characters.`);
+    } else {
+      target.setCustomValidity("Please fill out this field correctly.");
+    }
+    
+    // Only show the tooltip for the first invalid element in the form
+    const form = target.form;
+    const firstInvalid = form ? form.querySelector(':invalid') : null;
+    if (!form || firstInvalid === target) {
+      target.reportValidity();
+    }
+    
+    delete target.dataset.customInvalid;
   };
 
   return (
@@ -261,8 +294,9 @@ export default function Auth() {
                         <input
                           type="text"
                           required
+                          onInvalid={handleInvalid}
                           value={loginUsername}
-                          onChange={(e) => setLoginUsername(e.target.value)}
+                          onChange={(e) => { e.target.setCustomValidity(""); setLoginUsername(e.target.value); }}
                           placeholder="Username"
                           className="w-full pl-12 pr-4 py-4 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:ring-4 focus:ring-[#98D17B]/10 focus:bg-white transition-all text-[#333333]"
                         />
@@ -279,8 +313,9 @@ export default function Auth() {
                         <input
                           type={showPassword ? "text" : "password"}
                           required
+                          onInvalid={handleInvalid}
                           value={loginPassword}
-                          onChange={(e) => setLoginPassword(e.target.value)}
+                          onChange={(e) => { e.target.setCustomValidity(""); setLoginPassword(e.target.value); }}
                           placeholder="••••••••"
                           className="w-full pl-12 pr-12 py-4 bg-[#F8F9FA] border border-[#E9ECEF] rounded-2xl focus:outline-none focus:border-[#98D17B] focus:ring-4 focus:ring-[#98D17B]/10 focus:bg-white transition-all text-[#333333]"
                         />
@@ -333,6 +368,7 @@ export default function Auth() {
                             type="text"
                             name="firstName"
                             required
+                            onInvalid={handleInvalid}
                             value={regForm.firstName}
                             onChange={handleRegChange}
                             placeholder="John"
@@ -349,6 +385,7 @@ export default function Auth() {
                             type="text"
                             name="lastName"
                             required
+                            onInvalid={handleInvalid}
                             value={regForm.lastName}
                             onChange={handleRegChange}
                             placeholder="Doe"
@@ -367,6 +404,7 @@ export default function Auth() {
                           type="email"
                           name="email"
                           required
+                          onInvalid={handleInvalid}
                           value={regForm.email}
                           onChange={handleRegChange}
                           placeholder="john@example.com"
@@ -383,6 +421,7 @@ export default function Auth() {
                           type="text"
                           name="username"
                           required
+                          onInvalid={handleInvalid}
                           value={regForm.username}
                           onChange={handleRegChange}
                           placeholder="johndoe"
@@ -396,6 +435,7 @@ export default function Auth() {
                           type="date"
                           name="birthDate"
                           required
+                          onInvalid={handleInvalid}
                           max={new Date(new Date().getFullYear() - 9, new Date().getMonth(), new Date().getDate()).toISOString().split('T')[0]}
                           value={regForm.birthDate}
                           onChange={handleRegChange}
@@ -412,6 +452,7 @@ export default function Auth() {
                           type="password"
                           name="password"
                           required
+                          onInvalid={handleInvalid}
                           minLength={6}
                           value={regForm.password}
                           onChange={handleRegChange}
@@ -426,6 +467,7 @@ export default function Auth() {
                           type="password"
                           name="confirmPassword"
                           required
+                          onInvalid={handleInvalid}
                           minLength={6}
                           value={regForm.confirmPassword}
                           onChange={handleRegChange}
