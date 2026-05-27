@@ -147,7 +147,6 @@ export const authApi = {
     };
     const response = await fetch(`${API_USERS_URL}/register`, {
       method: "POST",
-      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });

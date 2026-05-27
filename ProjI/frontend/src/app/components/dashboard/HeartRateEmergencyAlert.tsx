@@ -58,7 +58,7 @@ export function HeartRateEmergencyAlert({ minSafe, maxSafe, currentValue }: Hear
       try {
         const contactList = await emergencyContactApi.getContactsByUserId(userId);
         if (contactList && contactList.length > 0) {
-          contacts = contactList.map(c => `${c.firstName} ${c.lastName}`).join(", ");
+          contacts = contactList.map(c => `${c.first_name} ${c.last_name}`).join(", ");
         }
       } catch (err) {
         console.error("Failed to fetch contacts for history:", err);
