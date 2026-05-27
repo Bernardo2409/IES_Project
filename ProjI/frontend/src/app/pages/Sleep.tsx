@@ -153,13 +153,19 @@ export default function Sleep() {
   const [nightProfiles, setNightProfiles] = useState<NightProfile[]>([]);
   const [weeklyData, setWeeklyData] = useState<WeeklyDataPoint[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [isAwaitingFirstSleep, setIsAwaitingFirstSleep] = useState(false);
+  const [spinnerHoldUntil, setSpinnerHoldUntil] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   const userId = getCurrentUserId();
 
   // Load sleep data from API
-  const loadSleepData = async () => {
-    setIsLoading(true);
+  const loadSleepData = async (options?: { silent?: boolean }) => {
+    const silent = options?.silent ?? false;
+    if (!silent) {
+      setIsLoading(true);
+    }
     setError(null);
     try {
       const sleepHistory = await sleepApi.getSleepByUserId(userId, 14);
@@ -183,24 +189,93 @@ export default function Sleep() {
             ? current
             : (apiProfiles[1]?.id ?? apiProfiles[0].id),
         );
+        setIsAwaitingFirstSleep(false);
       } else {
         setSelectedNightId("");
         setFirstNightId("");
         setSecondNightId("");
+        setIsAwaitingFirstSleep(true);
       }
+
+      const latestEntry = normalizedHistory[0];
+      const latestDateValue = latestEntry?.sleep_date ?? latestEntry?.created_at ?? latestEntry?.fell_asleep_at ?? null;
+      const latestDate = latestDateValue ? new Date(latestDateValue) : null;
+      const today = new Date();
+      const latestMidnight = latestDate
+        ? new Date(latestDate.getFullYear(), latestDate.getMonth(), latestDate.getDate())
+        : null;
+      const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const dayDiff = latestMidnight
+        ? Math.floor((todayMidnight.getTime() - latestMidnight.getTime()) / (24 * 60 * 60 * 1000))
+        : 0;
+      setIsSyncing(Boolean(latestMidnight && dayDiff > 0));
     } catch (error) {
       console.error("Error loading sleep data:", error);
       setNightProfiles([]);
       setWeeklyData([]);
-      setError((error as Error).message || "Failed to load sleep data.");
+      if (!silent) {
+        setError((error as Error).message || "Failed to load sleep data.");
+      }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   };
 
   useEffect(() => {
     loadSleepData();
   }, [userId]);
+
+  useEffect(() => {
+    if (!isSyncing) {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      loadSleepData({ silent: true });
+    }, 3000);
+
+    return () => window.clearInterval(intervalId);
+  }, [isSyncing, userId]);
+
+  useEffect(() => {
+    if (!isAwaitingFirstSleep || isSyncing) {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      loadSleepData({ silent: true });
+    }, 5000);
+
+    return () => window.clearInterval(intervalId);
+  }, [isAwaitingFirstSleep, isSyncing, userId]);
+
+  const shouldShowSpinner = isSyncing || isAwaitingFirstSleep;
+
+  useEffect(() => {
+    if (shouldShowSpinner) {
+      const holdUntil = Date.now() + 3000;
+      setSpinnerHoldUntil((current) => Math.max(current, holdUntil));
+      return;
+    }
+
+    if (spinnerHoldUntil === 0) {
+      return;
+    }
+
+    const remaining = spinnerHoldUntil - Date.now();
+    if (remaining <= 0) {
+      setSpinnerHoldUntil(0);
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setSpinnerHoldUntil(0);
+    }, remaining);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [shouldShowSpinner, spinnerHoldUntil]);
 
   const selectedProfile = useMemo(
     () => nightProfiles.find((profile) => profile.id === selectedNightId) ?? nightProfiles[0],
@@ -273,24 +348,37 @@ export default function Sleep() {
   }
 
   if (nightProfiles.length === 0) {
+    const showSpinner = shouldShowSpinner || spinnerHoldUntil > Date.now();
     return (
       <div className="p-8 max-w-7xl mx-auto">
         <div className="mb-5">
           <h1 className="text-[28px] font-bold text-[#273240] mb-1">Sleep Tracking</h1>
         </div>
+        {showSpinner && (
+          <Card className="mb-5 p-8 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
+            <Spinner message="Syncing your sleep data..." />
+          </Card>
+        )}
         <Card className="p-8 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
-          <p className="text-[#627B87]">Loading Sleep data...</p>
+          <p className="text-[#627B87]">Wear your device during the night to record your sleep.</p>
         </Card>
       </div>
     );
   }
 
   const selectedLabel = selectedProfile?.id === latestNightId ? "Today" : selectedProfile?.dayLabel ?? "Sleep";
+  const showSpinner = shouldShowSpinner || spinnerHoldUntil > Date.now();
   return (
     <div className="p-8 max-w-7xl mx-auto">
       <div className="mb-5">
         <h1 className="text-[28px] font-bold text-[#273240] mb-1">Sleep Tracking</h1>
       </div>
+
+      {showSpinner && (
+        <Card className="mb-5 p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
+          <Spinner message="Syncing your most recent sleep data..." />
+        </Card>
+      )}
 
       <Card className="mb-5 p-4 border border-[#E5E7EB] rounded-xl bg-white shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">

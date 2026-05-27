@@ -165,7 +165,7 @@ services:
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
       - BACKEND_BASE=http://backend:8080/api
-      - CHECK_INTERVAL_SECONDS=90
+      - CHECK_INTERVAL_SECONDS=30
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
