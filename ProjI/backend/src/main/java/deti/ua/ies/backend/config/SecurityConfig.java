@@ -64,6 +64,16 @@ public class SecurityConfig {
     @Bean
     public BearerTokenResolver bearerTokenResolver() {
         return request -> {
+            String path = request.getRequestURI();
+            if (path != null && (
+                path.equals("/api/users/login") || 
+                path.equals("/api/users/register") || 
+                path.equals("/api/users/refresh") ||
+                path.equals("/api/users/logout")
+            )) {
+                return null;
+            }
+
             String headerToken = resolveAuthorizationHeader(request);
             if (headerToken != null) {
                 return headerToken;
