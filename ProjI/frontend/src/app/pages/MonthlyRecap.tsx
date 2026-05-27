@@ -119,7 +119,7 @@ export default function MonthlyRecap() {
     <div className="p-8 max-w-6xl mx-auto space-y-10 overflow-x-hidden">
       
       {/* HEADER */}
-      <NavLink to="/recap" className="flex items-center gap-2 text-[#627B87] hover:text-[#FFB347] transition-colors w-fit font-medium">
+      <NavLink to="/dashboard/recap" className="flex items-center gap-2 text-[#627B87] hover:text-[#FFB347] transition-colors w-fit font-medium">
         <ArrowLeft className="w-4 h-4" /> Back to Recaps Dashboard
       </NavLink>
 
