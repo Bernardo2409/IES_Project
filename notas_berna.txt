@@ -1,1 +1,0 @@
-Guardar tipo um resumo diário para os dados. Para a DB nao sobrecarregar
