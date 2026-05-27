@@ -81,7 +81,7 @@ public class User {
     @JsonProperty("last_active_at")
     private OffsetDateTime lastActiveAt;
 
-
-
-    
+    @Column(name = "avatar_url")
+    @JsonProperty("avatar_url")
+    private String avatarUrl;
 }

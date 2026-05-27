@@ -151,10 +151,16 @@ export default function Navbar() {
             onClick={() => setShowDropdown(!showDropdown)}
             className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-[#F1F2F7] transition-colors"
           >
-            {/* Avatar with initials */}
-            <div className="w-9 h-9 bg-gradient-to-br from-[#5A67BA] to-[#4CAF82] rounded-full flex items-center justify-center shadow-sm">
-              <span className="text-white text-sm font-bold">{initials}</span>
-            </div>
+            {/* Avatar */}
+            {currentUser?.avatar_url ? (
+              <div className="w-9 h-9 rounded-full overflow-hidden border-2 border-[#E0E9ED] bg-[#F8FAFB]">
+                <img src={currentUser.avatar_url} alt="User Avatar" className="w-full h-full object-cover" />
+              </div>
+            ) : (
+              <div className="w-9 h-9 bg-gradient-to-br from-[#5A67BA] to-[#4CAF82] rounded-full flex items-center justify-center shadow-sm">
+                <span className="text-white text-sm font-bold">{initials}</span>
+              </div>
+            )}
 
             <div className="hidden md:block text-left">
               <p className="text-[14px] font-semibold text-[#273240] leading-tight">
@@ -176,9 +182,15 @@ export default function Navbar() {
               {/* User info header */}
               <div className="px-4 py-3 border-b border-[#F1F2F7]">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-gradient-to-br from-[#5A67BA] to-[#4CAF82] rounded-full flex items-center justify-center">
-                    <span className="text-white text-sm font-bold">{initials}</span>
-                  </div>
+                  {currentUser?.avatar_url ? (
+                    <div className="w-10 h-10 rounded-full overflow-hidden border-2 border-[#E0E9ED] bg-[#F8FAFB] shrink-0">
+                      <img src={currentUser.avatar_url} alt="User Avatar" className="w-full h-full object-cover" />
+                    </div>
+                  ) : (
+                    <div className="w-10 h-10 bg-gradient-to-br from-[#5A67BA] to-[#4CAF82] rounded-full flex items-center justify-center shrink-0">
+                      <span className="text-white text-sm font-bold">{initials}</span>
+                    </div>
+                  )}
                   <div>
                     <p className="text-[14px] font-semibold text-[#273240]">
                       {currentUser ? `${currentUser.firstName} ${currentUser.lastName}` : "—"}

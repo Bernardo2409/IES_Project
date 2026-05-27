@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react";
-import { Activity, Heart, Footprints, Flame, AlertCircle, Trophy, Loader2 } from "lucide-react";
+import { Activity, Heart, Footprints, Flame, Trophy, Loader2 } from "lucide-react";
 import { Card } from "../components/ui/card";
 import { Progress } from "../components/ui/progress";
-import { HealthInsightCard } from "../components/recap/HealthInsightCard";
 import { AchievementCard } from "../components/recap/AchievementCard";
 import { MonthlyPreviewCard } from "../components/recap/MonthlyPreviewCard";
 import { WeeklyPreviewCard } from "../components/recap/WeeklyPreviewCard";
@@ -39,23 +38,7 @@ interface AchievementMetrics {
   longestActivityStreak: number;
 }
 
-const healthInsights = [
-  {
-    category: "Training Progress",
-    status: "excellent",
-    message: "Your average pace improved by 15s/km this week. You are on track for your marathon goal!",
-  },
-  {
-    category: "Consistency",
-    status: "warning",
-    message: "Weekend activity drops by 22%. Try to stay active on Saturdays and Sundays.",
-  },
-  {
-    category: "Cardiac Wellness",
-    status: "good",
-    message: "Your heart rate remained stable during today's walk. No anomalies detected.",
-  },
-];
+
 
 const tierOrder: Record<AchievementTier, number> = {
   Diamond: 0,
@@ -454,7 +437,7 @@ export default function Recap() {
         <MonthlyPreviewCard />
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div>
         <section>
           <div className="flex items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2">
@@ -522,18 +505,6 @@ export default function Recap() {
                 </div>
               </DialogContent>
             </Dialog>
-          </div>
-        </section>
-
-        <section>
-          <div className="flex items-center gap-2 mb-4">
-            <AlertCircle className="w-5 h-5 text-[#4ECDC4]" />
-            <h2 className="text-[20px] font-semibold text-[#273240]">Health Insights</h2>
-          </div>
-          <div className="space-y-2">
-            {healthInsights.map((insight, index) => (
-              <HealthInsightCard key={index} insight={insight as any} />
-            ))}
           </div>
         </section>
       </div>

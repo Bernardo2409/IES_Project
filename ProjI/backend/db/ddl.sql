@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
   age        int,
   created_at timestamptz    NOT NULL DEFAULT now(),
   updated_at timestamptz    NOT NULL DEFAULT now(),
+  avatar_url text,
   heart_rate_min int,
   heart_rate_max int,
   weekly_steps_goal int DEFAULT 70000,
