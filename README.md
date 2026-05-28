@@ -22,6 +22,7 @@ By analysing data from wearables, the system classifies health into quality tier
 ## [Project] Bookmarks
 * **Management Board (Backlog):** [GitHub Projects Board](https://github.com/orgs/detiuaveiro/projects/206)
 * **Project Report (Cloud):** [Google Docs Report](https://docs.google.com/document/d/1uMxXV7Tdxcwq_b4ELE5UtShMr1-6lRgo/edit?usp=sharing)
+* **Demo:**[Small Demo Video](https://drive.google.com/file/d/1EmQ5HdZqoUZmcUoVVa5iNOpVfpwA9A1Z/view?usp=sharing)
 * **API Documentation (Swagger):** [http://localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html)
 * **Frontend (Interface):** [http://localhost:5173](http://localhost:5173)
 * **RabbitMQ Management UI:** [http://localhost:15672](http://localhost:15672)
