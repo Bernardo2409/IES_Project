@@ -24,6 +24,7 @@ public class AlertService {
     }
 
     public Alert saveAlert(Alert alert) {
+        alert.setId(null); // always create, never overwrite an existing record
         Alert saved = alertRepository.save(alert);
         String userEmail = userRepository.findById(saved.getUserId()).map(u -> u.getEmail()).orElse("SYSTEM");
         auditLogService.log("ALERT_TRIGGERED", "SYSTEM", "ALERT", saved.getId(), 

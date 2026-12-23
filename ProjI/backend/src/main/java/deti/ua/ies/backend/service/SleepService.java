@@ -18,10 +18,12 @@ public class SleepService {
     }
 
     public Sleep saveSleep(Sleep sleep) {
+        sleep.setId(null); // always create, never overwrite an existing record
         return sleepRepository.save(sleep);
     }
 
     public Sleep saveSleepIfMissing(Sleep sleep) {
+        sleep.setId(null); // always create, never overwrite an existing record
         if (sleep.getUserId() != null && sleep.getSleepDate() != null) {
             var existing = sleepRepository.findByUserIdAndSleepDate(sleep.getUserId(), sleep.getSleepDate());
             if (existing.isPresent()) {

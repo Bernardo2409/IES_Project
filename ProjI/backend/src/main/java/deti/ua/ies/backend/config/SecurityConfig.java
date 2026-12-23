@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.web.SecurityFilterChain;
@@ -14,6 +15,8 @@ import org.springframework.security.oauth2.server.resource.web.BearerTokenResolv
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Arrays;
 
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
@@ -32,6 +35,9 @@ public class SecurityConfig {
 
     @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}")
     private String jwkSetUri;
+
+    @Value("${app.internal.token:}")
+    private String internalToken;
 
     @Bean
     public JwtAuthenticationConverter jwtAuthenticationConverter() {
@@ -111,13 +117,22 @@ public class SecurityConfig {
         return source;
     }
 
+    // Used only by the simulated sensors. Without a configured token, access is always denied.
+    private boolean hasInternalToken(HttpServletRequest request) {
+        String token = request.getHeader("X-Internal-Token");
+        return !internalToken.isBlank() && token != null && MessageDigest.isEqual(
+                internalToken.getBytes(StandardCharsets.UTF_8), token.getBytes(StandardCharsets.UTF_8));
+    }
+
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .cors(org.springframework.security.config.Customizer.withDefaults())
             .csrf(csrf -> csrf.disable()) 
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/users", "/api/users/register", "/api/users/active", "/api/users/login", "/api/users/refresh", "/api/users/logout", "/api/sleep/internal/backfill", "/api/sleep/internal/dates").permitAll()
+                .requestMatchers("/api/users", "/api/users/register", "/api/users/login", "/api/users/refresh", "/api/users/logout").permitAll()
+                .requestMatchers("/api/users/active", "/api/sleep/internal/**")
+                    .access((authentication, context) -> new AuthorizationDecision(hasInternalToken(context.getRequest())))
                 .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                 .anyRequest().authenticated()
             )

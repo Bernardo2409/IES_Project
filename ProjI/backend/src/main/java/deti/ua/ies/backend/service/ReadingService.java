@@ -33,6 +33,7 @@ public class ReadingService {
     }
 
     public Reading saveReading(Reading reading) {
+        reading.setId(null); // always create, never overwrite an existing record
         if (reading.getUserId() != null && reading.getReadingType() != null && reading.getMeasuredAt() != null) {
             var existing = readingRepository.findFirstByUserIdAndReadingTypeAndMeasuredAt(
                     reading.getUserId(),

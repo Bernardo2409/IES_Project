@@ -34,12 +34,6 @@ public class SleepController {
     }
 
     @Hidden
-    @PostMapping("/internal/backfill")
-    public ResponseEntity<Sleep> createBackfill(@RequestBody Sleep sleep) {
-        return ResponseEntity.ok(sleepService.saveSleepIfMissing(sleep));
-    }
-
-    @Hidden
     @GetMapping("/internal/dates")
     public ResponseEntity<List<LocalDate>> getSleepDates(
             @RequestParam Integer userId,

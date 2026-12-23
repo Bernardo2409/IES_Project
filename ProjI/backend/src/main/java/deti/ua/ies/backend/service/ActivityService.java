@@ -16,6 +16,7 @@ public class ActivityService {
     }
 
     public Activity saveActivity(Activity activity) {
+        activity.setId(null); // always create, never overwrite an existing record
         return activityRepository.save(activity);
     }
 

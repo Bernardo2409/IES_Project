@@ -44,6 +44,7 @@ services:
       - EMAILJS_PUBLIC_KEY=${EMAILJS_PUBLIC_KEY:?Set EMAILJS_PUBLIC_KEY in .env file}
       - EMAILJS_PRIVATE_KEY=${EMAILJS_PRIVATE_KEY:?Set EMAILJS_PRIVATE_KEY in .env file}
       - SECURE_COOKIES=${SECURE_COOKIES:-false}
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:-}
     depends_on:
       db:
         condition: service_started
@@ -96,6 +97,7 @@ services:
       - ./sensors:/app
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:-}
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
@@ -113,6 +115,7 @@ services:
       - ./sensors:/app
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:-}
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
@@ -130,6 +133,7 @@ services:
       - ./sensors:/app
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:-}
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
@@ -147,6 +151,7 @@ services:
       - ./sensors:/app
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:-}
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
@@ -164,6 +169,7 @@ services:
       - ./sensors:/app
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:-}
       - BACKEND_BASE=http://backend:8080/api
       - CHECK_INTERVAL_SECONDS=30
       - RABBITMQ_HOST=rabbitmq

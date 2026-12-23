@@ -8,6 +8,7 @@ import math
 import json
 
 from sensor_common import (
+    INTERNAL_HEADERS,
     get_active_user_ids,
     get_rabbitmq_connection,
     publish_with_retry,
@@ -49,6 +50,7 @@ def fetch_sleep_dates(user_id, from_date, to_date):
     try:
         resp = requests.get(
             f"{BACKEND_BASE}/sleep/internal/dates?userId={user_id}&from={from_date}&to={to_date}",
+            headers=INTERNAL_HEADERS,
             timeout=3,
         )
         if resp.status_code == 200:

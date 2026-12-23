@@ -75,6 +75,7 @@ public class NotificationService {
     }
 
     public Notification saveNotification(Notification notification) {
+        notification.setId(null); // always create, never overwrite an existing record
         Notification saved = notificationRepository.save(notification);
         String userEmail = userRepository.findById(saved.getUserId()).map(u -> u.getEmail()).orElse("SYSTEM");
         auditLogService.log("NOTIFICATION_SENT", "SYSTEM", "NOTIFICATION", saved.getId(), 

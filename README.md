@@ -51,6 +51,8 @@ The system is pre-configured with default values. If you wish to customize datab
   copy .env.example .env
   ```
 
+The simulated sensors also need `INTERNAL_API_TOKEN` in the `.env` file. Use a long random value, for example from `openssl rand -hex 32`. Without it, the backend refuses their requests and no sensor data is generated.
+
 ### 3. Launch the Project
 From the `ProjI/` directory, run:
 ```bash

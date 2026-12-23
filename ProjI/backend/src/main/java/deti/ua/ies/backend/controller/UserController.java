@@ -191,12 +191,13 @@ public class UserController {
     }
 
     @GetMapping("/active")
-    public List<User> getActiveUsers() {
+    public List<Map<String, Integer>> getActiveUsers() {
         // Reduced to 2 minutes for real-time accuracy
         // The frontend sends heartbeats every 30 seconds
         java.time.OffsetDateTime threshold = java.time.OffsetDateTime.now().minusMinutes(2);
         return userService.getAllUsers().stream()
                 .filter(u -> u.getLastActiveAt() != null && u.getLastActiveAt().isAfter(threshold))
+                .map(u -> Map.of("id", u.getId())) // the sensors only need the id
                 .toList();
     }
 

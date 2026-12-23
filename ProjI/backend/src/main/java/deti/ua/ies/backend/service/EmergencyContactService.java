@@ -27,6 +27,7 @@ public class EmergencyContactService {
     }
 
     public EmergencyContact saveContact(EmergencyContact contact) {
+        contact.setId(null); // always create, never overwrite an existing record
         EmergencyContact saved = repository.save(contact);
         String userEmail = getUserEmail(saved.getUserId());
         auditLogService.log("EMERGENCY_CONTACT_ADDED", userEmail, "EMERGENCY_CONTACT", saved.getId(), 
