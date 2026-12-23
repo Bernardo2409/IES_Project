@@ -27,6 +27,10 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -95,6 +99,13 @@ class InternalEndpointsTests {
                 .andExpect(status().isOk())
                 .andExpect(content().string("[{\"id\":1}]"));
         mvc.perform(get(DATES).header("X-Internal-Token", "test-token")).andExpect(status().isOk());
+    }
+
+    @Test
+    void loginLimitIgnoresTheForwardedHeader() throws Exception {
+        mvc.perform(post("/api/users/login").header("X-Forwarded-For", "1.2.3.4")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"username\":\"a\",\"password\":\"b\"}"));
+        verify(rateLimitService).check(eq("login:127.0.0.1"), anyInt(), any());
     }
 
     @Test

@@ -6,33 +6,39 @@ on:
   pull_request:
     branches: [ "master", "main", "infrastructure", "develop" ]
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       
       - name: Build Docker Images Verification
         run: |
           cd ProjI
           docker compose build
+        # Not secrets: docker compose only needs the variables to exist in order to build
         env:
-          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
-          RABBITMQ_USER: ${{ secrets.RABBITMQ_USER }}
-          RABBITMQ_PASSWORD: ${{ secrets.RABBITMQ_PASSWORD }}
-          KEYCLOAK_REALM: ${{ secrets.KEYCLOAK_REALM }}
-          KEYCLOAK_ADMIN_USER: ${{ secrets.KEYCLOAK_ADMIN_USER }}
-          KEYCLOAK_ADMIN_PASSWORD: ${{ secrets.KEYCLOAK_ADMIN_PASSWORD }}
-          KEYCLOAK_CLIENT_ID: ${{ secrets.KEYCLOAK_CLIENT_ID }}
-          KEYCLOAK_CLIENT_SECRET: ${{ secrets.KEYCLOAK_CLIENT_SECRET }}
-          EMAILJS_SERVICE_ID: ${{ secrets.EMAILJS_SERVICE_ID }}
-          EMAILJS_TEMPLATE_ID: ${{ secrets.EMAILJS_TEMPLATE_ID }}
-          EMAILJS_PUBLIC_KEY: ${{ secrets.EMAILJS_PUBLIC_KEY }}
-          EMAILJS_PRIVATE_KEY: ${{ secrets.EMAILJS_PRIVATE_KEY }}
+          DB_PASSWORD: build-only
+          RABBITMQ_USER: build-only
+          RABBITMQ_PASSWORD: build-only
+          KEYCLOAK_REALM: build-only
+          KEYCLOAK_ADMIN_USER: build-only
+          KEYCLOAK_ADMIN_PASSWORD: build-only
+          KEYCLOAK_CLIENT_ID: build-only
+          KEYCLOAK_CLIENT_SECRET: build-only
+          EMAILJS_SERVICE_ID: build-only
+          EMAILJS_TEMPLATE_ID: build-only
+          EMAILJS_PUBLIC_KEY: build-only
+          EMAILJS_PRIVATE_KEY: build-only
+          INTERNAL_API_TOKEN: build-only
+          APP_ADMIN_PASSWORD: build-only
           SECURE_COOKIES: "false"
           
 

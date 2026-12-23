@@ -35,7 +35,7 @@
   "duplicateEmailsAllowed" : false,
   "resetPasswordAllowed" : false,
   "editUsernameAllowed" : false,
-  "bruteForceProtected" : false,
+  "bruteForceProtected" : true,
   "permanentLockout" : false,
   "maxTemporaryLockouts" : 0,
   "maxFailureWaitSeconds" : 900,
@@ -394,7 +394,7 @@
     "email" : "bigboss@example.com",
     "credentials" : [ {
       "type" : "password",
-      "value" : "admin",
+      "value" : "${APP_ADMIN_PASSWORD}",
       "temporary" : false
     } ],
     "realmRoles" : [ "admin", "default-roles-ies-evoblast" ],
@@ -545,8 +545,8 @@
     "enabled" : true,
     "alwaysDisplayInConsole" : false,
     "clientAuthenticatorType" : "client-secret",
-    "redirectUris" : [ "/*" ],
-    "webOrigins" : [ "*" ],
+    "redirectUris" : [ "http://localhost:5173/*" ],
+    "webOrigins" : [ ],
     "notBefore" : 0,
     "bearerOnly" : false,
     "consentRequired" : false,

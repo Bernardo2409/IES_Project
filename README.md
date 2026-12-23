@@ -8,12 +8,12 @@ By analysing data from wearables, the system classifies health into quality tier
 
 ## Project team
 
-| Nmec | Name | Email | Github | Roles |
-| :--- | :--- | :--- | :--- | :--- |
-| 126156 | Eduardo Laranjeiro | eduardo.m.laranjeiro@ua.pt | [EduWo18](https://github.com/EduWo18) | Team Manager |
-| 125683 | João Pereira | jp.pereira@ua.pt | [uflist](https://github.com/uflist) | Product Owner |
-| 120132 | João Tomásio | joaotomasio05@ua.pt | [jpstomasio](https://github.com/jpstomasio) | Architect |
-| 125059 | Bernardo Coelho | bernardomcoelho@ua.pt | [Bernardo2409 ](https://github.com/Bernardo2409) | DevOps Master |
+| Name | Github | Roles |
+| :--- | :--- | :--- |
+| Eduardo Laranjeiro | [EduWo18](https://github.com/EduWo18) | Team Manager |
+| João Pereira | [uflist](https://github.com/uflist) | Product Owner |
+| João Tomásio | [jpstomasio](https://github.com/jpstomasio) | Architect |
+| Bernardo Coelho | [Bernardo2409 ](https://github.com/Bernardo2409) | DevOps Master |
 
 
 ## Architecture Diagram 
@@ -33,12 +33,12 @@ The project is fully containerized, meaning **you do not need to install Java, N
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/detiuaveiro/ies2526-group-project-G503.git
-cd ies2526-group-project-G503
+git clone https://github.com/Bernardo2409/IES_Project.git
+cd IES_Project
 ```
 
-### 2. Configuration (Optional)
-The system is pre-configured with default values. If you wish to customize database credentials or ports, create a `.env` file in the `ProjI/` directory:
+### 2. Configuration
+Create a `.env` file in the `ProjI/` directory from the example and fill in every value:
 
 - **macOS / Linux / Git Bash:**
   ```bash
@@ -51,7 +51,9 @@ The system is pre-configured with default values. If you wish to customize datab
   copy .env.example .env
   ```
 
-The simulated sensors also need `INTERNAL_API_TOKEN` in the `.env` file. Use a long random value, for example from `openssl rand -hex 32`. Without it, the backend refuses their requests and no sensor data is generated.
+Use different random values for the passwords and tokens, for example from `openssl rand -hex 24`.
+
+`APP_ADMIN_PASSWORD` is the password of the application administrator (`BigBoss`). It is only read when Keycloak creates the realm, so if you already had the project running, start again with `docker compose down -v`. **This deletes the local database.**
 
 ### 3. Launch the Project
 From the `ProjI/` directory, run:
