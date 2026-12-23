@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env file}
@@ -15,8 +15,8 @@ services:
     image: rabbitmq:4-management-alpine
     restart: unless-stopped
     ports:
-      - "5672:5672"   # AMQP port
-      - "15672:15672" # Management UI
+      - "127.0.0.1:5672:5672"   # AMQP port
+      - "127.0.0.1:15672:15672" # Management UI
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
@@ -24,7 +24,7 @@ services:
   backend:
     build: ./backend
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://${DB_HOST:-db}:${DB_PORT:-5432}/${DB_NAME:-ies_project}
       - SPRING_DATASOURCE_USERNAME=${DB_USER:-postgres}
@@ -44,6 +44,7 @@ services:
       - EMAILJS_PUBLIC_KEY=${EMAILJS_PUBLIC_KEY:?Set EMAILJS_PUBLIC_KEY in .env file}
       - EMAILJS_PRIVATE_KEY=${EMAILJS_PRIVATE_KEY:?Set EMAILJS_PRIVATE_KEY in .env file}
       - SECURE_COOKIES=${SECURE_COOKIES:-false}
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN in .env file}
     depends_on:
       db:
         condition: service_started
@@ -58,12 +59,13 @@ services:
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN_USER:?Set KEYCLOAK_ADMIN_USER in .env file}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in .env file}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?Set KEYCLOAK_CLIENT_SECRET in .env file}
+      APP_ADMIN_PASSWORD: ${APP_ADMIN_PASSWORD:?Set APP_ADMIN_PASSWORD in .env file}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://db:5432/ies_project
       KC_DB_USERNAME: ${DB_USER:-postgres}
       KC_DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env file}
     ports:
-      - "8081:8080"
+      - "127.0.0.1:8081:8080"
     volumes:
       - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json
     depends_on:
@@ -79,7 +81,7 @@ services:
   frontend:
     build: ./frontend
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5173:5173"
     volumes:
       - ./frontend:/app
       - /app/node_modules
@@ -96,6 +98,7 @@ services:
       - ./sensors:/app
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN in .env file}
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
@@ -113,6 +116,7 @@ services:
       - ./sensors:/app
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN in .env file}
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
@@ -130,6 +134,7 @@ services:
       - ./sensors:/app
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN in .env file}
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
@@ -147,6 +152,7 @@ services:
       - ./sensors:/app
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN in .env file}
       - RABBITMQ_HOST=rabbitmq
       - RABBITMQ_USER=${RABBITMQ_USER:?Set RABBITMQ_USER in .env file}
       - RABBITMQ_PASSWORD=${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in .env file}
@@ -164,6 +170,7 @@ services:
       - ./sensors:/app
     environment:
       - ACTIVE_USERS_URL=http://backend:8080/api/users/active
+      - INTERNAL_API_TOKEN=${INTERNAL_API_TOKEN:?Set INTERNAL_API_TOKEN in .env file}
       - BACKEND_BASE=http://backend:8080/api
       - CHECK_INTERVAL_SECONDS=30
       - RABBITMQ_HOST=rabbitmq

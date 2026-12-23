@@ -11,6 +11,7 @@ ACTIVE_USERS_URL = os.getenv("ACTIVE_USERS_URL", "http://backend:8080/api/users/
 RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "rabbitmq")
 RABBITMQ_USER = os.getenv("RABBITMQ_USER")
 RABBITMQ_PASSWORD = os.getenv("RABBITMQ_PASSWORD")
+INTERNAL_HEADERS = {"X-Internal-Token": os.getenv("INTERNAL_API_TOKEN", "")}
 DEFAULT_USER_ID = os.getenv("USER_ID")
 
 BATCH_SIZE = int(os.getenv("BATCH_SIZE", "20"))
@@ -32,10 +33,11 @@ def sleep_with_jitter(base_seconds, attempt, cap_seconds):
 
 def get_active_user_ids():
     try:
-        response = requests.get(ACTIVE_USERS_URL, timeout=2)
+        response = requests.get(ACTIVE_USERS_URL, headers=INTERNAL_HEADERS, timeout=2)
         if response.status_code == 200:
             users = response.json()
             return [user["id"] for user in users]
+        print(f"Error fetching active users: HTTP {response.status_code} (check INTERNAL_API_TOKEN)")
     except Exception as e:
         print(f"Error fetching active users: {e}")
     if DEFAULT_USER_ID:

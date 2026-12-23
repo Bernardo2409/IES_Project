@@ -30,6 +30,7 @@ public class AchievementService {
     }
 
     public Achievement saveAchievement(Achievement achievement) {
+        achievement.setId(null); // always create, never overwrite an existing record
         return achievementRepository.save(achievement);
     }
 
